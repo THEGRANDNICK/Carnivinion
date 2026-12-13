@@ -1,0 +1,39 @@
+# SwiftLint for the iOS app. Style only; correctness is the code-reviewer's job.
+included:
+  - ios
+excluded:
+  - ios/Carnivinion.xcodeproj
+  - ios/build
+opt_in_rules:
+  - empty_count
+  - first_where
+  - contains_over_first_not_nil
+  - sorted_first_last
+  - redundant_nil_coalescing
+  - unused_optional_binding
+  - discouraged_optional_boolean
+  - fatal_error_message
+  - accessibility_label_for_image
+  - accessibility_trait_for_button
+disabled_rules:
+  - todo              # TODOs are allowed while the app is a rough version; issues track the real work
+  - trailing_comma
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+type_body_length:
+  warning: 400
+  error: 600
+file_length:
+  warning: 600
+  error: 1000
+function_body_length:
+  warning: 60
+  error: 120
+identifier_name:
+  min_length: 1
+  excluded: [id, x, y, i, n, d, t, c, k, e, s, l]
+nesting:
+  type_level: 2

@@ -81,16 +81,7 @@ final class RandomizerTests: XCTestCase {
                 XCTAssertTrue((10...(mode == "official" ? 11 : 10)).contains(kingdom.supply.count), mode)
                 XCTAssertTrue(kingdom.supply.allSatisfy { engine.isKingdom($0) }, mode)
                 XCTAssertFalse(kingdom.supply.contains { kingdom.landscapes.contains($0) }, mode)
-                let rules = GameMode.named(kingdom.mode ?? "normal", customTypes: [])
-                if note == nil {
-                    for key in kingdom.supply {
-                        if !rules.types.isEmpty { XCTAssertTrue(rules.types.contains { engine.has(key, $0) }, "\(mode): \(key)") }
-                        if let low = rules.costMin { XCTAssertGreaterThanOrEqual(engine.effectiveCost(key), low, mode) }
-                        if let high = rules.costMax { XCTAssertLessThanOrEqual(engine.effectiveCost(key), high, mode) }
-                        if rules.noAttacks { XCTAssertFalse(engine.has(key, "Attack"), mode) }
-                    }
-                    XCTAssertTrue(engine.unmetRules(kingdom.supply, extra: rules.rules).isEmpty, mode)
-                }
+                if note == nil { checkModeHolds(kingdom, engine) }
                 if mode == "landscape" { XCTAssertEqual(kingdom.landscapes.count, min(4, engine.pool(boxes).landscapes.count)) }
                 if mode == "official" { XCTAssertNotNil(kingdom.recommended) }
                 if mode == "colony" { XCTAssertTrue(kingdom.colony) }
@@ -99,9 +90,22 @@ final class RandomizerTests: XCTestCase {
         }
     }
 
+    /// Every card keeps the dealt mode's types, costs and rules.
+    func checkModeHolds(_ kingdom: Kingdom, _ engine: Randomizer<SeededGenerator>) {
+        let mode = GameMode.named(kingdom.mode ?? "normal", customTypes: [])
+        for key in kingdom.supply {
+            if !mode.types.isEmpty { XCTAssertTrue(mode.types.contains { engine.has(key, $0) }, "\(mode.id): \(key)") }
+            XCTAssertGreaterThanOrEqual(engine.effectiveCost(key), mode.costMin ?? Int.min, mode.id)
+            XCTAssertLessThanOrEqual(engine.effectiveCost(key), mode.costMax ?? Int.max, mode.id)
+            XCTAssertFalse(mode.noAttacks && engine.has(key, "Attack"), mode.id)
+        }
+        XCTAssertTrue(engine.unmetRules(kingdom.supply, extra: mode.rules).isEmpty, mode.id)
+    }
+
     func testEachKingdomRuleHolds() throws {
         for rule in ["buy", "village", "trash", "draw", "spread"] {
-            var engine = self.engine { $0.rules = [rule] }
+            // without the seen rotation: late in a rotation too few fresh cards may be left, then the note says so
+            var engine = self.engine { $0.rules = [rule]; $0.noRepeat = false }
             for _ in 0..<100 {
                 let (kingdom, note) = try engine.deal(boxes: engine.ownedBoxes())
                 XCTAssertNil(note, rule)

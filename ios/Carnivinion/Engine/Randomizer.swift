@@ -193,29 +193,8 @@ struct Randomizer<G: RandomNumberGenerator> {
             keepS = keepS.filter { !has($0, "Attack") }
         }
         if Set(pool.kingdom + keepS).count < 10 { throw DealError.notEnoughForMode }
-        var note: DealNote?
-        if !mode.types.isEmpty || mode.costMin != nil || mode.costMax != nil {
-            let fitting = pool.kingdom.filter { key in
-                (mode.types.isEmpty || mode.types.contains { has(key, $0) })
-                    && effectiveCost(key) >= (mode.costMin ?? Int.min) && effectiveCost(key) <= (mode.costMax ?? Int.max)
-            }
-            if fitting.count >= 10 {
-                pool.kingdom = fitting
-            } else {
-                var merged = keepS
-                for key in fitting where !merged.contains(key) { merged.append(key) }
-                keepS = Array(merged.prefix(10))
-                note = .fewForMode(fitting.count)
-            }
-        }
-        var best: [String] = []
-        var bestBad: [String] = []
-        for attempt in 0..<400 {
-            let selection = drawSet(pool, boxes: boxes, keep: keepS)
-            let bad = unmetRules(selection, extra: mode.rules)
-            if attempt == 0 || bad.count < bestBad.count { best = selection; bestBad = bad }
-            if bad.isEmpty { break }
-        }
+        var note = narrow(&pool, keep: &keepS, to: mode)
+        let (best, bestBad) = bestSet(pool, boxes: boxes, keep: keepS, rules: mode.rules)
         var landCount = exactLandscapes ? 0 : landscapeCount(pool, mode: mode)
         landCount = max(landCount, keepL.count)
         let land = keepL + preferUnseen(pool.landscapes.filter { !keepL.contains($0) }).prefix(landCount - keepL.count)
@@ -230,6 +209,36 @@ struct Randomizer<G: RandomNumberGenerator> {
         markSeen(kingdom.supply + kingdom.landscapes)
         if !bestBad.isEmpty { note = .unmetRules(bestBad) }
         return (kingdom, note)
+    }
+
+    /// Narrows the pool to the mode's types and costs. With fewer than ten fitting cards they are all kept instead.
+    private func narrow(_ pool: inout Pool, keep: inout [String], to mode: GameMode) -> DealNote? {
+        guard !mode.types.isEmpty || mode.costMin != nil || mode.costMax != nil else { return nil }
+        let fitting = pool.kingdom.filter { key in
+            (mode.types.isEmpty || mode.types.contains { has(key, $0) })
+                && effectiveCost(key) >= (mode.costMin ?? Int.min) && effectiveCost(key) <= (mode.costMax ?? Int.max)
+        }
+        if fitting.count >= 10 {
+            pool.kingdom = fitting
+            return nil
+        }
+        var merged = keep
+        for key in fitting where !merged.contains(key) { merged.append(key) }
+        keep = Array(merged.prefix(10))
+        return .fewForMode(fitting.count)
+    }
+
+    /// Up to 400 draws until every kingdom rule holds; otherwise the draw that breaks the fewest.
+    private mutating func bestSet(_ pool: Pool, boxes: [String], keep: [String], rules: Set<String>) -> ([String], [String]) {
+        var best: [String] = []
+        var bestBad: [String] = []
+        for attempt in 0..<400 {
+            let selection = drawSet(pool, boxes: boxes, keep: keep)
+            let bad = unmetRules(selection, extra: rules)
+            if attempt == 0 || bad.count < bestBad.count { (best, bestBad) = (selection, bad) }
+            if bad.isEmpty { break }
+        }
+        return (best, bestBad)
     }
 
     /// How many landscapes: shuffled into the randomizer deck like in the box, or always the maximum.
@@ -308,59 +317,70 @@ struct Randomizer<G: RandomNumberGenerator> {
 
     private mutating func resolveOnce(_ k: inout Kingdom, pool: Pool, fresh: Bool) {
         let all = ownedPool()
-        if k.inGame.contains(where: { has($0, "Liaison") }) {
-            if k.ally == nil { k.ally = all.allies.randomElement(using: &rng) }
-        } else { k.ally = nil }
-        if k.inGame.contains(where: { has($0, "Omen") }) {
-            if k.prophecy == nil { k.prophecy = all.prophecies.randomElement(using: &rng) }
-        } else { k.prophecy = nil }
-        if k.prophecy == "Approaching Army" {
-            if k.army == nil || k.supply.contains(k.army ?? "") {
-                k.army = prefer(pool, unusedNow(k, all).filter { has($0, "Attack") })
+        resolveDecks(&k, all)
+        resolveSetAside(&k, pool: pool, all: all)
+        resolveTraits(&k)
+        if fresh {
+            k.colony = decide(settings.colony, box: "prosperity", in: k)
+            k.shelters = decide(settings.shelters, box: "darkAges", in: k)
+        }
+    }
+
+    /// Ally for a Liaison, Prophecy for an Omen, three Boons for the Druid, the Obelisk's pile.
+    private mutating func resolveDecks(_ k: inout Kingdom, _ all: Pool) {
+        let liaison = k.inGame.contains { has($0, "Liaison") }
+        k.ally = !liaison ? nil : k.ally ?? all.allies.randomElement(using: &rng)
+        let omen = k.inGame.contains { has($0, "Omen") }
+        k.prophecy = !omen ? nil : k.prophecy ?? all.prophecies.randomElement(using: &rng)
+        let druid = k.supply.contains("Druid")
+        k.boons = !druid ? [] : k.boons.count == 3 ? k.boons : Array(all.boons.shuffled(using: &rng).prefix(3))
+        let actions = k.piles.filter { has($0, "Action") }
+        let obelisk = k.landscapes.contains("Obelisk")
+        k.obelisk = !obelisk ? nil : actions.contains(k.obelisk ?? "") ? k.obelisk : actions.randomElement(using: &rng)
+    }
+
+    /// Approaching Army, Bane, Ferryman, Way of the Mouse, Riverboat: a fitting card from outside the supply.
+    private mutating func resolveSetAside(_ k: inout Kingdom, pool: Pool, all: Pool) {
+        let needs: [(Slot, Bool)] = [
+            (.army, k.prophecy == "Approaching Army"), (.bane, k.supply.contains("Young Witch")),
+            (.ferry, k.supply.contains("Ferryman")), (.mouse, k.landscapes.contains("Way of the Mouse")),
+            (.river, k.supply.contains("Riverboat"))
+        ]
+        for (slot, needed) in needs {
+            guard let path = Slot.single[slot] else { continue }
+            let others = needs.compactMap { $0.0 == slot ? nil : Slot.single[$0.0].flatMap { k[keyPath: $0] } }
+            if !needed {
+                k[keyPath: path] = nil
+            } else if k[keyPath: path].map({ !fits(slot, $0) || k.supply.contains($0) || others.contains($0) }) ?? true {
+                k[keyPath: path] = prefer(pool, unusedNow(k, all).filter { fits(slot, $0) })
             }
-        } else { k.army = nil }
-        if k.supply.contains("Young Witch") {
-            if k.bane.map({ k.supply.contains($0) || $0 == k.army || !plainCost($0, ["2", "3"]) }) ?? true {
-                k.bane = prefer(pool, unusedNow(k, all).filter { plainCost($0, ["2", "3"]) })
-            }
-        } else { k.bane = nil }
-        if k.supply.contains("Ferryman") {
-            if k.ferry.map({ k.piles.contains($0) }) ?? true {
-                k.ferry = prefer(pool, unusedNow(k, all).filter { plainCost($0, ["3", "4"]) })
-            }
-        } else { k.ferry = nil }
-        if k.landscapes.contains("Way of the Mouse") {
-            if k.mouse.map({ k.piles.contains($0) }) ?? true {
-                k.mouse = prefer(pool, unusedNow(k, all).filter { has($0, "Action") && plainCost($0, ["2", "3"]) })
-            }
-        } else { k.mouse = nil }
-        if k.supply.contains("Riverboat") {
-            if k.river.map({ k.piles.contains($0) }) ?? true {
-                k.river = prefer(pool, unusedNow(k, all).filter { has($0, "Action") && !has($0, "Duration") && plainCost($0, ["5"]) })
-            }
-        } else { k.river = nil }
-        if k.supply.contains("Druid") {
-            if k.boons.count != 3 { k.boons = Array(all.boons.shuffled(using: &rng).prefix(3)) }
-        } else { k.boons = [] }
-        if k.landscapes.contains("Obelisk") {
-            let actions = k.piles.filter { has($0, "Action") }
-            if !actions.contains(k.obelisk ?? "") { k.obelisk = actions.randomElement(using: &rng) }
-        } else { k.obelisk = nil }
+        }
+    }
+
+    /// Each Trait goes on a different Action or Treasure pile.
+    private mutating func resolveTraits(_ k: inout Kingdom) {
         var traits: [String: String] = [:]
         var used = Set<String>()
         for trait in k.landscapes where has(trait, "Trait") {
             let candidates = k.piles.filter { (has($0, "Action") || has($0, "Treasure")) && !used.contains($0) }
-            var pile = k.traits[trait]
-            if pile == nil || !candidates.contains(pile ?? "") { pile = candidates.randomElement(using: &rng) }
-            if let pile {
+            let old = k.traits[trait].flatMap { candidates.contains($0) ? $0 : nil }
+            if let pile = old ?? candidates.randomElement(using: &rng) {
                 traits[trait] = pile
                 used.insert(pile)
             }
         }
         k.traits = traits
-        if fresh {
-            k.colony = decide(settings.colony, box: "prosperity", in: k)
-            k.shelters = decide(settings.shelters, box: "darkAges", in: k)
+    }
+
+    /// Whether a card can fill a set-aside slot.
+    func fits(_ slot: Slot, _ key: String) -> Bool {
+        switch slot {
+        case .army: return has(key, "Attack")
+        case .bane: return plainCost(key, ["2", "3"])
+        case .ferry: return plainCost(key, ["3", "4"])
+        case .mouse: return has(key, "Action") && plainCost(key, ["2", "3"])
+        case .river: return has(key, "Action") && !has(key, "Duration") && plainCost(key, ["5"])
+        default: return true
         }
     }
 
@@ -391,35 +411,30 @@ struct Randomizer<G: RandomNumberGenerator> {
 extension Randomizer {
 
     func slot(of key: String, in k: Kingdom) -> Slot? {
-        if k.supply.contains(key) { return .supply }
-        if k.landscapes.contains(key) { return .landscape }
-        let singles: [(String?, Slot)] = [(k.bane, .bane), (k.army, .army), (k.ferry, .ferry), (k.mouse, .mouse), (k.river, .river),
-                                          (k.ally, .ally), (k.prophecy, .prophecy), (k.obelisk, .obelisk)]
-        if let match = singles.first(where: { $0.0 == key }) { return match.1 }
-        return k.boons.contains(key) ? .boon : nil
+        Slot.lists.first { k[keyPath: $0.value].contains(key) }?.key ?? Slot.single.first { k[keyPath: $0.value] == key }?.key
     }
 
     func candidates(for slot: Slot, in k: Kingdom) -> [String] {
         let all = ownedPool()
         let notIn = { (x: String) in !k.piles.contains(x) && ![k.ferry, k.mouse, k.river].contains(x) }
         switch slot {
-        case .supply:
-            let mode = GameMode.named(k.mode ?? "normal", customTypes: settings.customTypes)
-            let base = all.kingdom.filter { notIn($0) && !(mode.noAttacks && has($0, "Attack")) }
-            let typed = mode.types.isEmpty ? base : base.filter { key in mode.types.contains { has(key, $0) } }
-            let costed = typed.filter { effectiveCost($0) >= (mode.costMin ?? Int.min) && effectiveCost($0) <= (mode.costMax ?? Int.max) }
-            return !costed.isEmpty ? costed : !typed.isEmpty ? typed : base
-        case .bane: return all.kingdom.filter { notIn($0) && plainCost($0, ["2", "3"]) }
-        case .army: return all.kingdom.filter { notIn($0) && has($0, "Attack") }
-        case .ferry: return all.kingdom.filter { notIn($0) && plainCost($0, ["3", "4"]) }
-        case .mouse: return all.kingdom.filter { notIn($0) && has($0, "Action") && plainCost($0, ["2", "3"]) }
-        case .river: return all.kingdom.filter { notIn($0) && has($0, "Action") && !has($0, "Duration") && plainCost($0, ["5"]) }
+        case .supply: return supplyCandidates(k, all.kingdom.filter(notIn))
+        case .bane, .army, .ferry, .mouse, .river: return all.kingdom.filter { notIn($0) && fits(slot, $0) }
         case .landscape: return all.landscapes.filter { !k.landscapes.contains($0) }
         case .ally: return all.allies.filter { $0 != k.ally }
         case .prophecy: return all.prophecies.filter { $0 != k.prophecy }
         case .obelisk: return k.piles.filter { has($0, "Action") && $0 != k.obelisk }
         case .boon: return all.boons.filter { !k.boons.contains($0) }
         }
+    }
+
+    /// Supply cards that keep the kingdom's mode; the closest fit when none keeps it fully.
+    private func supplyCandidates(_ k: Kingdom, _ unused: [String]) -> [String] {
+        let mode = GameMode.named(k.mode ?? "normal", customTypes: settings.customTypes)
+        let base = unused.filter { !(mode.noAttacks && has($0, "Attack")) }
+        let typed = mode.types.isEmpty ? base : base.filter { key in mode.types.contains { has(key, $0) } }
+        let costed = typed.filter { effectiveCost($0) >= (mode.costMin ?? Int.min) && effectiveCost($0) <= (mode.costMax ?? Int.max) }
+        return !costed.isEmpty ? costed : !typed.isEmpty ? typed : base
     }
 
     /// Replaces a card, with a chosen one or the best unseen one from the drawn boxes. Nil when nothing fits.
@@ -431,18 +446,10 @@ extension Randomizer {
         guard let new = chosen ?? preferUnseen(inRound.isEmpty ? options : inRound).first else { return nil }
         var k = k
         k.locked.removeAll { $0 == key }
-        switch slot {
-        case .supply: k.supply[k.supply.firstIndex(of: key)!] = new
-        case .landscape: k.landscapes[k.landscapes.firstIndex(of: key)!] = new
-        case .boon: k.boons[k.boons.firstIndex(of: key)!] = new
-        case .bane: k.bane = new
-        case .army: k.army = new
-        case .ferry: k.ferry = new
-        case .mouse: k.mouse = new
-        case .river: k.river = new
-        case .ally: k.ally = new
-        case .prophecy: k.prophecy = new
-        case .obelisk: k.obelisk = new
+        if let path = Slot.lists[slot], let index = k[keyPath: path].firstIndex(of: key) {
+            k[keyPath: path][index] = new
+        } else if let path = Slot.single[slot] {
+            k[keyPath: path] = new
         }
         resolve(&k, pool: pool, fresh: false)
         markSeen([new])

@@ -69,8 +69,17 @@ struct Kingdom: Codable, Equatable {
 }
 
 /// Where a card sits in a kingdom; decides which cards can replace it.
-enum Slot: Equatable {
+enum Slot: Hashable {
     case supply, landscape, bane, army, ferry, mouse, river, ally, prophecy, obelisk, boon
+
+    /// Where a slot keeps its card in a kingdom: one card, or a list.
+    static var single: [Slot: WritableKeyPath<Kingdom, String?>] {
+        [.bane: \.bane, .army: \.army, .ferry: \.ferry, .mouse: \.mouse, .river: \.river,
+         .ally: \.ally, .prophecy: \.prophecy, .obelisk: \.obelisk]
+    }
+    static var lists: [Slot: WritableKeyPath<Kingdom, [String]>] {
+        [.supply: \.supply, .landscape: \.landscapes, .boon: \.boons]
+    }
 }
 
 /// A game mode of the web app (`MODES`). Names and descriptions come from the strings `mode.<id>.n` / `.d`.
@@ -92,23 +101,24 @@ struct GameMode {
                       "peace", "cursed", "silver", "colony", "shelter", "official", "chaos", "custom"]
 
     static func named(_ id: String, customTypes: [String]) -> GameMode {
-        switch id {
-        case "attack": return GameMode(id: id, types: ["Attack"])
-        case "victory": return GameMode(id: id, types: ["Victory"])
-        case "treasure": return GameMode(id: id, types: ["Treasure"])
-        case "night": return GameMode(id: id, types: ["Night", "Duration"])
-        case "reaction": return GameMode(id: id, types: ["Reaction", "Attack"])
-        case "landscape": return GameMode(id: id, landscapes: 4, landscapeDeck: false)
-        case "cheap": return GameMode(id: id, costMax: 4)
-        case "luxury": return GameMode(id: id, costMin: 5)
-        case "peace": return GameMode(id: id, noAttacks: true)
-        case "cursed": return GameMode(id: id, start: "curse", rules: ["trashCurse"])
-        case "silver": return GameMode(id: id, start: "silver")
-        case "colony": return GameMode(id: id, colony: true)
-        case "shelter": return GameMode(id: id, shelters: true)
-        case "official": return GameMode(id: id)
-        case "custom": return GameMode(id: id, types: customTypes)
-        default: return GameMode(id: "normal")
-        }
+        id == "custom" ? GameMode(id: id, types: customTypes) : presets[id] ?? GameMode(id: "normal")
     }
+
+    private static let presets: [String: GameMode] = [
+        "attack": GameMode(id: "attack", types: ["Attack"]),
+        "victory": GameMode(id: "victory", types: ["Victory"]),
+        "treasure": GameMode(id: "treasure", types: ["Treasure"]),
+        "night": GameMode(id: "night", types: ["Night", "Duration"]),
+        "reaction": GameMode(id: "reaction", types: ["Reaction", "Attack"]),
+        "landscape": GameMode(id: "landscape", landscapes: 4, landscapeDeck: false),
+        "cheap": GameMode(id: "cheap", costMax: 4),
+        "luxury": GameMode(id: "luxury", costMin: 5),
+        "peace": GameMode(id: "peace", noAttacks: true),
+        "cursed": GameMode(id: "cursed", start: "curse", rules: ["trashCurse"]),
+        "silver": GameMode(id: "silver", start: "silver"),
+        "colony": GameMode(id: "colony", colony: true),
+        "shelter": GameMode(id: "shelter", shelters: true),
+        "official": GameMode(id: "official")
+    ]
+}
 }

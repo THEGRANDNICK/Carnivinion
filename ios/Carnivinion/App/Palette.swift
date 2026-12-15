@@ -38,7 +38,7 @@ struct PrimaryButton: View {
 struct EmptyState: View {
     let icon: String
     let text: String
-    var actionTitle: String? = nil
+    var actionTitle: String?
     var action: () -> Void = {}
 
     var body: some View {

@@ -5,14 +5,17 @@ enum AppTab: Hashable {
     case kingdom, podium, scan, settings
 }
 
-/// The app's state: card data, settings and history. Everything stays on the device.
+/// The app's state: card data, settings, seen rotation and history. Everything stays on the device.
 @Observable
 final class AppModel {
     let data: CardData
     var settings: Settings
+    var seen: SeenRotation
     var history: [Game]
-    var currentGameID: UUID? = nil
+    var currentGameID: UUID?
     var tab = AppTab.kingdom
+    /// One short line for the toast; cleared by the view after a few seconds.
+    var toast: String?
 
     private let directory: URL
 
@@ -20,21 +23,79 @@ final class AppModel {
         self.data = data
         self.directory = directory
         settings = Self.read(Settings.self, from: directory.appendingPathComponent("settings.json")) ?? Settings()
+        seen = Self.read(SeenRotation.self, from: directory.appendingPathComponent("seen.json")) ?? SeenRotation()
         let games = Self.read([Game].self, from: directory.appendingPathComponent("history.json")) ?? []
         history = games
         currentGameID = games.first?.id
     }
 
-    var randomizer: Randomizer { Randomizer(data: data) }
-    var playableBoxes: [String] { randomizer.playableBoxes(owned: settings.owned) }
+    // MARK: drawing
+
+    func engine() -> Randomizer<SystemRandomNumberGenerator> {
+        Randomizer(data: data, settings: settings, seen: seen, rng: SystemRandomNumberGenerator())
+    }
+
+    var playableBoxes: [String] { engine().ownedBoxes() }
     var currentGame: Game? { history.first { $0.id == currentGameID } }
 
+    /// Wheel, boxes and cards in one go (the web app's quick mode).
     func drawKingdom() {
-        var rng = SystemRandomNumberGenerator()
-        guard let kingdom = randomizer.draw(settings: settings, using: &rng) else { return }
-        let game = Game(kingdom: kingdom)
-        history.insert(game, at: 0)
-        currentGameID = game.id
+        var engine = self.engine()
+        let count = Int.random(in: engine.wheelRange())
+        deal(boxes: engine.drawBoxes(count))
+    }
+
+    /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
+    func deal(boxes: [String]) {
+        var engine = self.engine()
+        let current = currentGame?.kingdom
+        let keepSupply = current?.locked.filter { current?.supply.contains($0) ?? false } ?? []
+        let keepLand = current?.locked.filter { current?.landscapes.contains($0) ?? false } ?? []
+        do {
+            let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand)
+            seen = engine.seen
+            let game = Game(kingdom: kingdom)
+            history.insert(game, at: 0)
+            trimHistory()
+            currentGameID = game.id
+            toast = note.map { text($0) }
+        } catch let error as DealError {
+            toast = text(error)
+        } catch {
+            toast = nil
+        }
+    }
+
+    func replace(_ card: String, with chosen: String? = nil) {
+        guard let game = currentGame else { return }
+        var engine = self.engine()
+        guard let kingdom = engine.replace(card, with: chosen, in: game.kingdom) else {
+            toast = t("notEnough")
+            return
+        }
+        seen = engine.seen
+        update(game.id) { $0.kingdom = kingdom }
+    }
+
+    func toggleLock(_ card: String) {
+        guard let game = currentGame else { return }
+        update(game.id) { game in
+            if game.kingdom.locked.contains(card) {
+                game.kingdom.locked.removeAll { $0 == card }
+            } else {
+                game.kingdom.locked.append(card)
+            }
+        }
+    }
+
+    /// Blocks a card for all future draws, and replaces it if it is on the table.
+    func toggleBlock(_ card: String) {
+        if settings.blocked.contains(card) {
+            settings.blocked.removeAll { $0 == card }
+            return
+        }
+        settings.blocked.append(card)
+        if let game = currentGame, engine().slot(of: card, in: game.kingdom) != nil { replace(card) }
     }
 
     func open(_ game: Game) {
@@ -42,9 +103,37 @@ final class AppModel {
         tab = .kingdom
     }
 
+    private func update(_ id: UUID, _ change: (inout Game) -> Void) {
+        guard let index = history.firstIndex(where: { $0.id == id }) else { return }
+        change(&history[index])
+    }
+
+    /// Like the web app: at most 60 games without a result (results come with the Podium).
+    private func trimHistory() {
+        if history.count > 60 { history = Array(history.prefix(60)) }
+    }
+
+    // MARK: words
+
     func cardName(_ key: String) -> String { data.cards[key].map { Lang.pick($0.n) } ?? key }
     func boxName(_ id: String) -> String { data.boxes.first { $0.id == id }.map { Lang.pick($0.n) } ?? id }
     func typeName(_ type: String) -> String { Lang.index == 0 ? type : data.types[type] ?? type }
+
+    func text(_ note: DealNote) -> String {
+        switch note {
+        case .unmetRules(let rules): return t("rulesUnmet") + " " + rules.map { t("r_" + $0) }.joined(separator: ", ")
+        case .fewForMode(let count): return "\(count) " + t("themeFew")
+        case .recommendedFromCollection: return t("officialFallback")
+        }
+    }
+
+    func text(_ error: DealError) -> String {
+        switch error {
+        case .notEnough: return t("notEnough")
+        case .notEnoughForMode: return t("notEnoughMode")
+        case .noRecommended: return t("noOfficial")
+        }
+    }
 
     // MARK: storage
 
@@ -56,6 +145,7 @@ final class AppModel {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         try? encoder.encode(settings).write(to: directory.appendingPathComponent("settings.json"), options: .atomic)
+        try? encoder.encode(seen).write(to: directory.appendingPathComponent("seen.json"), options: .atomic)
         try? encoder.encode(history).write(to: directory.appendingPathComponent("history.json"), options: .atomic)
     }
 

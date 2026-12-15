@@ -21,10 +21,34 @@ struct Box: Decodable, Identifiable {
     let e: [String: [String]]   // edition ("1", "2") → card keys
 }
 
+/// A kingdom from the rulebooks (extra-recommended-sets), with its fixed extras.
 struct RecommendedKingdom: Decodable {
     let n: String
     let s: [String]
     let l: [String]
+    let bane: String?
+    let ferry: String?
+    let mouse: String?
+    let river: String?
+    let boons: [String]
+    let colony: Bool
+    let shelters: Bool
+
+    private enum CodingKeys: String, CodingKey { case n, s, l, bane, ferry, mouse, river, boons, col, shel }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        n = try c.decode(String.self, forKey: .n)
+        s = try c.decode([String].self, forKey: .s)
+        l = try c.decode([String].self, forKey: .l)
+        bane = try c.decodeIfPresent(String.self, forKey: .bane)
+        ferry = try c.decodeIfPresent(String.self, forKey: .ferry)
+        mouse = try c.decodeIfPresent(String.self, forKey: .mouse)
+        river = try c.decodeIfPresent(String.self, forKey: .river)
+        boons = try c.decodeIfPresent([String].self, forKey: .boons) ?? []
+        colony = (try c.decodeIfPresent(Int.self, forKey: .col) ?? 0) != 0   // stored as 1
+        shelters = (try c.decodeIfPresent(Int.self, forKey: .shel) ?? 0) != 0
+    }
 }
 
 struct CardData: Decodable {

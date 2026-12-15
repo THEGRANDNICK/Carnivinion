@@ -16,7 +16,13 @@ enum CardSort: String, Codable, CaseIterable {
     case cost, name, box
 }
 
-/// Stored as settings.json. Add fields, never rename or remove them.
+/// Colony & Platinum / Shelters: by the drawn cards (like the rules say), always or never.
+enum RuleChoice: String, Codable, CaseIterable {
+    case rule, always, never
+}
+
+/// Stored as settings.json. Add fields, never rename or remove them; every field has a default,
+/// so an older file still loads. Mirrors the web app's `ST.s`, `ST.owned`, `ST.promos`, `ST.blocked`.
 struct Settings: Codable, Equatable {
     var owned: Set<String> = []
     var players = 3
@@ -25,13 +31,56 @@ struct Settings: Codable, Equatable {
     var maxLandscapes = 2
     var appearance = Appearance.auto
     var sort = CardSort.cost
+    /// Box id → editions owned ("1", "2"); a box missing here counts with all its editions.
+    var editions: [String: Set<String>] = [:]
+    /// Promo cards owned; empty means all promos when the promo box is owned.
+    var promos: Set<String> = []
+    var mode = "normal"
+    var customTypes: [String] = []
+    /// Kingdom rules that must hold: buy, village, trash, draw, spread.
+    var rules: Set<String> = []
+    var perBox = true
+    var landscapeDeck = true
+    var colony = RuleChoice.rule
+    var shelters = RuleChoice.rule
+    var noAttacks = false
+    var reactionWithAttack = false
+    var noRepeat = true
+    var blocked: [String] = []
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Settings()
+        owned = try c.decodeIfPresent(Set<String>.self, forKey: .owned) ?? d.owned
+        players = try c.decodeIfPresent(Int.self, forKey: .players) ?? d.players
+        minBoxes = try c.decodeIfPresent(Int.self, forKey: .minBoxes) ?? d.minBoxes
+        maxBoxes = try c.decodeIfPresent(Int.self, forKey: .maxBoxes) ?? d.maxBoxes
+        maxLandscapes = try c.decodeIfPresent(Int.self, forKey: .maxLandscapes) ?? d.maxLandscapes
+        appearance = try c.decodeIfPresent(Appearance.self, forKey: .appearance) ?? d.appearance
+        sort = try c.decodeIfPresent(CardSort.self, forKey: .sort) ?? d.sort
+        editions = try c.decodeIfPresent([String: Set<String>].self, forKey: .editions) ?? d.editions
+        promos = try c.decodeIfPresent(Set<String>.self, forKey: .promos) ?? d.promos
+        mode = try c.decodeIfPresent(String.self, forKey: .mode) ?? d.mode
+        customTypes = try c.decodeIfPresent([String].self, forKey: .customTypes) ?? d.customTypes
+        rules = try c.decodeIfPresent(Set<String>.self, forKey: .rules) ?? d.rules
+        perBox = try c.decodeIfPresent(Bool.self, forKey: .perBox) ?? d.perBox
+        landscapeDeck = try c.decodeIfPresent(Bool.self, forKey: .landscapeDeck) ?? d.landscapeDeck
+        colony = try c.decodeIfPresent(RuleChoice.self, forKey: .colony) ?? d.colony
+        shelters = try c.decodeIfPresent(RuleChoice.self, forKey: .shelters) ?? d.shelters
+        noAttacks = try c.decodeIfPresent(Bool.self, forKey: .noAttacks) ?? d.noAttacks
+        reactionWithAttack = try c.decodeIfPresent(Bool.self, forKey: .reactionWithAttack) ?? d.reactionWithAttack
+        noRepeat = try c.decodeIfPresent(Bool.self, forKey: .noRepeat) ?? d.noRepeat
+        blocked = try c.decodeIfPresent([String].self, forKey: .blocked) ?? d.blocked
+    }
 }
 
-/// A drawn kingdom: the boxes it came from, ten supply cards and the landscapes.
-struct Kingdom: Codable, Equatable {
-    var boxes: [String]
-    var supply: [String]
-    var landscapes: [String]
+/// When each card was last on the table (game number), so nothing repeats until every card had its turn.
+/// Stored as seen.json. Mirrors the web app's `ST.seenAt` / `ST.seenGame`.
+struct SeenRotation: Codable, Equatable {
+    var lastGame: [String: Int] = [:]
+    var game = 0
 }
 
 /// Stored in history.json, newest first.

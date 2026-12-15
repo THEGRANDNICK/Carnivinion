@@ -94,7 +94,7 @@ Show each command and its result line when reporting.
 
 - 2026-12-13 · No Mac: iOS is built and tested only on GitHub Actions macOS runners; edits happen on Windows.
 - 2026-12-13 · Apple and Google developer accounts exist (Android may follow later; not planned yet).
-- 2026-12-13 · Look: Court's clean structure; the fairground look only for the wheel and box-draw moments. No mascot.
+- 2026-12-15 · Look: the playful fairground style stays across the app, made cleaner and built on Court's structure (docs/DESIGN.md). No mascot.
 - 2026-12-13 · App languages: German (default) and English only.
 - 2026-12-13 · Minimum iOS 17.
 - 2026-12-13 · Accent red `#a8322d`; tabs Königreich · Podium · Scannen · Optionen.

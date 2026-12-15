@@ -119,6 +119,12 @@ A good issue, as the prompt, has: the goal for the user; tasks naming real files
 - **Claude Code on Windows** (CLI or desktop app) in `C:\Users\admin\Documents\carnivinion`: needs Git for Windows (Git Bash runs the hooks), Node.js and the GitHub CLI (`gh auth login`).
 - **`@claude` on GitHub** (`.github/workflows/claude.yml`): write `@claude …` in an issue or PR comment. Needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` once (`claude setup-token`). Only the owner can trigger it.
 
-## Releases (later, milestone 6)
+## TestFlight (getting a build onto the iPhone)
 
-TestFlight upload needs signing in CI: an App Store Connect API key and the distribution certificate as GitHub secrets, never in the repo. That is its own issue when the first build should reach the iPhone.
+`.github/workflows/testflight.yml` archives the app, signs it with Xcode's cloud-managed signing and uploads it to TestFlight. No Mac and no certificate files: an App Store Connect API key with the **Admin** role lets Xcode create the distribution certificate and profile itself.
+
+- **Start:** GitHub → Actions → TestFlight → Run workflow, or `gh workflow run testflight.yml --ref main`. Only from a branch whose iOS CI is green.
+- **Build number** = the workflow's run number (always goes up); the version is `MARKETING_VERSION` in `ios/project.yml`.
+- **Secrets** (repository → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole .p8 text), `APPLE_TEAM_ID`. Never in the repo or a chat.
+- After upload, Apple processes the build (~5–30 min); internal testers get it in the TestFlight app.
+- Device checks that only the iPhone can show go into the open `QA x.y.z` issue.

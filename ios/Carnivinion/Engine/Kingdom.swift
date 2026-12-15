@@ -121,4 +121,3 @@ struct GameMode {
         "official": GameMode(id: "official")
     ]
 }
-}

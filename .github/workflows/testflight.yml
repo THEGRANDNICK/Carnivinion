@@ -1,0 +1,115 @@
+name: TestFlight
+
+# Builds a signed release of the iOS app and uploads it to TestFlight. No Mac needed:
+# signing uses Xcode's automatic, cloud-managed signing with an App Store Connect API key.
+#
+# Start it by hand: GitHub → Actions → TestFlight → Run workflow (or `gh workflow run testflight.yml`).
+# The build then shows up in App Store Connect → TestFlight after Apple's processing (~5–30 min).
+#
+# Repository secrets it needs (Settings → Secrets and variables → Actions):
+#   ASC_KEY_ID      Key ID of the App Store Connect API key (role: Admin – cloud signing needs it)
+#   ASC_ISSUER_ID   Issuer ID shown above the key list
+#   ASC_KEY_P8      the whole text of the downloaded AuthKey_<KEYID>.p8 file
+#   APPLE_TEAM_ID   10-character Team ID (developer.apple.com → Account → Membership details)
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Archive, sign and upload
+    runs-on: macos-26   # same image as ios.yml; App Store needs Xcode 26+ / iOS 26 SDK
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # Build numbers must only go up; the run number does that without a commit.
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check secrets
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          for s in ASC_KEY_ID ASC_ISSUER_ID TEAM_ID ASC_KEY_P8; do [ -n "${!s}" ] || missing="$missing $s"; done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing (see the top of testflight.yml)"; exit 1; fi
+
+      - name: API key file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          # xcodebuild wants an absolute path; altool looks in ~/.appstoreconnect/private_keys.
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          echo "KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Archive (unsigned; signing happens at export)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive \
+            -project ios/Carnivinion.xcodeproj \
+            -scheme Carnivinion \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/Carnivinion.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | xcbeautify --renderer github-actions
+
+      - name: Sign and export the .ipa
+        run: |
+          set -o pipefail
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/Carnivinion.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | xcbeautify --renderer github-actions
+          ls -la build/export
+
+      - name: Upload to TestFlight
+        run: |
+          xcrun altool --upload-app --type ios \
+            --file build/export/Carnivinion.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          {
+            echo "## Uploaded to TestFlight"
+            echo "Build **$BUILD_NUMBER** of version $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' build/Carnivinion.xcarchive/Info.plist)."
+            echo "It appears in App Store Connect → TestFlight after Apple's processing."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf ~/.appstoreconnect/private_keys

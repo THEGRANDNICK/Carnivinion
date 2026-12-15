@@ -35,5 +35,6 @@ struct RootView: View {
         .preferredColorScheme(model.settings.appearance.colorScheme)
         .onChange(of: model.settings) { model.save() }
         .onChange(of: model.history) { model.save() }
+        .onChange(of: model.seen) { model.save() }
     }
 }

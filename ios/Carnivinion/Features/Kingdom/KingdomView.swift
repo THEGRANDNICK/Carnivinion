@@ -32,6 +32,7 @@ struct KingdomView: View {
                 }
             }
             .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model) }
+            .overlay(alignment: .bottom) { ToastView() }
         }
     }
 
@@ -41,26 +42,51 @@ struct KingdomView: View {
                 Text(kingdom.boxes.map(model.boxName).joined(separator: " · "))
                     .foregroundStyle(Palette.textSecondary)
             }
-            Section(t("kingdomT")) {
-                ForEach(sorted(kingdom.supply), id: \.self) { key in cardRow(key) }
+            Section(t("supplyT")) {
+                ForEach(sorted(kingdom.piles), id: \.self) { key in
+                    cardRow(key, note: key == kingdom.bane ? t("bane") : key == kingdom.army ? t("army") : nil)
+                }
             }
-            if !kingdom.landscapes.isEmpty {
+            let extras = sorted(kingdom.landscapes) + [kingdom.ally, kingdom.prophecy].compactMap { $0 }
+            if !extras.isEmpty {
                 Section(t("landTitle")) {
-                    ForEach(sorted(kingdom.landscapes), id: \.self) { key in cardRow(key) }
+                    ForEach(extras, id: \.self) { key in
+                        let target = kingdom.traits[key] ?? (key == "Obelisk" ? kingdom.obelisk : nil)
+                        cardRow(key, note: target.map(model.cardName))
+                    }
+                }
+            }
+            let aside = [(kingdom.ferry, "ferry"), (kingdom.mouse, "mouse"), (kingdom.river, "river")].compactMap { card, label in
+                card.map { ($0, t(label)) }
+            }
+            if !aside.isEmpty {
+                Section(t("setAside")) {
+                    ForEach(aside, id: \.0) { card, label in cardRow(card, note: label) }
+                }
+            }
+            if !kingdom.boons.isEmpty {
+                Section(t("boonsDeck")) {
+                    ForEach(kingdom.boons, id: \.self) { key in cardRow(key) }
+                }
+            }
+            if kingdom.colony || kingdom.shelters {
+                Section {
+                    if kingdom.colony { Text(t("colonyS")) }
+                    if kingdom.shelters { Text(t("sheltersS")) }
                 }
             }
         }
     }
 
-    private func cardRow(_ key: String) -> some View {
+    private func cardRow(_ key: String, note: String? = nil) -> some View {
         Button { shownCard = CardKey(id: key) } label: {
             HStack(spacing: 12) {
                 if let card = model.data.cards[key] { CostBadge(card: card) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.cardName(key))
+                    Text(model.cardName(key) + (model.currentGame?.kingdom.locked.contains(key) == true ? " 🔒" : ""))
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Palette.text)
-                    Text((model.data.cards[key]?.t ?? []).map(model.typeName).joined(separator: " · "))
+                    Text(([note].compactMap { $0 } + (model.data.cards[key]?.t ?? []).map(model.typeName)).joined(separator: " · "))
                         .font(.subheadline)
                         .foregroundStyle(Palette.textSecondary)
                 }
@@ -126,6 +152,9 @@ struct CardSheet: View {
                         Text(Lang.plain(Lang.pick(card.d)))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    if let kingdom = model.currentGame?.kingdom, model.engine().slot(of: key, in: kingdom) != nil {
+                        actions(kingdom)
+                    }
                 }
                 .padding(18)
             }
@@ -139,5 +168,48 @@ struct CardSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// Keep, replace, block: the web app's card sheet actions. Block is destructive and sits last.
+    private func actions(_ kingdom: Kingdom) -> some View {
+        VStack(spacing: 8) {
+            Button(kingdom.locked.contains(key) ? t("unkeep") : t("keep")) { model.toggleLock(key) }
+                .buttonStyle(.bordered)
+            Button(t("replace")) {
+                model.replace(key)
+                dismiss()
+            }
+            .buttonStyle(.bordered)
+            Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), role: .destructive) {
+                model.toggleBlock(key)
+                dismiss()
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
+    }
+}
+
+/// Dark pill above the tab bar, one line, gone after a few seconds (docs/DESIGN.md section 12).
+struct ToastView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let text = model.toast {
+            Text(text)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Capsule().fill(.black.opacity(0.85)))
+                .padding(.horizontal, 18)
+                .padding(.bottom, 72)
+                .transition(.opacity)
+                .task(id: text) {
+                    try? await Task.sleep(for: .seconds(4))
+                    if model.toast == text { model.toast = nil }
+                }
+        }
     }
 }

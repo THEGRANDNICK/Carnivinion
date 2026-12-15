@@ -44,6 +44,12 @@ const start = lineStarting('const S = {');
 let end = start;
 while (!lines[end].startsWith('};')) end++;
 const S = eval('(' + lines.slice(start, end + 1).join('\n').replace(/^const S = /, '').replace(/;\s*$/, '') + ')');
+// game-mode names and descriptions: `const MODES = { id: {n:[en, de], d:[en, de], …}, … };` → mode.<id>.n / mode.<id>.d
+const mStart = lineStarting('const MODES = {');
+let mEnd = mStart;
+while (!lines[mEnd].startsWith('};')) mEnd++;
+const MODES = eval('(' + lines.slice(mStart, mEnd + 1).join('\n').replace(/^const MODES = /, '').replace(/;\s*$/, '') + ')');
+for (const [id, m] of Object.entries(MODES)) { S['mode.' + id + '.n'] = m.n; S['mode.' + id + '.d'] = m.d; }
 const app = fs.existsSync(APP_STRINGS) ? JSON.parse(fs.readFileSync(APP_STRINGS, 'utf8')) : {};
 for (const k of Object.keys(app)) if (S[k]) throw new Error(`ios/AppStrings.json: "${k}" already exists in index.html – use that one`);
 const all = { ...S, ...app };

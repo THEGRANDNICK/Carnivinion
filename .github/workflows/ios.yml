@@ -1,0 +1,126 @@
+name: iOS
+
+# The only place this project's Swift code is compiled and tested (the owner has no Mac).
+# Claude Code reads the result with `gh run view <id> --log-failed` and the job summary (see /ci).
+# Runs on every push to any branch (a PR shows the run of its branch), and by hand.
+on:
+  push:
+    paths:
+      - "ios/**"
+      - "tools/**"
+      - "index.html"
+      - ".swiftlint.yml"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Export check and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: App data matches index.html
+        run: |
+          if [ ! -f tools/export_data.js ]; then echo "no export script yet – skipped"; exit 0; fi
+          node tools/export_data.js --check
+      - name: SwiftLint
+        run: |
+          if [ ! -d ios ]; then echo "no ios/ yet – skipped"; exit 0; fi
+          docker run --rm -v "$PWD:/work" -w /work ghcr.io/realm/swiftlint:latest \
+            swiftlint lint --reporter github-actions-logging
+
+  build-test:
+    name: Build and test (iPhone simulator)
+    runs-on: macos-26   # pinned; macos-latest moves without notice. Bump deliberately.
+    timeout-minutes: 40
+    env:
+      SIM: "platform=iOS Simulator,name=iPhone 17,OS=latest"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Anything to build?
+        id: has
+        run: echo "ios=$([ -f ios/project.yml ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+
+      - name: Tools
+        if: steps.has.outputs.ios == 'yes'
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iPhone" | head -5
+
+      - name: Generate Xcode project
+        if: steps.has.outputs.ios == 'yes'
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build and run all tests
+        if: steps.has.outputs.ios == 'yes'
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test \
+            -project ios/Carnivinion.xcodeproj \
+            -scheme Carnivinion \
+            -destination "$SIM" \
+            -resultBundlePath build/Tests.xcresult \
+            -enableCodeCoverage YES \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/xcodebuild.log | xcbeautify --renderer github-actions
+
+      - name: Summary for Claude and the owner
+        if: always() && steps.has.outputs.ios == 'yes'
+        run: |
+          {
+            echo "## iOS build and tests"
+            if [ -d build/Tests.xcresult ]; then
+              echo '```json'
+              xcrun xcresulttool get test-results summary --path build/Tests.xcresult --compact | head -c 6000 || true
+              echo
+              echo '```'
+            fi
+            if [ -f build/xcodebuild.log ] && grep -qE "error:|failed|FAILED" build/xcodebuild.log; then
+              echo "### First errors"
+              echo '```'
+              grep -E "error:|: failed|FAILED|Expectation failed|XCTAssert" build/xcodebuild.log | sort -u | head -40
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Export UI test screenshots
+        if: always() && steps.has.outputs.ios == 'yes'
+        run: |
+          [ -d build/Tests.xcresult ] || exit 0
+          mkdir -p build/screens
+          xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/screens || true
+          ls build/screens | head -50
+
+      - name: Upload screenshots
+        if: always() && steps.has.outputs.ios == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: build/screens
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload test results
+        if: failure() && steps.has.outputs.ios == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult
+          path: |
+            build/Tests.xcresult
+            build/xcodebuild.log
+          retention-days: 7

@@ -1,0 +1,17 @@
+# Xcode project is generated from ios/project.yml by XcodeGen
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+*.xcresult/
+.DS_Store
+# Personal Claude Code settings and notes
+.claude/settings.local.json
+CLAUDE.local.md
+# Signing material never goes into the repo
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.*

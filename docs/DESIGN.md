@@ -1,0 +1,212 @@
+# Carnivinion – design guide
+
+How the app looks, feels and speaks, so anything new fits in as if it had always been there. Each rule comes with its reason.
+
+This app is a **sister of Court** (the TSG Rohrbach team app). Both share one way of building screens: the same layers, components, spacing, shapes, states and behaviour. Carnivinion keeps its own **playful night-fairground look** (parchment and night colours, gold trim, bunting, wood, a gothic title type), made cleaner and calmer so it reads like a Court screen in fairground clothes. Someone who knows one app should find their way in the other within seconds.
+
+If this guide and the app disagree, find out which is right, then fix the other in the same change.
+
+---
+
+## 1. Who it is for
+
+Dominion players at the table: one phone lies between the cards and is passed around, mostly in the evening, often without reception. Used once per game night, for a few minutes before and after a game.
+
+- **One glance, one thumb.** The most common action takes two taps and no reading.
+- **Nothing to learn.** It behaves like the iPhone apps people already know.
+- **Calm.** Not a feed. No noise, no urgency that is not real.
+- **For everyone.** Readable without glasses, in bright light and in the dark, in German and in English.
+
+## 2. Personality
+
+- **Playful, but tidy.** The fairground is the costume, Court is the skeleton. Every screen is a clean Court layout (one column, cards, sheets, one primary button); the fairground lives in colour, type, trim and a few moments, never in extra controls or clutter.
+- **Where the fairground shows:**
+  - everywhere, quietly: parchment / night-navy grounds, gold trim lines, the gothic title type, the red accent, wooden texture only on the primary button;
+  - loudly, only in **moments**: the fortune wheel, the can throw, confetti when the kingdom is ready, the podium celebration and the first-run tour. Moments are full-screen overlays (layer 3) and end back in the calm screen.
+- **Scenery is not background.** Tents, castle, hills and bunting appear as a header band or inside a moment, never behind a list, text or a button.
+- **No mascot.** Empty states use a simple outline icon instead.
+- **Confident, not chatty.** Short labels. A screen that needs a paragraph of explanation gets simplified instead.
+
+## 3. Structure
+
+### The places (tab bar)
+
+| Tab | What it answers |
+|---|---|
+| **Königreich** (Kingdom) | What do we play tonight? Wheel → boxes → the kingdom on the table. |
+| **Podium** | What did we play, who won, who leads? History, favourites, podium, achievements. |
+| **Scannen** (Scan) | Read a shared kingdom (QR) or the cards lying on the table. |
+| **Optionen** (Options) | My boxes, how the draw works, cards, pictures and rules, friends, app. |
+
+At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
+
+### Layers – three, no more
+
+1. **Tab** – lists and overviews. Scrolls, never covers anything.
+2. **Sheet** – one thing in detail or one form. Slides over the tab; the tab stays visible behind a dimmed backdrop.
+3. **Overlay** – full screen for one visual task (photo, cropper, editor).
+
+A sheet may open one more sheet or an overlay. Needing a fourth level means it is too deep: use a fold inside the sheet.
+
+### Frame
+
+- **Header:** the large iOS navigation title of the tab in the title type, on a thin bunting band. No accounts, so no profile picture.
+- **Tab bar:** floats above the bottom edge on phones, shrinks while scrolling down.
+- **iPad:** the iOS tab bar / side bar adapts by itself; content in a centred column of at most 1100 pt.
+
+## 4. Layout
+
+- **Phone first:** design at 390 px, check 375 and 320 px, then desktop. Nothing runs off the edge.
+- **One column.** Side by side only for small equal things.
+- **One left edge, one baseline per row.**
+- **Space instead of lines;** 1 px dividers only inside a card or list.
+- **Safe areas** respected; floating things measured from the safe edge.
+- Spacing: 18 px inside a card, 12 px between things in a card, 8 px between small neighbours, 22 px above a section title, 8 px below it.
+
+## 5. Colour
+
+One accent, one trim colour, three meanings, the rest parchment and night neutrals. Colours are used by **role** (named colours in `ios/Carnivinion/Resources/Assets.xcassets`), never as a hex value in code. Values come from the web app and are checked for contrast.
+
+| Role | Light (parchment) | Dark (night fair) | Used for |
+|---|---|---|---|
+| Ground / surface | `#f3ebd7` / `#fbf6e9` | `#1c2240` / `#2a2533` | page / cards and sheets |
+| Soft fill | `#efe5cf` | `#352f40` | icon buttons, tags, segmented controls |
+| Line | `#ddcca9` | `#463d4e` | borders, dividers |
+| Text / secondary | `#2b2118` / `#6b5a47` | `#f1e8d6` / `#bba98e` | |
+| **Accent** (text, tint) | `#a8322d` | `#e8746a` | current tab, links, accent text |
+| **Accent fill** | `#a8322d` | `#a8322d` | the primary button (white text 6.6 : 1) |
+| **Trim** (gold) | `#d6a032` | `#d6a032` | decoration only: bunting, frames, coins, the wheel; dark text `#3a2606` on it |
+| Good / on | `#24703f` | `#45a96b` | success, switches on |
+| Warning / maybe | `#85590c` | `#d29b3a` | uncertain states |
+| Danger | `#b23b33` | `#e5715f` | delete, errors (always with a word or icon, never colour alone, as it is close to the accent) |
+| Card types | web `--t-…` colours | same | only the type stripe of a card, never as UI colour |
+
+- **Accent means "this is the action" or "you are here".** One filled primary button per screen.
+- **Gold is trim, not action.** Never on a button, never as the only signal.
+- **Green, amber, red belong to meaning and danger,** never to decoration or categories.
+- **Dark mode is a full citizen** (the night fair): every screen designed and checked in both.
+- **Contrast** ≥ 4.5 : 1 for text in both themes (checked for every pair above). Light / dark / "like the system" is the user's choice.
+
+## 6. Type
+
+- **Two typefaces, each with one job:**
+  - **Figtree** (Court's typeface) for everything you read or tap – 500 text, 600 buttons and labels, 700 card names.
+  - **Grenze Gotisch** (the web app's title font) only for page titles, the app name and the moments. Never for body text, buttons or numbers.
+- Both are open fonts (SIL OFL) and get bundled with the app; until then the system font stands in.
+- Sizes: page title 30 pt, section title 20 pt, card title 16 pt, text 15 pt, secondary 13–14 pt, tags 11 pt capitals with wide spacing.
+- Changing numbers (costs, scores) use tabular figures.
+- **Text size is the user's choice** (iOS Dynamic Type): letters grow, boxes don't. Every layout holds at the largest size at 320 pt: rows may wrap, never clip or overlap.
+
+## 7. Shape and depth
+
+- **Round and soft:** cards 20, inner elements 12, buttons 10, fields 8, sheets 16 on top, pills and avatars fully round.
+- **Flat with a hint of craft:** cards have a 1 px line and a very faint warm shadow; a playing card shows its type stripe on the left. Depth only for things that float: tab bar, toast, sheet, the primary button.
+- **The primary button** may carry a subtle wood grain and a gold edge; every other control stays flat.
+- **Touch targets** ≥ 40 pt (44 where there is room), 8 apart.
+
+## 8. Icons and pictures
+
+- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The web app's fairground icons (tent, podium, scan frame, cog) are redrawn in that style for the tab bar; SF Symbols stand in until then.
+- **Box emblems** (the round coloured coats of arms) stay as they are: they are content, like photos.
+- An icon alone needs a screen-reader label and is only used alone for close, edit, delete, share, add. Otherwise icon plus word.
+- **Emoji are content, not interface** – never on a button or a tab.
+- Photo thumbnails square, 6–12 px corners, tight grid; tap opens the full-screen viewer.
+
+## 9. Components
+
+Use what exists. A new component needs a reason none of these fits.
+
+| Need | Component | Looks like |
+|---|---|---|
+| Main action of a screen | **Primary button** | filled accent, white text, 42 px |
+| Any other action | **Ghost button** | surface with line border |
+| Small action in a row | **Small button** | 36 px |
+| Action that ends a form | **Wide button** | full width, at the bottom |
+| Action without a word | **Icon button** | 40 px circle, soft fill; red variant for delete |
+| Choice of 2–4 | **Segmented control** | soft track, chosen segment raised |
+| Views inside a tab | **Pills** | row of rounded pills under the title |
+| On / off | **Switch** | iPhone style, green when on, label + one help line left |
+| Fact about a card | **Tag** | tiny capitals on soft fill, max two per card |
+| Something unread | **Badge** | small red pill with a number |
+| Section not always needed | **Fold** | title row with chevron, opens in place |
+| Detail or form | **Sheet** | section 11 |
+| Short confirmation | **Toast** | section 12 |
+| A person | **Avatar** | round picture or initial on a colour |
+
+**The card** is the model for every list item: left a small block (date, icon or picture), middle a title and one line of facts in secondary colour, right or below at most one inline action. One tap target for "open". No other controls on a card.
+
+## 10. Screens
+
+- **List:** page title, optional pills, cards under section titles. What needs the user's action first. Long lists grouped by day or month, not paginated.
+- **Detail sheet:** title and the key fact on top, the main action right below, the rest in folds in a fixed order. Edit in the title row on the right. Destructive actions at the very bottom.
+- **Form:** one column, label above field, full width. Ask only what is needed now; the rest under **"Mehr Optionen"**. Sensible defaults. One wide primary button at the bottom; cancel by closing the sheet. Errors next to their field, in plain words, input kept. A draft that took effort survives closing by accident.
+- **Feedback under a form:** at most **one** short status line above the main button (secondary colour, red only for a real problem); details open in a sheet. Prevent errors (sort, disable, pre-fill) instead of warning about them.
+- **Settings:** folds of switches and segmented controls; changes apply at once, no "Save".
+
+## 11. Behaviour (iPhone conventions; Android and desktop inherit)
+
+- **Sheets** rise from the bottom on phones, centred from 700 px. Close by ✕, backdrop tap, Back, and pulling down from anywhere once scrolled to the top.
+- **Back is one idea:** Back button, left-edge swipe and ✕ all close the top layer.
+- **The page behind a layer never moves.**
+- **Every gesture has a visible twin** (a button).
+- **Destructive actions take two taps:** the button turns into "Wirklich löschen?" for four seconds. No pop-up dialogs, no system `alert` / `confirm`. Sensitive actions ask for password or Face ID again.
+
+## 12. States
+
+Every screen is designed in all of them:
+
+| State | What the user sees |
+|---|---|
+| Empty | an outline icon, one friendly sentence, and the button to start if there is one |
+| Loading | the last known content stays; no full-screen spinner |
+| Done | the change visible at once, plus a toast |
+| Offline | reading works; actions are kept and sent later, and the app says so |
+| Error | one sentence: what happened and what to do; never a code or raw server text |
+
+**Toast:** dark pill, centred, 12 px above the tab bar, one line, gone after a few seconds, never over a button. **Badges** disappear once seen. Haptics sparingly (light tick for navigation, success / error pattern for results).
+
+## 13. Motion
+
+150 ms fades, 200 ms finger-following settle, 300 ms sheet arrival, ease out. Motion explains where things come from. Playful motion only in the moments: wheel, can throw, confetti, podium and the first-run tour. Reduced motion respected.
+
+## 14. Words
+
+- German and English, always both, equally complete; German default.
+- Informal "du". Short. Name what the user sees, not how it works.
+- The same word for the same thing everywhere (glossary: Königreich – kingdom · Box – box (an expansion) · Querformat-Karte – landscape · Spielmodus – game mode · Sammlung – collection · Podium – podium).
+- Buttons say what happens ("Speichern", "Absagen"), never "OK".
+- Dates read naturally ("Sa 14. Nov", "heute", "morgen"), 24-hour times.
+- Errors never blame the user.
+
+## 15. Accessibility
+
+Visible 2 px focus outline · every control has a name · colour is never the only signal · text scales to 130 % without loss · targets ≥ 40 px · reduced motion and system dark mode honoured · sheets announced as dialogs, closing returns focus.
+
+## 16. Do and don't
+
+| Do | Don't |
+|---|---|
+| Put new things into an existing tab, sheet or fold | Add a tab, a floating button or a second header row |
+| Fairground in colour, type, trim and moments | Scenery behind lists, text or buttons; wood or stripes on every control |
+| One filled accent button per screen | Two primary buttons side by side |
+| Reuse a component from section 9 | Invent a new card or button for one screen |
+| Prevent mistakes (sort, disable, pre-fill) | Pile warning boxes under a form |
+| Empty state with icon and next step | A blank area or a lone "Keine Daten" |
+| Confirm with a toast | A dialog that says "Gespeichert" |
+| Design light + dark, German + English together | Add dark mode or English later |
+| Role colours | Hex values or new shades in code |
+| Labels of two or three words | A paragraph explaining a control |
+
+## 17. Before a new screen is done
+
+1. Clear within two seconds what it is for and what to tap?
+2. Lives in one of the places, at one of the three levels?
+3. Only components from section 9?
+4. Edges and baselines line up?
+5. Right in light and dark, German and English?
+6. Holds at 320 px and the largest text size?
+7. Empty, loading, offline and error states designed?
+8. Every layer closes by ✕, Back, pull down and edge swipe?
+9. Every action reachable without a gesture, and by keyboard on a computer?
+10. Looked at on a real iPhone, not only in the test browser?
+11. Would a Court user find their way, and does it still feel like the fair?

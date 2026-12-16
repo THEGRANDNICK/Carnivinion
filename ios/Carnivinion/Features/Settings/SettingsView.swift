@@ -13,6 +13,7 @@ struct SettingsView: View {
                 Section(t("collection")) {
                     HStack {
                         Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
+                            .accessibilityIdentifier("selectAll")
                         Spacer()
                         Button(t("selectNone")) { model.settings.owned = [] }
                     }

@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "filename": "emblem-prosperity.svg",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "tools/export_data.js",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true
+  }
+}

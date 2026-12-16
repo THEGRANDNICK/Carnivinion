@@ -8,7 +8,8 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var model = model
-        NavigationStack {
+        VStack(spacing: 0) {
+            StageTitle(title: t("tSettings")).padding(.bottom, 8)
             Form {
                 Section(t("collection")) {
                     HStack {
@@ -47,6 +48,10 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     Toggle(t("wake"), isOn: $model.settings.keepAwake)
+                    Picker(t("viewMode"), selection: $model.settings.listView) {
+                        Text(t("vTable")).tag(false)
+                        Text(t("vList")).tag(true)
+                    }
                 }
 
                 Section {
@@ -64,7 +69,7 @@ struct SettingsView: View {
                     Text(t("credit"))
                 }
             }
-            .navigationTitle(t("tSettings"))
+            .scrollContentBackground(.hidden)
         }
     }
 

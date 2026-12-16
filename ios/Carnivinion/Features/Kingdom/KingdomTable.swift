@@ -1,113 +1,135 @@
 import SwiftUI
 
-/// Step 3: the kingdom laid out on a wooden table like the web app – kingdom piles, landscapes, the basic supply,
-/// what goes aside and each player's starting deck.
+/// Step 3: the kingdom laid out on a wooden table under a striped roof, like the web's `tableHTML`:
+/// kingdom piles, landscapes, the basic supply, mats and tokens, what goes aside and each player's starting deck.
 struct KingdomTable: View {
     @Environment(AppModel.self) private var model
     let kingdom: Kingdom
+    /// Width of the page; the piles are sized from it like the web's grid.
+    let width: CGFloat
     let order: ([String]) -> [String]
     let open: (String) -> Void
     let reroll: () -> Void
 
+    private let gap = 14.0
+    private var inner: CGFloat { width - 24 }
+    private var kingdomWidth: CGFloat { min(190, (inner - 8 - gap) / 2) }
+    private var smallWidth: CGFloat { min(128, (inner - 3 * gap) / 4) }
+
     var body: some View {
-        @Bindable var model = model
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Picker(t("sCost"), selection: $model.settings.sort) {
-                    Text(t("sCost")).tag(CardSort.cost)
-                    Text(t("sName")).tag(CardSort.name)
-                    Text(t("sSet")).tag(CardSort.box)
-                }
-                .pickerStyle(.segmented)
-                Button(action: reroll) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.title3.weight(.bold))
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(Theme.cream))
-                        .foregroundStyle(Theme.red)
-                        .accessibilityHidden(true)
-                }
-                .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
-            }
+        VStack(alignment: .leading, spacing: 30) {
             section(t("kingdomT")) {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: 2), spacing: 26) {
                     ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
-                        PileTile(pile: pile, note: note(pile.card), lock: lockState(pile.card)) { open(pile.card) }
+                        PileCard(pile: pile, marks: marks(pile.card), lock: lockState(pile.card), width: kingdomWidth) { open(pile.card) }
                     }
                 }
+                .padding(.trailing, 8)
+                .frame(maxWidth: .infinity)
             }
             let lands = kingdom.landscapes + [kingdom.ally, kingdom.prophecy].compactMap { $0 }
             if !lands.isEmpty {
                 section(t("landscapes")) {
-                    VStack(spacing: 10) {
-                        ForEach(lands, id: \.self) { key in
-                            PileTile(pile: Pile(card: key), note: note(key), lock: lockState(key), wide: true) { open(key) }
-                        }
-                    }
+                    row(lands.map { Pile(card: $0) }, wide: { _ in true })
                 }
             }
             section(t("supplyT"), players: true) { row(table.basePiles) }
             if !table.matPiles.isEmpty { section(t("matsT")) { row(table.matPiles) } }
-            if !table.aside.isEmpty { section(t("asideT")) { row(table.aside) } }
-            section(t("startDeckT")) { row(table.startDeck) }
-            section(t("setup")) {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(table.notes.map { setupText($0) }, id: \.self) { line in
-                        Label(line, systemImage: "circle.fill")
-                            .labelStyle(SetupLineStyle())
-                    }
-                }
-                .font(.text(15))
-                .foregroundStyle(Theme.cream)
-            }
+            if !table.aside.isEmpty { section(t("asideT")) { row(table.aside, wide: { $0.label == "druid" }) } }
+            section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck) }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(
-            LinearGradient(colors: [Color(hex: 0x6B4630), Color(hex: 0x4E3321)], startPoint: .top, endPoint: .bottom)))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.woodDark, lineWidth: 3))
+        .padding(.horizontal, 12)
+        .padding(.top, 14)
+        .padding(.bottom, 84)
+        .background(TableTop())
+        .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }
+        .padding(.top, 58)
+        .background(alignment: .top) {
+            HStack { Pole(); Spacer(); Pole() }
+                .padding(.horizontal, 10)
+                .padding(.top, 30)
+                .padding(.bottom, -26)
+        }
+        .overlay(alignment: .top) { StallRoof() }
+        .overlay(alignment: .topTrailing) { refill }
+        .padding(.top, 22)
     }
 
-    private func section<Content: View>(_ title: String, players: Bool = false, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(title)
-                    .font(.fair(22, relativeTo: .headline))
-                    .foregroundStyle(Theme.cream)
+    /// The tent-topped reshuffle button on the roof (web `.refill`).
+    private var refill: some View {
+        Button(action: reroll) {
+            Image("reload").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
+                .padding(.top, 3)
+                .frame(width: 44, height: 44)
+                .background(Theme.surface)
+                .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                    topTrailingRadius: 4))
+                .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                    topTrailingRadius: 4)
+                    .strokeBorder(Theme.wood, lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
+        .padding(.trailing, 6)
+        .offset(y: -6)
+    }
+
+    private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                (Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold)))
+                    .foregroundStyle(Color(hex: 0xFFF1D6))
+                    .shadow(color: Color(hex: 0x3C230F).opacity(0.8), radius: 0, y: 1)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if players { PlayerStepper() }
             }
+            .padding(.horizontal, 2)
             content()
         }
     }
 
-    private func row(_ piles: [Pile]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(piles, id: \.self) { pile in
-                    SmallPile(pile: pile, name: pile.name.map { t($0) } ?? model.cardName(pile.card),
-                              types: model.data.cards[pile.card]?.t ?? [], label: pile.label.map { t($0) }) {
+    /// A centred, wrapping row of piles, mats and tokens (web `.frow`).
+    private func row(_ piles: [Pile], wide: @escaping (Pile) -> Bool = { _ in false }) -> some View {
+        WrapLayout(spacing: gap, lineSpacing: 26) {
+            ForEach(piles, id: \.self) { pile in
+                if pile.card != "@mat:blackmarket", let perPlayer = TableSetup.mats[String(pile.card.dropFirst(5))],
+                   pile.card.hasPrefix("@mat:") {
+                    if perPlayer {
+                        MatPiece(pile: pile, width: min(300, (inner - gap) / 2 * 1.8))
+                    } else {
+                        TokenPiece(pile: pile, width: min(110, (inner - 3 * gap) / 4))
+                    }
+                } else {
+                    let isWide = wide(pile)
+                    PileCard(pile: pile, marks: pile.label.map { [t($0)] } ?? [],
+                             lock: isWide ? lockState(pile.card) : .none,
+                             width: isWide ? min(270, (inner - gap) / 2 * 1.45) : smallWidth, wide: isWide) {
                         if model.data.cards[pile.card] != nil { open(pile.card) }
                     }
                 }
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
-    private func lockState(_ key: String) -> PileTile.Lock {
+    private func lockState(_ key: String) -> PileCard.Lock {
         guard kingdom.supply.contains(key) || kingdom.landscapes.contains(key) else { return .none }
         return kingdom.locked.contains(key) ? .locked : .open
     }
 
-    /// Bane, Approaching Army, Trait or Obelisk mark on a pile.
-    private func note(_ key: String) -> String? {
-        if key == kingdom.bane { return t("bane") }
-        if key == kingdom.army { return t("army") }
-        if let target = kingdom.traits[key] ?? (key == "Obelisk" ? kingdom.obelisk : nil) { return model.cardName(target) }
-        if let trait = kingdom.traits.first(where: { $0.value == key })?.key { return model.cardName(trait) }
-        if key == kingdom.obelisk { return model.cardName("Obelisk") }
-        return nil
+    /// Bane, Approaching Army, Obelisk and Trait marks on a pile (web `marks`).
+    private func marks(_ key: String) -> [String] {
+        var marks: [String] = []
+        if key == kingdom.bane { marks.append(t("bane")) }
+        if key == kingdom.army { marks.append(t("army")) }
+        if key == kingdom.obelisk { marks.append(t("obelisk")) }
+        for (trait, card) in kingdom.traits where card == key { marks.append(model.cardName(trait)) }
+        return marks
     }
 }
 
@@ -117,202 +139,134 @@ func setupText(_ note: (key: String, values: [String: String])) -> String {
     return Lang.plain(t(note.key, values))
 }
 
-/// A small gold dot before each setup line.
-struct SetupLineStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            configuration.icon.font(.system(size: 6)).foregroundStyle(Theme.gold).accessibilityHidden(true)
-            configuration.title
+/// The worn wooden table top (web `.tbl`): warm planks, dark seams, knots, rings and a burn mark.
+struct TableTop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Canvas { context, size in
+            let all = Path(CGRect(origin: .zero, size: size))
+            context.fill(all, with: .linearGradient(Gradient(stops: [
+                .init(color: Color(hex: 0xC3905C), location: 0), .init(color: Color(hex: 0xB07A45), location: 0.35),
+                .init(color: Color(hex: 0xC49062), location: 0.6), .init(color: Color(hex: 0xAD7642), location: 0.85),
+                .init(color: Color(hex: 0xBE8A57), location: 1)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+            // grain
+            for index in 0..<Int(size.height / 9) {
+                let y = Double(index) * 9 + Double((index * 37) % 7)
+                var grain = Path()
+                grain.move(to: CGPoint(x: 0, y: y))
+                grain.addCurve(to: CGPoint(x: size.width, y: y + Double(index % 3) - 1),
+                               control1: CGPoint(x: size.width * 0.3, y: y - 2), control2: CGPoint(x: size.width * 0.7, y: y + 2))
+                context.stroke(grain, with: .color(Color(hex: 0x593314).opacity(index.isMultiple(of: 2) ? 0.12 : 0.07)),
+                               lineWidth: index.isMultiple(of: 3) ? 1.2 : 0.7)
+            }
+            // seams every 120 points
+            var y = 118.0
+            while y < size.height {
+                context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(Color(hex: 0x3A220E).opacity(0.55)))
+                context.fill(Path(CGRect(x: 0, y: y + 2, width: size.width, height: 1)), with: .color(Color(hex: 0xFFEBC8).opacity(0.12)))
+                y += 121
+            }
+            let stain = Color(hex: 0x46280F)
+            for (x, top) in [(0.82, 0.11), (0.06, 0.6)] {
+                context.fill(Path(ellipseIn: CGRect(x: size.width * x, y: size.height * top, width: 46, height: 22)),
+                    with: .color(stain.opacity(0.35)))
+            }
+            for (x, top) in [(0.86, 0.36), (0.4, 0.04)] {
+                context.stroke(Path(ellipseIn: CGRect(x: size.width * x - 37, y: size.height * top, width: 74, height: 74)),
+                    with: .color(stain.opacity(0.18)), lineWidth: 5)
+            }
+            context.fill(Path(ellipseIn: CGRect(x: size.width * 0.7, y: size.height * 0.88, width: 34, height: 20)),
+                with: .color(Color(hex: 0x190C04).opacity(0.4)))
+            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 46)), with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x140A04).opacity(0.38), .clear]), startPoint: .zero, endPoint: CGPoint(x: 0, y: 46)))
+            if scheme == .dark { context.fill(all, with: .color(Color(hex: 0x0C0E28).opacity(0.46))) }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0x3C230F).opacity(0.55), lineWidth: 3))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.woodMid, lineWidth: 6).padding(-6))
+        .shadow(color: .black.opacity(0.3), radius: 14, y: 14)
     }
 }
 
-/// The − n + Spieler control in the table's supply title.
+/// Tankard, spilled beer, coins, the raven and a candle at the foot of the table (web `.props`).
+struct TableProps: View {
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Image("puddle").resizable().frame(width: 190, height: 38).accessibilityHidden(true).opacity(0.95).offset(x: 84, y: 4)
+            Image("tankard").resizable().frame(width: 104, height: 52).accessibilityHidden(true)
+                .rotationEffect(.degrees(-6)).offset(x: 10, y: -10)
+            HStack(alignment: .bottom, spacing: 0) {
+                Spacer()
+                Image("coins").resizable().frame(width: 52, height: 38.5).accessibilityHidden(true).padding(.bottom, 12)
+                Image("raven").resizable().frame(width: 46, height: 42).accessibilityHidden(true)
+                    .padding(.leading, 22).padding(.bottom, 14)
+                Image("candle").resizable().frame(width: 46, height: 69).accessibilityHidden(true)
+                    .padding(.leading, 6).padding(.trailing, 14).padding(.bottom, 6)
+                    .background(RadialGradient(colors: [Color(hex: 0xFFC85A).opacity(0.38), .clear], center: .center,
+                                               startRadius: 0, endRadius: 50)
+                        .frame(width: 118, height: 118).offset(y: -20))
+            }
+        }
+        .frame(height: 84, alignment: .bottom)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The − n + Spieler control in the supply title (web `.tbl h4 .stepper`).
 struct PlayerStepper: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
     var onWood = true
 
     var body: some View {
-        @Bindable var model = model
-        Stepper(value: $model.settings.players, in: 2...6) {
-            Text("\(model.settings.players) " + t("players"))
-                .font(.text(15).weight(.semibold))
-                .foregroundStyle(onWood ? Theme.cream : Palette.text)
+        HStack(spacing: 6) {
+            stepButton("−", by: -1)
+            Text("\(model.settings.players)")
+                .font(.fair(21))
+                .frame(minWidth: 26)
+                .contentTransition(.numericText())
+            stepButton("+", by: 1)
+            Text(t("players")).font(.text(15).weight(.bold))
         }
-        .fixedSize(horizontal: onWood, vertical: false)
-        .environment(\.colorScheme, onWood ? .dark : scheme)
+        .foregroundStyle(onWood ? Color(hex: 0xFFF1D6) : Theme.text)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(model.settings.players) " + t("players"))
+        .accessibilityAdjustableAction { direction in
+            model.settings.players = min(6, max(2, model.settings.players + (direction == .increment ? 1 : -1)))
+        }
+    }
+
+    private func stepButton(_ label: String, by step: Int) -> some View {
+        Button {
+            withAnimation { model.settings.players = min(6, max(2, model.settings.players + step)) }
+        } label: {
+            Text(label)
+                .font(.text(18).weight(.heavy))
+                .foregroundStyle(Theme.goldInk)
+                .frame(width: 34, height: 34)
+                .background(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 9, bottomTrailingRadius: 9,
+                    topTrailingRadius: 4)
+                    .fill(onWood ? Color(hex: 0xFFF3DF).opacity(0.9) : Color(hex: 0xE6BD86)))
+                .shadow(color: .black.opacity(0.4), radius: 1.5, y: 2)
+        }
+        .buttonStyle(PressStyle())
     }
 }
 
-/// A kingdom pile as a playing card (web `tileHTML` / `pileHTML`): type band, name, box emblem, types, cost and pile size.
-struct PileTile: View {
-    enum Lock { case none, open, locked }
-
-    @Environment(AppModel.self) private var model
-    let pile: Pile
-    var note: String?
-    var lock = Lock.none
-    var wide = false
-    let open: () -> Void
+/// Vertical stripes in turn, for awning edges.
+struct Stripes: View {
+    let colours: [Color]
+    let width: Double
 
     var body: some View {
-        let card = model.data.cards[pile.card]
-        ZStack(alignment: .topTrailing) {
-            Button(action: open) { face(card, types: card?.t ?? []) }
-                .buttonStyle(.plain)
-                .accessibilityLabel(accessibility(card))
-            if lock != .none {
-                Button { model.toggleLock(pile.card) } label: {
-                    Image(systemName: lock == .locked ? "lock.fill" : "lock.open")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(lock == .locked ? Theme.gold : .white))
-                        .foregroundStyle(Theme.ink)
-                        .overlay(Circle().strokeBorder(Theme.woodDark.opacity(0.4)))
-                        .accessibilityHidden(true)
-                }
-                .frame(width: 44, height: 44)
-                .offset(x: 6, y: -6)
-                .accessibilityLabel(t(lock == .locked ? "unkeep" : "keep"))
+        Canvas { context, size in
+            var x = 0.0
+            var index = 0
+            while x < size.width {
+                context.fill(Path(CGRect(x: x, y: 0, width: width, height: size.height)), with: .color(colours[index % colours.count]))
+                x += width
+                index += 1
             }
         }
-        .opacity(model.settings.blocked.contains(pile.card) ? 0.5 : 1)
-    }
-
-    private func face(_ card: Card?, types: [String]) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) { ForEach(Array(Theme.band(types).enumerated()), id: \.offset) { $0.element } }
-                .frame(height: wide ? 10 : 34)
-                .overlay {
-                    if !wide { name.foregroundStyle(Theme.isLight(types) ? Theme.ink : .white).padding(.horizontal, 26) }
-                }
-            if wide { name.padding(.top, 8).padding(.horizontal, 30) }
-            if let note {
-                Text(note)
-                    .font(.text(12).weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.red))
-                    .padding(.top, 6)
-            }
-            if let box = model.data.boxID(of: pile.card), !wide { Emblem(box: box, size: 54).padding(.vertical, 8) }
-            Text(types.map(model.typeName).joined(separator: " – "))
-                .font(.text(12).weight(.semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Color(hex: 0x6B5A47))
-                .padding(.horizontal, 6)
-                .padding(.vertical, wide ? 6 : 0)
-            Spacer(minLength: 6)
-            HStack {
-                if let card { CostCoin(card: card) }
-                Spacer()
-                if pile.count > 1 { PileCount(count: pile.count) }
-            }
-            .padding(6)
-        }
-        .frame(maxWidth: .infinity, minHeight: wide ? 96 : 160)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xFBF6E9)))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.woodDark.opacity(0.6)))
-        .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
-    }
-
-    private var name: some View {
-        Text(model.cardName(pile.card))
-            .font(.fair(17, relativeTo: .headline))
-            .lineLimit(2)
-            .minimumScaleFactor(0.7)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(Theme.ink)
-    }
-
-    private func accessibility(_ card: Card?) -> String {
-        var parts = [model.cardName(pile.card)]
-        if let note { parts.append(note) }
-        if let cost = card?.c { parts.append(cost) }
-        if pile.count > 1 { parts.append("\(pile.count)×") }
-        return parts.joined(separator: ", ")
-    }
-}
-
-/// A basic or set-aside pile: small card with name, label and count.
-struct SmallPile: View {
-    let pile: Pile
-    let name: String
-    let types: [String]
-    let label: String?
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            VStack(spacing: 4) {
-                HStack(spacing: 0) { ForEach(Array(Theme.band(types).enumerated()), id: \.offset) { $0.element } }
-                    .frame(height: 8)
-                    .padding(.horizontal, -6)
-                    .padding(.top, -6)
-                Text(name)
-                    .font(.text(13).weight(.bold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Theme.ink)
-                if let label {
-                    Text(label).font(.text(11).weight(.semibold)).foregroundStyle(Theme.red)
-                }
-                Spacer(minLength: 0)
-                if pile.count > 1 { PileCount(count: pile.count) }
-            }
-            .padding(6)
-            .frame(width: 84, height: 104)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0xFBF6E9)))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.woodDark.opacity(0.5)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel([name, label, pile.count > 1 ? "\(pile.count)×" : nil].compactMap { $0 }.joined(separator: ", "))
-    }
-}
-
-/// The cost as a gold coin, with debt and potion beside it.
-struct CostCoin: View {
-    let card: Card
-
-    var body: some View {
-        HStack(spacing: 3) {
-            if card.c != nil && (card.coins > 0 || card.dc == nil) {
-                Text(card.c ?? "")
-                    .font(.fair(17, relativeTo: .subheadline))
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(Color(hex: 0xE2B63C)))
-                    .overlay(Circle().strokeBorder(Theme.woodDark, lineWidth: 1.5))
-            }
-            if let debt = card.dc {
-                Text("\(debt)")
-                    .font(.fair(15, relativeTo: .subheadline))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: 0xB5553A)))
-            }
-            if card.p != nil {
-                Image(systemName: "flask.fill").foregroundStyle(Theme.blue).accessibilityHidden(true)
-            }
-        }
-    }
-}
-
-/// How many cards a pile has, as a small wooden disc.
-struct PileCount: View {
-    let count: Int
-
-    var body: some View {
-        Text("\(count)")
-            .font(.text(12).weight(.heavy).monospacedDigit())
-            .foregroundStyle(Theme.cream)
-            .frame(minWidth: 28, minHeight: 28)
-            .background(Circle().fill(Theme.wood))
-            .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 1.5))
     }
 }

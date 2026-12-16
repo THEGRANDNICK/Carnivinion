@@ -5,105 +5,125 @@ struct KingdomView: View {
     @Environment(AppModel.self) private var model
     @Environment(DrawFlow.self) private var flow
     @State private var shownCard: CardKey?
-    @State private var listView = false
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if model.playableBoxes.isEmpty {
-                    EmptyState(icon: "shippingbox", text: t("noBoxes"), actionTitle: t("goSettings")) {
-                        model.tab = .settings
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        Bunting()
-                        StepBar(flow: flow)
-                        if flow.stage == .kingdom, listView, let game = model.currentGame {
-                            kingdomList(game.kingdom)
-                        } else {
-                            ScrollView { stage.padding(.bottom, 12) }
-                        }
-                    }
-                    .safeAreaInset(edge: .bottom) { actionBar }
+        Group {
+            if model.playableBoxes.isEmpty {
+                EmptyState(icon: "shippingbox", text: t("noBoxes"), actionTitle: t("goSettings")) {
+                    model.tab = .settings
                 }
-            }
-            .background(Palette.ground)
-            .navigationTitle(t("kingdomT"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if flow.stage == .kingdom {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button { listView.toggle() } label: {
-                            Image(systemName: listView ? "square.grid.2x2" : "list.bullet").accessibilityHidden(true)
-                        }
-                        .accessibilityLabel(t(listView ? "vTable" : "vList"))
+            } else if flow.stage == .kingdom, model.settings.listView, let game = model.currentGame {
+                kingdomList(game.kingdom)
+            } else {
+                GeometryReader { geo in
+                    ScrollView {
+                        stage(width: geo.size.width - 32)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 26)
+                            .padding(.bottom, 24)
                     }
                 }
             }
-            .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model) }
-            .overlay(alignment: .bottom) { ToastView() }
-            .sensoryFeedback(.success, trigger: flow.celebration)
-            .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
-            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !model.playableBoxes.isEmpty { actionBar } }
+        .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model) }
+        .overlay(alignment: .bottom) { ToastView() }
+        .sensoryFeedback(.success, trigger: flow.celebration)
+        .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     /// Keep the screen lit while the kingdom is on the table, if the setting is on.
     private var awake: Bool { model.settings.keepAwake && flow.stage == .kingdom && model.currentGame != nil }
 
-    @ViewBuilder private var stage: some View {
+    @ViewBuilder private func stage(width: CGFloat) -> some View {
         switch flow.stage {
         case .wheel: WheelStage(flow: flow)
         case .boxes: BoxStage(flow: flow)
         case .kingdom:
             if let game = model.currentGame {
-                KingdomTable(kingdom: game.kingdom, order: sorted, open: { shownCard = CardKey(id: $0) },
-                             reroll: { flow.rerollCards() })
-                    .padding(.horizontal, 10)
-                    .padding(.top, 8)
+                VStack(spacing: 0) {
+                    roundRow(game.kingdom).padding(.top, 8)
+                    KingdomTable(kingdom: game.kingdom, width: width, order: sorted, open: { shownCard = CardKey(id: $0) },
+                                 reroll: { flow.rerollCards() })
+                    copyLine.padding(.top, 40)
+                }
             }
         }
     }
 
-    /// The buttons of each step, like the web's action bar.
+    /// The boxes in play, the mode sign and the sort switch above the table (web `.roundrow`).
+    private func roundRow(_ kingdom: Kingdom) -> some View {
+        @Bindable var model = model
+        var boxes: [String] = []
+        for key in kingdom.supply + kingdom.landscapes {
+            if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
+        }
+        return HStack(spacing: 8) {
+            ForEach(boxes.isEmpty ? kingdom.boxes : boxes, id: \.self) { box in
+                Emblem(box: box, size: 40).accessibilityLabel(model.boxName(box)).accessibilityHidden(false)
+            }
+            if let mode = kingdom.mode {
+                Plaque(text: kingdom.recommended ?? t("mode.\(mode).n"), size: 16).rotationEffect(.degrees(-0.5))
+            }
+            Spacer(minLength: 0)
+            WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
+                .accessibilityLabel(t("sortShort"))
+        }
+    }
+
+    /// The owner's line and the data credits under the table (web `.copyline`).
+    private var copyLine: some View {
+        (Text("© 2026 Nicolas Vogt · Carnivinion\n").fontWeight(.bold) + Text(t("credit")))
+            .font(.text(14))
+            .foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface.opacity(0.92)))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.wood, lineWidth: 1.5))
+    }
+
+    /// The tent buttons of each step, like the web's action bar.
     private var actionBar: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .bottom, spacing: 14) {
             if flow.busy {
-                FairButton(title: t("skipAnim"), primary: true) { flow.skipMoment() }
+                TentButton(title: t("skipAnim"), primary: true) { flow.skipMoment() }
             } else if flow.pending {
-                FairButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
+                TentButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
             } else {
                 switch flow.stage {
                 case .wheel:
                     if flow.pickCount {
-                        FairButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
+                        TentButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
                             Task { await flow.usePickedCount() }
                         }
                     } else if flow.count != nil {
-                        FairButton(title: t("spinAgain")) { Task { await flow.spin() } }
-                        FairButton(title: t("toBoxes"), primary: true) { flow.advanceNow() }
+                        TentButton(title: t("spinAgain")) { Task { await flow.spin() } }
+                        TentButton(title: t("toBoxes"), primary: true) { flow.advanceNow() }
                     } else {
-                        FairButton(title: t("spin"), primary: true) { Task { await flow.spin() } }
+                        TentButton(title: t("spin"), primary: true) { Task { await flow.spin() } }
                     }
                 case .boxes:
                     if flow.boxes != nil {
-                        FairButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
-                        FairButton(title: t("toCards"), primary: true) { flow.dealCards() }
+                        TentButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
+                        TentButton(title: t("toCards"), primary: true) { flow.dealCards() }
                     } else {
-                        FairButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
+                        TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
                     }
                 case .kingdom:
-                    FairButton(title: t("newRound"), primary: true) { flow.newRound() }
+                    TentButton(title: t("newRound"), primary: true) { flow.newRound() }
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
     }
 
     private func kingdomList(_ kingdom: Kingdom) -> some View {
         List {
+            Section { roundRow(kingdom) }.listRowBackground(Color.clear)
             Section(t("st2")) {
                 Text(kingdom.boxes.map(model.boxName).joined(separator: " · "))
                     .foregroundStyle(Palette.textSecondary)
@@ -141,6 +161,7 @@ struct KingdomView: View {
                 PlayerStepper(onWood: false)
             }
         }
+        .scrollContentBackground(.hidden)
     }
 
     private func cardRow(_ key: String, note: String? = nil) -> some View {

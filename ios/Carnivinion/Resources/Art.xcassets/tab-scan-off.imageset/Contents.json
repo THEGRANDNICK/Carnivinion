@@ -1,0 +1,25 @@
+{
+  "images": [
+    {
+      "filename": "tab-scan-off.svg",
+      "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "tab-scan-off-dark.svg",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "tools/export_data.js",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true
+  }
+}

@@ -1,0 +1,405 @@
+import SwiftUI
+
+/// The sky and the fairground behind every screen (web `body` gradient and `buildScene`): hills, windmill, castle,
+/// tents and garlands from `Art.xcassets`, with drifting clouds, birds and turning sails drawn here.
+struct FairBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            LinearGradient(stops: [.init(color: Theme.sky1, location: 0), .init(color: Theme.sky2, location: 0.75)],
+                           startPoint: .top, endPoint: .bottom)
+            GeometryReader { geo in
+                // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene
+                let scale = max(geo.size.width / 1440, geo.size.height / 1000)
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+                    let time = reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate
+                    ZStack(alignment: .topLeading) {
+                        clouds(time)
+                        birds(time)
+                        Image("scene").resizable().frame(width: 1440, height: 1000).accessibilityHidden(true)
+                        Image("sails").resizable().frame(width: 80, height: 80).accessibilityHidden(true)
+                            .rotationEffect(.degrees(time.truncatingRemainder(dividingBy: 16) / 16 * 360))
+                            .position(x: 577, y: 758)
+                    }
+                    .frame(width: 1440, height: 1000, alignment: .topLeading)
+                    .scaleEffect(scale, anchor: .topLeading)
+                    .offset(x: (geo.size.width - 1440 * scale) / 2, y: geo.size.height - 1000 * scale)
+                }
+            }
+            if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
+    private func clouds(_ time: Double) -> some View {
+        let clouds: [[Double]] = [[200, 1, 70, -10], [330, 1.3, 95, -50], [470, 0.9, 80, -30], [260, 0.7, 120, -95], [560, 1.1, 105, -70]]
+        return ZStack(alignment: .topLeading) {
+            ForEach(0..<clouds.count, id: \.self) { index in
+                let cloud = clouds[index]
+                let (y, k, duration, delay) = (cloud[0], cloud[1], cloud[2], cloud[3])
+                let x = -260 + 1960 * ((time - delay).truncatingRemainder(dividingBy: duration) / duration)
+                ZStack {
+                    Ellipse().frame(width: 120 * k, height: 32 * k)
+                    Ellipse().frame(width: 68 * k, height: 32 * k).offset(x: 30 * k, y: -10 * k)
+                    Ellipse().frame(width: 52 * k, height: 24 * k).offset(x: -28 * k, y: -6 * k)
+                }
+                .foregroundStyle(.white.opacity(0.55))
+                .position(x: x, y: y)
+            }
+        }
+        .frame(width: 1440, height: 1000, alignment: .topLeading)
+    }
+
+    /// Web birds: three flying across with flapping wings.
+    private func birds(_ time: Double) -> some View {
+        let birds: [[Double]] = [[230, 34, -4], [420, 44, -26], [520, 52, -40]]
+        return ZStack(alignment: .topLeading) {
+            ForEach(0..<birds.count, id: \.self) { index in
+                let (y, duration, delay) = (birds[index][0], birds[index][1], birds[index][2])
+                let step = (time - delay).truncatingRemainder(dividingBy: duration) / duration
+                let x = step < 0.5 ? -80 + 1560 * step : 700 + 1680 * (step - 0.5)
+                let dy = step < 0.5 ? -36 * step : -18 + 48 * (step - 0.5)
+                let flap = 1 - 1.6 * abs((time / 0.35).truncatingRemainder(dividingBy: 2) - 1)
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: 0))
+                    path.addQuadCurve(to: CGPoint(x: 12, y: 0), control: CGPoint(x: 6, y: -6 * flap))
+                    path.addQuadCurve(to: CGPoint(x: 24, y: 0), control: CGPoint(x: 18, y: -6 * flap))
+                }
+                .stroke(Theme.woodDark, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .frame(width: 24, height: 8)
+                .position(x: x, y: y + dy)
+            }
+        }
+        .frame(width: 1440, height: 1000, alignment: .topLeading)
+    }
+}
+
+/// The sticky top of every screen (web `header.top`): crown, name, language, the steps on Königreich,
+/// then the scalloped valance and a garland hanging over the page.
+struct FairHeader: View {
+    @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
+                Text("Carnivinion")
+                    .font(.fair(27, relativeTo: .title2))
+                    .foregroundStyle(Theme.red)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t("language"))
+            }
+            if model.tab == .kingdom && !model.playableBoxes.isEmpty { StepBar(flow: flow) }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Theme.sky1.ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) {
+            ZStack(alignment: .top) {
+                Garland().frame(height: 26).offset(y: 27)
+                Valance()
+            }
+            .frame(height: 14)
+            .offset(y: 13)
+            .allowsHitTesting(false)
+        }
+        .zIndex(1)
+    }
+}
+
+/// Red and gold scallops under the header (web `.hval`).
+struct Valance: View {
+    var body: some View {
+        Canvas { context, size in
+            for (colour, start) in [(Theme.gold, 28.0), (Theme.red, 14.0)] {
+                var x = start
+                while x < size.width + 14 {
+                    context.fill(Path(ellipseIn: CGRect(x: x - 12.5, y: -12.5, width: 25, height: 25)), with: .color(colour))
+                    x += 28
+                }
+            }
+            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 3)), with: .color(Theme.red))
+        }
+        .shadow(color: .black.opacity(0.3), radius: 2, y: 2)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The garland hanging under the header (web `header.top::after`): a rope and four pennants every 120 points.
+struct Garland: View {
+    var body: some View {
+        Canvas { context, size in
+            let flags: [(Color, [CGPoint])] = [
+                (Theme.red, [CGPoint(x: 4, y: 3.3), CGPoint(x: 14, y: 22), CGPoint(x: 24, y: 4.9)]),
+                (Theme.gold, [CGPoint(x: 34, y: 5.8), CGPoint(x: 44, y: 24), CGPoint(x: 54, y: 6.6)]),
+                (Theme.blue, [CGPoint(x: 64, y: 6.6), CGPoint(x: 74, y: 24), CGPoint(x: 84, y: 5.8)]),
+                (Theme.green, [CGPoint(x: 94, y: 4.9), CGPoint(x: 104, y: 22), CGPoint(x: 114, y: 3.3)])
+            ]
+            var left = 0.0
+            while left < size.width {
+                var rope = Path()
+                rope.move(to: CGPoint(x: left, y: 2))
+                rope.addQuadCurve(to: CGPoint(x: left + 120, y: 2), control: CGPoint(x: left + 60, y: 10))
+                context.stroke(rope, with: .color(Theme.woodDark), lineWidth: 1.4)
+                for (colour, points) in flags {
+                    var flag = Path()
+                    flag.addLines(points.map { CGPoint(x: $0.x + left, y: $0.y) })
+                    flag.closeSubpath()
+                    context.fill(flag, with: .color(colour))
+                }
+                left += 120
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The bottom bar (web `nav.tabs`): cream with a wooden edge, the web's icons, a raven on the open tab.
+struct FairTabBar: View {
+    @Environment(AppModel.self) private var model
+
+    /// Each tab with its web icon and label key.
+    private let tabs: [(AppTab, [String])] = [(.kingdom, ["kingdom", "navKingdom"]), (.podium, ["saved", "navPodium"]),
+                                              (.scan, ["scan", "scan"]), (.settings, ["settings", "tSettings"])]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(tabs.indices, id: \.self) { index in
+                let (tab, icon, label) = (tabs[index].0, tabs[index].1[0], tabs[index].1[1])
+                let current = model.tab == tab
+                Button { model.tab = tab } label: {
+                    VStack(spacing: 2) {
+                        Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26,
+                            height: 26).accessibilityHidden(true)
+                            .overlay(alignment: .top) {
+                                if current {
+                                    Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -27)
+                                        .transition(.scale.combined(with: .opacity))
+                                }
+                            }
+                        Text(t(label))
+                            .font(.text(12.5, relativeTo: .caption).weight(current ? .heavy : .bold))
+                            .foregroundStyle(current ? Theme.text : Theme.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: 180)
+                    .padding(.top, 8)
+                    .padding(.bottom, 9)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(current ? .isSelected : [])
+                .accessibilityIdentifier("tab-\(icon)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(Theme.surface.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Theme.wood).frame(height: 3) }
+        .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
+        .animation(.spring(duration: 0.45, bounce: 0.4), value: model.tab)
+    }
+}
+
+/// A big centred title with a halo and its lead line (web `h2.big`, `p.lead`).
+struct StageTitle: View {
+    let title: String
+    var lead = ""
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(.fair(30))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.text)
+                .halo()
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("pageTitle")
+            if !lead.isEmpty {
+                Text(lead)
+                    .font(.text(16).weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.muted)
+                    .halo()
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 34)
+    }
+}
+
+/// A market-tent button of the action bar (web `.actionbar .btn`): striped roof, scallops, wooden edge.
+struct TentButton: View {
+    let title: String
+    var primary = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.text(primary ? 17.5 : 16, relativeTo: .headline).weight(.heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(primary ? Color.white : Theme.ink)
+                .padding(.horizontal, primary ? 16 : 12)
+                .padding(.top, primary ? 12 : 10)
+                .padding(.bottom, primary ? 10 : 9)
+                .background(TentBody(primary: primary))
+                .overlay(alignment: .top) {
+                    TentRoof(primary: primary)
+                        .frame(height: primary ? 44 : 34)
+                        .padding(.horizontal, primary ? -11 : -9)
+                        .alignmentGuide(.top) { $0[.bottom] - 1 }
+                }
+                .overlay(alignment: .top) { Scallops(colour: primary ? Theme.gold : Theme.blue).padding(.horizontal, primary ? -11 : -9) }
+                .compositingGroup()
+                .shadow(color: Color(hex: 0x1E1208).opacity(0.5), radius: 4, y: 6)
+        }
+        .buttonStyle(PressStyle())
+        .padding(.top, primary ? 44 : 34)
+        .accessibilityIdentifier(primary ? "primaryAction" : "")
+    }
+
+    private struct TentBody: View {
+        let primary: Bool
+        var body: some View {
+            let shape = UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 3)
+            ZStack {
+                shape.fill(Theme.redDark).offset(y: primary ? 5 : 0).opacity(primary ? 1 : 0)
+                shape.fill(primary ? Theme.red : Theme.paper)
+                shape.strokeBorder(primary ? Theme.redDark : Theme.wood, lineWidth: 2)
+            }
+        }
+    }
+}
+
+/// Striped triangle roof of a tent button.
+struct TentRoof: View {
+    let primary: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let roof = Path { path in
+                path.move(to: CGPoint(x: size.width / 2, y: 0))
+                path.addLine(to: CGPoint(x: size.width, y: size.height))
+                path.addLine(to: CGPoint(x: 0, y: size.height))
+                path.closeSubpath()
+            }
+            context.clip(to: roof)
+            var x = 0.0
+            var index = 0
+            while x < size.width {
+                let colour = index.isMultiple(of: 2) ? (primary ? Theme.red : Theme.blue) : (primary ? Theme.gold : Theme.cream)
+                context.fill(Path(CGRect(x: x, y: 0, width: 13, height: size.height)), with: .color(colour))
+                x += 13
+                index += 1
+            }
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+                Gradient(stops: [.init(color: .black.opacity(0.18), location: 0), .init(color: .clear, location: 0.3),
+                                 .init(color: .clear, location: 0.6), .init(color: .black.opacity(0.22), location: 1)]),
+                startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A row of half circles hanging from a roof edge.
+struct Scallops: View {
+    let colour: Color
+    var step = 13.0
+
+    var body: some View {
+        Canvas { context, size in
+            var x = step / 2
+            while x < size.width {
+                context.fill(Path(ellipseIn: CGRect(x: x - step / 2, y: -3 - step / 2, width: step, height: step)), with: .color(colour))
+                x += step
+            }
+        }
+        .frame(height: step / 2 + 1)
+        .offset(y: -3)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Buttons sink a little when pressed, like the web's `:active`.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .offset(y: configuration.isPressed ? 3 : 0)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// The soft light glow behind text on the sky (web `text-shadow: var(--halo)`).
+    func halo() -> some View {
+        shadow(color: Theme.halo, radius: 3).shadow(color: Theme.halo, radius: 7)
+    }
+
+    /// A light wooden chip (web `.chip`, `.langsel`).
+    func woodChip(on: Bool = false) -> some View {
+        font(.text(14.5, relativeTo: .subheadline).weight(.heavy))
+            .foregroundStyle(on ? Color.white : Theme.ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(
+                colors: on ? [Color(hex: 0xB8423A), Color(hex: 0x8E2723)] : [Color(hex: 0xE6BD86), Color(hex: 0xBE8A55)],
+                startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.35), lineWidth: 1).blendMode(.overlay))
+            .shadow(color: .black.opacity(0.35), radius: 1.5, y: 2)
+    }
+}
+
+/// A dark wooden track with a light wooden slider on the chosen option (web `.seg`).
+struct WoodSegment<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [(Value, String)]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options.indices, id: \.self) { index in
+                let (value, label) = options[index]
+                let on = value == selection
+                Button { selection = value } label: {
+                    Text(label)
+                        .font(.text(14.5, relativeTo: .subheadline).weight(.heavy))
+                        .foregroundStyle(on ? Theme.ink : Color(hex: 0xE9D6B4))
+                        .lineLimit(1)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(LinearGradient(colors: [Color(hex: 0xE6BD86), Color(hex: 0xBE8A55)], startPoint: .top,
+                                        endPoint: .bottom))
+                                    .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Theme.woodDark, Theme.woodMid], startPoint: .top,
+            endPoint: .bottom)))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.black.opacity(0.35), lineWidth: 1))
+        .animation(.spring(duration: 0.2), value: selection)
+    }
+}

@@ -21,26 +21,25 @@ struct CarnivinionApp: App {
     }
 }
 
-/// The four places of docs/DESIGN.md section 3.
+/// The four places of docs/DESIGN.md section 3, framed like the web app: the fairground behind, the header on top,
+/// the wooden-edged tab bar at the bottom.
 struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var model = model
-        TabView(selection: $model.tab) {
-            KingdomView()
-                .tabItem { Label(t("kingdomT"), systemImage: "crown") }
-                .tag(AppTab.kingdom)
-            PodiumView()
-                .tabItem { Label(t("podium"), systemImage: "trophy") }
-                .tag(AppTab.podium)
-            ScanView()
-                .tabItem { Label(t("scan"), systemImage: "qrcode.viewfinder") }
-                .tag(AppTab.scan)
-            SettingsView()
-                .tabItem { Label(t("tSettings"), systemImage: "gearshape") }
-                .tag(AppTab.settings)
+        ZStack {
+            FairBackground()
+            switch model.tab {
+            case .kingdom: KingdomView()
+            case .podium: PodiumView()
+            case .scan: ScanView()
+            case .settings: SettingsView()
+            }
         }
+        .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { FairTabBar() }
+        .font(.text(17))
+        .tint(Theme.red)
         .preferredColorScheme(model.settings.appearance.colorScheme)
         .onChange(of: model.settings) { model.save() }
         .onChange(of: model.history) { model.save() }

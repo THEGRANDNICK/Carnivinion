@@ -4,6 +4,8 @@ How the app looks, feels and speaks, so anything new fits in as if it had always
 
 This app is a **sister of Court** (the TSG Rohrbach team app). Both share one way of building screens: the same layers, components, spacing, shapes, states and behaviour. Carnivinion keeps its own **playful night-fairground look** (parchment and night colours, gold trim, bunting, wood, a gothic title type), made cleaner and calmer so it reads like a Court screen in fairground clothes. Someone who knows one app should find their way in the other within seconds.
 
+> **Owner decision 2026-12-16: the app looks exactly like the website.** The web app (`index.html`, its CSS and SVG art) is the design source: sky and fairground backdrop, header with garland and valance, numbered steps, market-tent buttons, striped stalls, the wooden card table, its fonts and colours. Where this guide differs from the website, the website wins; the sections below that still describe a Court-like look are rewritten as each screen is rebuilt. Web art reaches the app through `tools/export_data.js` (`Art.xcassets`), never redrawn by hand.
+
 If this guide and the app disagree, find out which is right, then fix the other in the same change.
 
 ---
@@ -23,7 +25,7 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 - **Where the fairground shows:**
   - everywhere, quietly: parchment / night-navy grounds, gold trim lines, the gothic title type, the red accent, wooden texture only on the primary button;
   - loudly, only in **moments**: the fortune wheel, the can throw, confetti when the kingdom is ready, the podium celebration and the first-run tour. Moments are full-screen overlays (layer 3) and end back in the calm screen.
-- **Scenery is not background.** Tents, castle, hills and bunting appear as a header band or inside a moment, never behind a list, text or a button.
+- **The fairground is the background,** like on the website: sky, hills, windmill, castle, tents and garlands behind every screen, with drifting clouds and birds (still with Reduce Motion).
 - **No mascot.** Empty states use a simple outline icon instead.
 - **Confident, not chatty.** Short labels. A screen that needs a paragraph of explanation gets simplified instead.
 
@@ -89,10 +91,10 @@ One accent, one trim colour, three meanings, the rest parchment and night neutra
 
 ## 6. Type
 
-- **Two typefaces, each with one job:**
-  - **Figtree** (Court's typeface) for everything you read or tap – 500 text, 600 buttons and labels, 700 card names.
-  - **Grenze Gotisch** (the web app's title font) only for page titles, the app name and the moments. Never for body text, buttons or numbers.
-- Both are open fonts (SIL OFL) and get bundled with the app; until then the system font stands in.
+- **The website's three typefaces,** bundled (SIL OFL, `Resources/Fonts/OFL.txt`):
+  - **Alegreya Sans** for everything you read or tap (`Font.text`).
+  - **Grenze Gotisch** for titles, signs, the app name and numbers on the fairground (`Font.fair`).
+  - **Grenze** for card names on piles and tiles (`Font.card`).
 - Sizes: page title 30 pt, section title 20 pt, card title 16 pt, text 15 pt, secondary 13–14 pt, tags 11 pt capitals with wide spacing.
 - Changing numbers (costs, scores) use tabular figures.
 - **Text size is the user's choice** (iOS Dynamic Type): letters grow, boxes don't. Every layout holds at the largest size at 320 pt: rows may wrap, never clip or overlap.
@@ -106,7 +108,7 @@ One accent, one trim colour, three meanings, the rest parchment and night neutra
 
 ## 8. Icons and pictures
 
-- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The web app's fairground icons (tent, podium, scan frame, cog) are redrawn in that style for the tab bar; SF Symbols stand in until then.
+- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The tab bar uses the web app's own icons (castle, podium, scan frame, cog), exported from `index.html`.
 - **Box emblems** (the round coloured coats of arms) stay as they are: they are content, like photos.
 - An icon alone needs a screen-reader label and is only used alone for close, edit, delete, share, add. Otherwise icon plus word.
 - **Emoji are content, not interface** – never on a button or a tab.

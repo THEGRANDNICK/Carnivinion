@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Königreich: what do we play tonight? Rough version: one button draws boxes and cards at once.
-/// Wheel, box draw, lock / replace / block and results follow (milestone 3).
+/// Königreich: what do we play tonight? Wheel → box toss → the kingdom on the table, like the web app.
 struct KingdomView: View {
     @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
     @State private var shownCard: CardKey?
+    @State private var listView = false
 
     var body: some View {
         NavigationStack {
@@ -13,27 +14,87 @@ struct KingdomView: View {
                     EmptyState(icon: "shippingbox", text: t("noBoxes"), actionTitle: t("goSettings")) {
                         model.tab = .settings
                     }
-                } else if let game = model.currentGame {
-                    kingdomList(game.kingdom)
                 } else {
-                    EmptyState(icon: "crown", text: t("kingdomEmpty"))
+                    VStack(spacing: 0) {
+                        Bunting()
+                        StepBar(flow: flow)
+                        if flow.stage == .kingdom, listView, let game = model.currentGame {
+                            kingdomList(game.kingdom)
+                        } else {
+                            ScrollView { stage.padding(.bottom, 12) }
+                        }
+                    }
+                    .safeAreaInset(edge: .bottom) { actionBar }
                 }
             }
+            .background(Palette.ground)
             .navigationTitle(t("kingdomT"))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if model.currentGame != nil {
-                    ToolbarItem(placement: .primaryAction) { sortMenu }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if !model.playableBoxes.isEmpty {
-                    PrimaryButton(title: t("newKingdom")) { model.drawKingdom() }
-                        .background(.bar)
+                if flow.stage == .kingdom {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { listView.toggle() } label: {
+                            Image(systemName: listView ? "square.grid.2x2" : "list.bullet").accessibilityHidden(true)
+                        }
+                        .accessibilityLabel(t(listView ? "vTable" : "vList"))
+                    }
                 }
             }
             .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model) }
             .overlay(alignment: .bottom) { ToastView() }
+            .sensoryFeedback(.success, trigger: flow.celebration)
         }
+    }
+
+    @ViewBuilder private var stage: some View {
+        switch flow.stage {
+        case .wheel: WheelStage(flow: flow)
+        case .boxes: BoxStage(flow: flow)
+        case .kingdom:
+            if let game = model.currentGame {
+                KingdomTable(kingdom: game.kingdom, order: sorted, open: { shownCard = CardKey(id: $0) },
+                             reroll: { flow.rerollCards() })
+                    .padding(.horizontal, 10)
+                    .padding(.top, 8)
+            }
+        }
+    }
+
+    /// The buttons of each step, like the web's action bar.
+    private var actionBar: some View {
+        HStack(spacing: 8) {
+            if flow.busy {
+                FairButton(title: t("skipAnim"), primary: true) { flow.skipMoment() }
+            } else if flow.pending {
+                FairButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
+            } else {
+                switch flow.stage {
+                case .wheel:
+                    if flow.pickCount {
+                        FairButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
+                            Task { await flow.usePickedCount() }
+                        }
+                    } else if flow.count != nil {
+                        FairButton(title: t("spinAgain")) { Task { await flow.spin() } }
+                        FairButton(title: t("toBoxes"), primary: true) { flow.advanceNow() }
+                    } else {
+                        FairButton(title: t("spin"), primary: true) { Task { await flow.spin() } }
+                    }
+                case .boxes:
+                    if flow.boxes != nil {
+                        FairButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
+                        FairButton(title: t("toCards"), primary: true) { flow.dealCards() }
+                    } else {
+                        FairButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
+                    }
+                case .kingdom:
+                    FairButton(title: t("newRound"), primary: true) { flow.newRound() }
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.bar)
     }
 
     private func kingdomList(_ kingdom: Kingdom) -> some View {
@@ -92,18 +153,6 @@ struct KingdomView: View {
                 }
             }
         }
-    }
-
-    private var sortMenu: some View {
-        @Bindable var model = model
-        return Picker(selection: $model.settings.sort) {
-            Text(t("sCost")).tag(CardSort.cost)
-            Text(t("sName")).tag(CardSort.name)
-            Text(t("sSet")).tag(CardSort.box)
-        } label: {
-            Label(t("sCost"), systemImage: "arrow.up.arrow.down")
-        }
-        .pickerStyle(.menu)
     }
 
     private func sorted(_ keys: [String]) -> [String] {

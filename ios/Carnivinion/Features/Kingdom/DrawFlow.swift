@@ -1,0 +1,205 @@
+import Observation
+import SwiftUI
+import UIKit
+
+/// The Königreich tab's three steps like the web app: wheel (how many boxes) → box toss (which) → cards on the table.
+/// Holds the moments' timing; the drawing itself is the engine's, through `AppModel`.
+@MainActor
+@Observable
+final class DrawFlow {
+    enum Stage: Int, CaseIterable {
+        case wheel, boxes, kingdom
+    }
+
+    private let model: AppModel
+    var stage: Stage
+    /// The wheel's angle in degrees; animated by the view.
+    var rotation = 0.0
+    var count: Int?
+    var boxes: [String]?
+    /// The box the toss lights right now, and the ones already hit.
+    var lit: String?
+    var hit: [String] = []
+    var busy = false
+    var pickCount = false
+    var pickedCount = 2
+    /// Changes when a moment ends with a win: confetti and haptics follow it.
+    var celebration = 0
+
+    /// A moment ended and the next step follows by itself in a moment; the action bar offers "Next" meanwhile.
+    var pending = false
+
+    @ObservationIgnored private var skip = false
+    @ObservationIgnored private var next: Task<Void, Never>? {
+        didSet { oldValue?.cancel() }
+    }
+
+    init(model: AppModel) {
+        self.model = model
+        stage = model.currentGame == nil ? .wheel : .kingdom
+        if let kingdom = model.currentGame?.kingdom {
+            count = kingdom.boxes.count
+            boxes = kingdom.boxes
+        }
+    }
+
+    private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+
+    // MARK: steps
+
+    func go(to target: Stage) {
+        guard !busy, canReach(target) else { return }
+        next = nil
+        pending = false
+        stage = target
+    }
+
+    func canReach(_ target: Stage) -> Bool {
+        switch target {
+        case .wheel: return true
+        case .boxes: return count != nil
+        case .kingdom: return boxes != nil && model.currentGame != nil
+        }
+    }
+
+    func newRound() {
+        next = nil
+        pending = false
+        count = nil
+        boxes = nil
+        hit = []
+        stage = .wheel
+    }
+
+    func skipMoment() { skip = true }
+
+    // MARK: wheel
+
+    var segments: [Int] { Wheel.segments(Array(model.engine().wheelRange())) }
+
+    /// Spins to a random segment like the web: five turns plus the way to it, a little off-centre, easing out.
+    func spin() async {
+        guard !busy else { return }
+        next = nil
+        pending = false
+        let values = segments
+        guard !values.isEmpty else { return }
+        if Set(values).count == 1 {
+            count = values[0]
+            await toBoxes()
+            return
+        }
+        let angle = 360 / Double(values.count)
+        let index = Int.random(in: 0..<values.count)
+        let centre = (Double(index) + 0.5) * angle
+        let base = ((-centre - rotation).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        let target = rotation + 360 * 5 + base + Double.random(in: -0.35...0.35) * angle
+        let duration = reduceMotion ? 0.5 : 4.8
+        busy = true
+        skip = false
+        count = nil
+        withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: duration)) { rotation = target }
+        await wait(duration)
+        if skip { withTransaction(Transaction(animation: nil)) { rotation = target } }
+        busy = false
+        count = values[index]
+        celebration += 1
+        advance(after: skip ? 0.5 : 1.3) { await self.toBoxes() }
+    }
+
+    /// The number picked by hand instead of the wheel.
+    func usePickedCount() async {
+        count = min(max(1, pickedCount), model.playableBoxes.count)
+        await toBoxes()
+    }
+
+    private func toBoxes() async {
+        stage = .boxes
+        await tossBoxes()
+    }
+
+    // MARK: box toss
+
+    /// Lights random boxes faster and slower until each drawn box is hit, like the web's can toss.
+    func tossBoxes() async {
+        guard !busy, let count else { return }
+        next = nil
+        pending = false
+        var engine = model.engine()
+        let result = engine.drawBoxes(count)
+        let owned = model.playableBoxes
+        busy = true
+        skip = false
+        boxes = nil
+        hit = []
+        for target in result {
+            if !reduceMotion {
+                var delay = hit.isEmpty ? 0.055 : 0.07
+                let growth = hit.isEmpty ? 1.13 : 1.22
+                let free = owned.filter { !hit.contains($0) }
+                while delay < 0.3 && !skip {
+                    lit = free.filter { $0 != lit }.randomElement() ?? free.first
+                    await wait(delay)
+                    delay *= growth
+                }
+                lit = nil
+            }
+            withAnimation(.spring(duration: 0.4, bounce: 0.3)) { hit.append(target) }
+            if !reduceMotion && !skip { await wait(0.26) }
+        }
+        busy = false
+        boxes = result
+        celebration += 1
+        advance(after: skip ? 0.5 : 1.3) { self.dealCards() }
+    }
+
+    // MARK: cards
+
+    func dealCards() {
+        guard let boxes else { return }
+        next = nil
+        pending = false
+        model.deal(boxes: boxes)
+        if model.currentGame?.kingdom.boxes == boxes {
+            stage = .kingdom
+            celebration += 1
+        }
+    }
+
+    /// The table's reload button: new cards from the same boxes, locked ones stay.
+    func rerollCards() {
+        guard let kingdom = model.currentGame?.kingdom else { return }
+        model.deal(boxes: kingdom.boxes)
+    }
+
+    // MARK: timing
+
+    /// Moves on by itself after a moment, unless the user acts first (web `autoNext`).
+    private func advance(after seconds: Double, _ step: @escaping @MainActor () async -> Void) {
+        pending = true
+        next = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self.pending = false
+            await step()
+        }
+    }
+
+    func advanceNow() {
+        next = nil
+        pending = false
+        switch stage {
+        case .wheel: Task { await toBoxes() }
+        case .boxes: dealCards()
+        case .kingdom: break
+        }
+    }
+
+    /// Sleeps, or returns at once once the user skipped.
+    private func wait(_ seconds: Double) async {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end && !skip {
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+    }
+}

@@ -9,6 +9,7 @@ struct Card: Decodable {
     let c: String?     // cost, e.g. "4", "7*", "3+"
     let p: Int?        // potion in the cost
     let dc: Int?       // debt in the cost
+    let g: String?     // group (split pile, Heirloom, Prizes …), see CardData.groups
 
     var coins: Int { Int((c ?? "").prefix(while: \.isNumber)) ?? 0 }
     /// Same order as the web app: coins, then debt, then potion.
@@ -56,6 +57,7 @@ struct CardData: Decodable {
     let boxes: [Box]
     let types: [String: String]   // English type → German
     let official: [RecommendedKingdom]
+    let groups: [String: [String]]   // group → member cards
 
     static func load(from bundle: Bundle = .main) -> CardData {
         guard let url = bundle.url(forResource: "cards", withExtension: "json"),

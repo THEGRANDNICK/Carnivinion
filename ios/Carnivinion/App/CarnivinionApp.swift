@@ -2,12 +2,21 @@ import SwiftUI
 
 @main
 struct CarnivinionApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
+    @State private var flow: DrawFlow
+
+    init() {
+        Theme.registerFonts()
+        let model = AppModel()
+        _model = State(initialValue: model)
+        _flow = State(initialValue: DrawFlow(model: model))
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
+                .environment(flow)
         }
     }
 }

@@ -61,8 +61,28 @@ for (const k of Object.keys(all).sort()) {
 }
 const xcstrings = JSON.stringify({ sourceLanguage: 'de', strings, version: '1.0' }, null, 2) + '\n';
 
+// --- box emblems: `const EMB = { id:['#colour', c => '<svg body>'], … };` → one vector image set per box, drawn like the web's emblem()
+const eStart = lineStarting('const EMB = {');
+let eEnd = eStart;
+while (!lines[eEnd].startsWith('};')) eEnd++;
+const W = '#fff'; // the emblem bodies' white, as in index.html
+const EMB = eval('(' + lines.slice(eStart, eEnd + 1).join('\n').replace(/^const EMB = /, '').replace(/;\s*$/, '') + ')');
+const EMBLEMS = path.join(RES, 'Emblems.xcassets');
+const assetInfo = { author: 'tools/export_data.js', version: 1 };
+const emblemFiles = [[path.join(EMBLEMS, 'Contents.json'), JSON.stringify({ info: assetInfo }, null, 2) + '\n']];
+for (const [id, [colour, body]] of Object.entries(EMB)) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">`
+    + `<circle cx="20" cy="20" r="18" fill="${colour}"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/>`
+    + `<circle cx="20" cy="20" r="14.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1" stroke-dasharray="1.5 2"/>`
+    + `<g transform="translate(8 8)">${body(colour)}</g></svg>\n`;
+  const set = path.join(EMBLEMS, `emblem-${id}.imageset`);
+  const contents = { images: [{ filename: `emblem-${id}.svg`, idiom: 'universal' }], info: assetInfo,
+    properties: { 'preserves-vector-representation': true } };
+  emblemFiles.push([path.join(set, 'Contents.json'), JSON.stringify(contents, null, 2) + '\n'], [path.join(set, `emblem-${id}.svg`), svg]);
+}
+
 // --- write or check
-const outputs = [[OUT_CARDS, cardsJson], [OUT_STRINGS, xcstrings]];
+const outputs = [[OUT_CARDS, cardsJson], [OUT_STRINGS, xcstrings], ...emblemFiles];
 if (process.argv.includes('--check')) {
   // line endings are ignored: git may check files out with CRLF on Windows
   const stale = outputs.filter(([f, text]) => !fs.existsSync(f) || fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') !== text);
@@ -71,6 +91,7 @@ if (process.argv.includes('--check')) {
   console.log('export up to date');
 } else {
   fs.mkdirSync(RES, { recursive: true });
-  outputs.forEach(([f, text]) => fs.writeFileSync(f, text));
-  console.log(`exported ${Object.keys(cards).length} cards, ${data.boxes.length} boxes, ${Object.keys(strings).length} strings`);
+  outputs.forEach(([f, text]) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); });
+  console.log(`exported ${Object.keys(cards).length} cards, ${data.boxes.length} boxes, ${Object.keys(strings).length} strings, `
+    + `${Object.keys(EMB).length} emblems`);
 }

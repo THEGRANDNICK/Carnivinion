@@ -5,13 +5,15 @@ final class DrawUITests: XCTestCase {
     func testDrawAKingdom() {
         let app = XCUIApplication()
         app.launch()
-        let tabs = app.tabBars.buttons
-        XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 10))
-        tabs.element(boundBy: 3).tap()
+        let settings = app.buttons["tab-settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        keep("0-start")
+        settings.tap()
         let selectAll = app.buttons["selectAll"]
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
         selectAll.tap()
-        tabs.element(boundBy: 0).tap()
+        keep("7-settings")
+        app.buttons["tab-kingdom"].tap()
         let primary = app.buttons["primaryAction"]
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
         keep("1-wheel")

@@ -1,47 +1,51 @@
 import SwiftUI
 
-/// Step 2: which boxes – the box toss. The owned boxes stand like tin cans in pyramids of 3-2-1; hit ones tip over.
+/// Step 2: which boxes – the box toss. The owned boxes stand like tin cans in pyramids of 3-2-1 on shelves;
+/// drawn ones light up and lift, the rest tip back (web `.boxgrid.cans`).
 struct BoxStage: View {
     @Environment(AppModel.self) private var model
     let flow: DrawFlow
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             StageTitle(title: t("q2"), lead: "\(flow.count ?? 1) " + t("q2l"))
             if !flow.busy { ModeMenu() }
             picked
             Booth(sign: t("canSign")) {
                 ZStack {
-                    VStack(spacing: 18) {
+                    WrapLayout(spacing: 16) {
                         ForEach(Array(pyramids.enumerated()), id: \.offset) { _, pyramid in
-                            VStack(spacing: 2) {
+                            VStack(spacing: 3) {
                                 ForEach(Array(pyramid.enumerated()), id: \.offset) { _, tier in
-                                    HStack(spacing: 4) { ForEach(tier, id: \.self) { can($0) } }
+                                    HStack(spacing: 3) { ForEach(tier, id: \.self) { can($0) } }
                                 }
-                                Rectangle().fill(Theme.woodLight).frame(height: 6)
+                                shelf
                             }
+                            .fixedSize()
                         }
                     }
+                    .padding(.vertical, 6)
                     Confetti(trigger: flow.celebration)
                 }
             }
         }
     }
 
-    /// The drawn boxes so far, as chips with emblem and name.
+    /// The drawn boxes so far (web `.pickedbox`).
     private var picked: some View {
         FlowRow(items: flow.hit) { id in
-            HStack(spacing: 6) {
-                Emblem(box: id, size: 24)
-                Text(model.boxName(id)).font(.text(14).weight(.semibold))
+            HStack(spacing: 8) {
+                Emblem(box: id, size: 34)
+                Text(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(Palette.surface))
-            .overlay(Capsule().strokeBorder(Theme.gold))
+            .padding(.leading, 5)
+            .padding(.trailing, 14)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Theme.surface))
+            .shadow(color: Theme.woodDark.opacity(0.15), radius: 6, y: 4)
             .transition(.scale.combined(with: .opacity))
         }
-        .frame(minHeight: 32)
+        .frame(minHeight: 44)
         .padding(.horizontal, 12)
     }
 
@@ -55,26 +59,51 @@ struct BoxStage: View {
         }
     }
 
+    private var shelf: some View {
+        RoundedRectangle(cornerRadius: 2)
+            .fill(LinearGradient(colors: [Theme.woodLight, Color(hex: 0x5A3B27)], startPoint: .top, endPoint: .bottom))
+            .frame(height: 12)
+            .padding(.horizontal, -12)
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 5)
+    }
+
+    /// The round rim at the top and bottom of a can.
+    private func lid(_ rim: LinearGradient) -> some View {
+        Ellipse().fill(rim).frame(height: 8).overlay(Ellipse().strokeBorder(.black.opacity(0.3)))
+    }
+
     private func can(_ id: String) -> some View {
-        let hit = flow.hit.contains(id)
+        let chosen = flow.hit.contains(id)
         let lit = flow.lit == id
+        let done = !flow.busy && flow.boxes != nil
+        let silver = LinearGradient(stops: [.init(color: Color(hex: 0x7E868D), location: 0), .init(color: Color(hex: 0xE9EDF0),
+            location: 0.28),
+                                            .init(color: Color(hex: 0xBCC3C9), location: 0.55), .init(color: Color(hex: 0x8A9299),
+                                                location: 0.85),
+                                            .init(color: Color(hex: 0x6E767D), location: 1)], startPoint: .leading, endPoint: .trailing)
+        let rim = LinearGradient(stops: [.init(color: Color(hex: 0x9AA2A8), location: 0), .init(color: Color(hex: 0xF2F4F6), location: 0.4),
+                                         .init(color: Color(hex: 0xA5ADB3), location: 1)], startPoint: .leading, endPoint: .trailing)
         return ZStack {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(LinearGradient(colors: [Color(hex: 0xD9DDE2), Color(hex: 0x8F969E), Color(hex: 0xC9CED4)],
-                                     startPoint: .leading, endPoint: .trailing))
-            Emblem(box: id, size: 46)
+            RoundedRectangle(cornerRadius: 3).fill(silver)
+                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.black.opacity(0.25), lineWidth: 1))
+                .overlay(alignment: .top) { lid(rim).offset(y: -4) }
+                .overlay(alignment: .bottom) { lid(rim).offset(y: 4) }
+                .padding(.vertical, 4)
+            Emblem(box: id, size: 36)
         }
-        .frame(width: 64, height: 78)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(lit ? Theme.gold : Theme.woodDark, lineWidth: lit ? 4 : 1.5))
-        .shadow(color: lit ? Theme.gold : .clear, radius: 10)
-        .rotationEffect(.degrees(hit ? 78 : 0), anchor: .bottomTrailing)
-        .offset(x: hit ? 10 : 0, y: hit ? 8 : 0)
-        .opacity(hit && !flow.busy && flow.boxes != nil ? 0.55 : 1)
+        .frame(width: 44, height: 56)
+        .shadow(color: chosen ? Color(hex: 0xF2B632).opacity(0.95) : .clear, radius: 8)
+        .rotationEffect(.degrees(lit ? -8 : done && !chosen ? 12 : 0))
+        .scaleEffect(chosen ? 1.1 : lit ? 1.08 : 1)
+        .offset(y: chosen ? -8 : lit ? -4 : done && !chosen ? 4 : 0)
+        .opacity(done && !chosen ? 0.35 : 1)
+        .animation(.spring(duration: 0.3), value: lit)
         .accessibilityElement()
         .accessibilityLabel(model.boxName(id))
-        .accessibilityAddTraits(hit ? .isSelected : [])
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
+
 
 /// Items in rows that wrap, centred.
 struct FlowRow<Item: Hashable, Content: View>: View {
@@ -88,13 +117,15 @@ struct FlowRow<Item: Hashable, Content: View>: View {
     }
 }
 
-/// A centred wrapping layout for chips.
+/// A centred wrapping layout for chips, cans and piles; items of a row stand on one line at the bottom.
 struct WrapLayout: Layout {
     var spacing: CGFloat
+    /// Space between rows; the same as between items unless given.
+    var lineSpacing: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        let height = rows.map(\.height).reduce(0, +) + (lineSpacing ?? spacing) * CGFloat(max(0, rows.count - 1))
         return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
     }
 
@@ -104,10 +135,10 @@ struct WrapLayout: Layout {
             var x = bounds.midX - row.width / 2
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + row.height - size.height), proposal: .unspecified)
                 x += size.width + spacing
             }
-            y += row.height + spacing
+            y += row.height + (lineSpacing ?? spacing)
         }
     }
 

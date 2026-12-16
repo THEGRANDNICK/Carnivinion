@@ -90,8 +90,61 @@ for (const [id, [colour, body]] of Object.entries(EMB)) {
   emblemFiles.push([path.join(set, 'Contents.json'), JSON.stringify(contents, null, 2) + '\n'], [path.join(set, `emblem-${id}.svg`), svg]);
 }
 
+// --- fairground art: the web's backdrop, tab icons, raven and table props as vector image sets (Art.xcassets),
+// with a dark variant where the web's colours change. Animated parts (clouds, sails) are drawn by the app.
+const SRC = lines.join('\n');
+const constLine = name => { const l = lines[lineStarting(`const ${name} = `)]; return eval(l.slice(l.indexOf('=') + 1).trim().replace(/;$/, '')); };
+const RAVEN = constLine('RAVENSVG');
+const grab = re => { const m = SRC.match(re); if (!m) throw new Error('index.html: art not found ' + re); return m[1]; };
+const vm = require('vm');
+const fn = name => { const i = lineStarting(`function ${name}(`); let j = i; while (!lines[j].startsWith('}')) j++; return lines.slice(i, j + 1).join('\n'); };
+let sceneSvg = '';
+vm.runInNewContext(`const RAVENSVG = ${JSON.stringify(RAVEN)};\n${fn('buildScene')}\nbuildScene();`,
+  { document: { getElementById: () => ({ set innerHTML(v) { sceneSvg = v; } }) } });
+const sails = (sceneSvg.match(/<g class="sails">.*?<\/g><circle[^>]*\/><\/g>/) || [])[0];
+if (!sails) throw new Error("index.html: windmill sails not found");
+sceneSvg = sceneSvg
+  .replace(/<g class="cloud"[^>]*><g[^>]*>(?:<ellipse[^>]*\/>)+<\/g><\/g>/g, '')
+  .replace(/<g class="bird".*?<\/g><\/g>/g, '')
+  .replace(sails, '');
+const plain = svg => svg.replace(/ (class|style|aria-hidden)="[^"]*"/g, '').replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ');
+const sized = (svg, w, h) => plain(svg).replace(/<svg ([^>]*?)(?: width="\d+" height="\d+")?([^>]*)>/, `<svg $1$2 width="${w}" height="${h}">`);
+const LIGHT = { 'hill-far': '#A9C3A0', 'hill-near': '#7FA56E', grass: '#5E8A4E', castle: '#8FA3AE', ink: '#2B2118', muted: '#6B5A47' };
+const DARK = { 'hill-far': '#2E3A48', 'hill-near': '#263329', grass: '#1E2A1F', castle: '#2A3346', ink: '#F1E8D6', muted: '#BBA98E' };
+const paint = (svg, vars, current) => svg.replace(/var\(--([a-z-]+)\)/g, (_, v) => vars[v]).replace(/currentColor/g, current ? vars[current] : '#2B2118');
+const ICONS = eval('(' + lines.slice(lineStarting('const ICONS = {'), lineStarting('function renderTabs(')).join('\n').replace(/^const ICONS = /, '').replace(/;\s*$/, '') + ')');
+const sceneFixed = sceneSvg.replace(/<svg [^>]*>/, '<svg viewBox="0 0 1440 1000">');
+const ART = {
+  // [light svg, dark svg or null]
+  scene: [sized(paint(sceneFixed, LIGHT), 1440, 1000), sized(paint(sceneFixed, DARK), 1440, 1000)],
+  sails: [sized(`<svg viewBox="207 118 80 80">${sails}</svg>`, 80, 80), null],
+  raven: [sized(RAVEN, 44, 40), null],
+  brand: [sized(grab(/class="brand"[^>]*>\s*(<svg.*?<\/svg>)/), 40, 40), null],
+  lock: [sized(paint(constLine('LOCKSVG'), LIGHT, null).replace(/#2B2118/g, '#FFFFFF'), 24, 24), null],
+  unlock: [sized(paint(constLine('UNLOCKSVG'), LIGHT, 'muted'), 24, 24), null],
+  reload: [sized(paint(constLine('RELOADSVG'), LIGHT, null).replace(/#2B2118/g, '#3A2618'), 24, 24), null],
+  tankard: [sized(grab(/<div class="p-tank">(<svg.*?<\/svg>)/), 120, 60), null],
+  puddle: [sized(grab(/<div class="p-puddle">(<svg.*?<\/svg>)/), 200, 40), null],
+  coins: [sized(grab(/<div class="p-coins">(<svg.*?<\/svg>)/), 54, 40), null],
+  candle: [sized(grab(/<div class="p-candle"><div class="glow"><\/div>(<svg.*?<\/svg>)/), 60, 90), null],
+};
+for (const id of ['kingdom', 'saved', 'scan', 'settings']) {
+  ART[`tab-${id}`] = [sized(paint(ICONS[id], LIGHT, 'ink'), 24, 24), sized(paint(ICONS[id], DARK, 'ink'), 24, 24)];
+  ART[`tab-${id}-off`] = [sized(paint(ICONS[id], LIGHT, 'muted'), 24, 24), sized(paint(ICONS[id], DARK, 'muted'), 24, 24)];
+}
+const ARTDIR = path.join(RES, 'Art.xcassets');
+const artFiles = [[path.join(ARTDIR, 'Contents.json'), JSON.stringify({ info: assetInfo }, null, 2) + '\n']];
+for (const [id, [light, dark]] of Object.entries(ART)) {
+  const set = path.join(ARTDIR, `${id}.imageset`);
+  const images = [{ filename: `${id}.svg`, idiom: 'universal' }];
+  if (dark) images.push({ appearances: [{ appearance: 'luminosity', value: 'dark' }], filename: `${id}-dark.svg`, idiom: 'universal' });
+  const contents = { images, info: assetInfo, properties: { 'preserves-vector-representation': true } };
+  artFiles.push([path.join(set, 'Contents.json'), JSON.stringify(contents, null, 2) + '\n'], [path.join(set, `${id}.svg`), light + '\n']);
+  if (dark) artFiles.push([path.join(set, `${id}-dark.svg`), dark + '\n']);
+}
+
 // --- write or check
-const outputs = [[OUT_CARDS, cardsJson], [OUT_STRINGS, xcstrings], ...emblemFiles];
+const outputs = [[OUT_CARDS, cardsJson], [OUT_STRINGS, xcstrings], ...emblemFiles, ...artFiles];
 if (process.argv.includes('--check')) {
   // line endings are ignored: git may check files out with CRLF on Windows
   const stale = outputs.filter(([f, text]) => !fs.existsSync(f) || fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') !== text);

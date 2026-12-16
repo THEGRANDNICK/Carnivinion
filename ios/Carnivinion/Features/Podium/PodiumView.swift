@@ -9,27 +9,25 @@ struct PodiumView: View {
     enum Page: Hashable { case history, favorites, podium }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                Picker(t("podium"), selection: $view) {
-                    Text(t("history")).tag(Page.history)
-                    Text(t("favorites")).tag(Page.favorites)
-                    Text(t("podium")).tag(Page.podium)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 18)
-                .padding(.bottom, 8)
-
-                switch view {
-                case .history:
-                    gameList(model.history, empty: t("historyEmpty"))
-                case .favorites:
-                    gameList(model.history.filter(\.favorite), empty: t("favoritesEmpty"))
-                case .podium:
-                    EmptyState(icon: "trophy", text: t("podiumEmpty") + "\n" + t("comingSoon"))
-                }
+        VStack(spacing: 0) {
+            StageTitle(title: t("podium")).padding(.bottom, 12)
+            Picker(t("podium"), selection: $view) {
+                Text(t("history")).tag(Page.history)
+                Text(t("favorites")).tag(Page.favorites)
+                Text(t("podium")).tag(Page.podium)
             }
-            .navigationTitle(t("podium"))
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 8)
+
+            switch view {
+            case .history:
+                gameList(model.history, empty: t("historyEmpty"))
+            case .favorites:
+                gameList(model.history.filter(\.favorite), empty: t("favoritesEmpty"))
+            case .podium:
+                EmptyState(icon: "trophy", text: t("podiumEmpty") + "\n" + t("comingSoon"))
+            }
         }
     }
 
@@ -39,12 +37,13 @@ struct PodiumView: View {
             EmptyState(icon: "clock.arrow.circlepath", text: empty)
         } else {
             List {
-                ForEach(games) { game in row(game) }
+                ForEach(games) { game in row(game).listRowBackground(Theme.surface) }
                     .onDelete { offsets in
                         let ids = offsets.map { games[$0].id }
                         model.history.removeAll { ids.contains($0.id) }
                     }
             }
+            .scrollContentBackground(.hidden)
         }
     }
 

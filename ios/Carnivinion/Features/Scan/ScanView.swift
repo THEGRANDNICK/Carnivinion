@@ -4,9 +4,9 @@ import SwiftUI
 /// Placeholder; camera, QR and Vision text recognition follow (milestone 5).
 struct ScanView: View {
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            StageTitle(title: t("scan"))
             EmptyState(icon: "qrcode.viewfinder", text: t("scanAll") + "\n\n" + t("comingSoon"))
-                .navigationTitle(t("scan"))
         }
     }
 }

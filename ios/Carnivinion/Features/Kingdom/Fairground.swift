@@ -14,79 +14,192 @@ struct Emblem: View {
     }
 }
 
-/// The pennant band under the header.
-struct Bunting: View {
-    private let colours = [Theme.red, Theme.gold, Theme.blue, Theme.green]
-
-    var body: some View {
-        Canvas { context, size in
-            var rope = Path()
-            rope.move(to: CGPoint(x: 0, y: 3))
-            rope.addLine(to: CGPoint(x: size.width, y: 3))
-            context.stroke(rope, with: .color(Theme.woodDark), lineWidth: 2)
-            let width = 26.0
-            for index in 0...Int(size.width / width) {
-                let x = Double(index) * width + 3
-                var flag = Path()
-                flag.move(to: CGPoint(x: x, y: 3))
-                flag.addLine(to: CGPoint(x: x + width - 6, y: 3))
-                flag.addLine(to: CGPoint(x: x + (width - 6) / 2, y: size.height))
-                flag.closeSubpath()
-                context.fill(flag, with: .color(colours[index % colours.count]))
-            }
-        }
-        .frame(height: 20)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Striped roof of a stall, scalloped at the bottom.
-struct Awning: View {
-    var body: some View {
-        Canvas { context, size in
-            let stripes = 10
-            let width = size.width / Double(stripes)
-            let roof = size.height - 12
-            for index in 0..<stripes {
-                let x = Double(index) * width
-                var stripe = Path(CGRect(x: x, y: 0, width: width, height: roof))
-                stripe.addEllipse(in: CGRect(x: x, y: roof - 12, width: width, height: 24))
-                context.fill(stripe, with: .color(index.isMultiple(of: 2) ? Theme.red : Theme.cream))
-            }
-            context.stroke(Path(CGRect(x: 0, y: 0, width: size.width, height: roof)), with: .color(Theme.woodDark), lineWidth: 2)
-        }
-        .frame(height: 46)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A stall: awning on top, wooden back wall with the moment inside, a sign at the bottom.
+/// A market stall (web `.booth`): striped roof with scallops, two poles with pennants, a striped back wall
+/// holding the moment, and a wooden counter with a red sign.
 struct Booth<Content: View>: View {
     var sign: String?
+    var wide = false
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: 0) {
-            Awning()
             content
-                .padding(14)
+                .padding(.horizontal, 12)
+                .padding(.top, 18)
                 .frame(maxWidth: .infinity)
-                .background(
-                    LinearGradient(colors: [Theme.wood, Theme.woodDark], startPoint: .top, endPoint: .bottom)
-                )
-                .overlay(Rectangle().strokeBorder(Theme.woodDark, lineWidth: 3))
-            if let sign {
-                Text(sign)
-                    .font(.fair(20, relativeTo: .headline))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.cream))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.gold, lineWidth: 2))
-                    .offset(y: -12)
+                .background(BackWall())
+                .padding(.horizontal, 12)
+                .zIndex(1)
+            if let sign { Counter(sign: sign).padding(.horizontal, -2).zIndex(2) }
+        }
+        .padding(.top, 58)
+        .background(alignment: .top) {
+            HStack {
+                Pole()
+                Spacer()
+                Pole()
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 30)
+        }
+        .overlay(alignment: .top) { StallRoof() }
+        .frame(maxWidth: wide ? 760 : 480)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 14)
+        .padding(.bottom, 40)
+    }
+}
+
+/// Roof, valance and pennants of a stall or the card table (web `.roof`, `.valance`, `.pflag`).
+struct StallRoof: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            Canvas { context, size in
+                let inset = size.width * 0.03
+                context.clip(to: Path { path in
+                    path.addLines([CGPoint(x: inset, y: 0), CGPoint(x: size.width - inset, y: 0),
+                                   CGPoint(x: size.width, y: size.height), CGPoint(x: 0, y: size.height)])
+                })
+                var x = 0.0
+                var index = 0
+                while x < size.width {
+                    context.fill(Path(CGRect(x: x, y: 0, width: 30, height: size.height)),
+                                 with: .color(index.isMultiple(of: 2) ? Theme.red : Theme.cream))
+                    x += 30
+                    index += 1
+                }
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+                    Gradient(stops: [.init(color: .black.opacity(0.12), location: 0), .init(color: .clear, location: 0.4),
+                                     .init(color: .black.opacity(0.2), location: 1)]),
+                    startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            }
+            .frame(height: 40)
+            .shadow(color: .black.opacity(0.35), radius: 1.5, y: 3)
+            Canvas { context, size in
+                for (colour, start) in [(Theme.cream, 0.0), (Theme.red, 30.0)] {
+                    var x = start
+                    while x < size.width + 15 {
+                        context.fill(Path(ellipseIn: CGRect(x: x - 14.5, y: -14.5, width: 29, height: 29)), with: .color(colour))
+                        x += 60
+                    }
+                }
+            }
+            .frame(height: 16)
+            .shadow(color: .black.opacity(0.35), radius: 1.5, y: 4)
+            .padding(.top, 39)
+            HStack {
+                Pennant(colour: Theme.gold)
+                Spacer()
+                Pennant(colour: Theme.blue)
+            }
+            .padding(.horizontal, 18)
+            .offset(y: -22)
+        }
+        .padding(.horizontal, -6)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A small flag on a stick above a roof corner.
+struct Pennant: View {
+    let colour: Color
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle().fill(Theme.woodDark).frame(width: 3, height: 24)
+            Path { path in path.addLines([.zero, CGPoint(x: 22, y: 6.5), CGPoint(x: 0, y: 13)]) }
+                .fill(colour)
+                .frame(width: 22, height: 13)
+                .offset(x: 3)
+        }
+        .frame(width: 25, height: 24, alignment: .topLeading)
+    }
+}
+
+/// A round wooden pole of a stall.
+struct Pole: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(LinearGradient(stops: [.init(color: Theme.woodDark, location: 0), .init(color: Color(hex: 0x8A5E3C), location: 0.45),
+                                         .init(color: Color(hex: 0x5A3B27), location: 1)], startPoint: .leading, endPoint: .trailing))
+            .frame(width: 12)
+    }
+}
+
+/// The striped cloth behind the moment (web `.boothin`).
+struct BackWall: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Canvas { context, size in
+            var x = 0.0
+            var index = 0
+            while x < size.width {
+                context.fill(Path(CGRect(x: x, y: 0, width: 30, height: size.height)),
+                             with: .color(Color(hex: index.isMultiple(of: 2) ? 0xE9DDBE : 0xD9C9A2)))
+                x += 30
+                index += 1
+            }
+            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 60)), with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x140A04).opacity(0.35), .clear]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: 60)))
+            if scheme == .dark {
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x0C0E28).opacity(0.46)))
             }
         }
-        .padding(.horizontal, 6)
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
+        .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4).strokeBorder(Theme.woodDark.opacity(0.35), lineWidth: 2))
+    }
+}
+
+/// Planked wood with grain, for the counter and the podium (web `.counter`).
+struct Planks: View {
+    var spacing = 18.0
+
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)),
+                         with: .linearGradient(Gradient(colors: [Theme.woodLight, Theme.woodMid]), startPoint: .zero,
+                             endPoint: CGPoint(x: 0, y: size.height)))
+            var y = spacing
+            while y < size.height {
+                context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1.5)),
+                             with: .color(Color(hex: 0x281608).opacity(0.45)))
+                y += spacing + 1.5
+            }
+            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 3)), with: .color(Color(hex: 0xFFE6BE).opacity(0.25)))
+        }
+    }
+}
+
+/// The wooden counter with its red sign.
+struct Counter: View {
+    let sign: String
+
+    var body: some View {
+        Planks()
+            .frame(height: 58)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .shadow(color: .black.opacity(0.35), radius: 9, y: 10)
+            .overlay { Plaque(text: sign, size: 23) }
+    }
+}
+
+/// A red sign with a gold edge, slightly askew (web `.counter span`, `.modechip`, `.modeplaque`).
+struct Plaque: View {
+    let text: String
+    var size = 18.0
+
+    var body: some View {
+        Text(text)
+            .font(.fair(size, relativeTo: .headline))
+            .foregroundStyle(Theme.paleGold)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.red))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.gold, lineWidth: 2))
+            .shadow(color: .black.opacity(0.4), radius: 2.5, y: 3)
+            .rotationEffect(.degrees(-1.5))
     }
 }
 
@@ -133,73 +246,44 @@ struct Confetti: View {
     }
 }
 
-/// Anzahl · Boxen · Karten: where the draw stands; done steps can be revisited.
+/// Anzahl · Boxen · Karten: where the draw stands, numbered; done steps can be revisited (web `.steps`).
 struct StepBar: View {
-    @Environment(AppModel.self) private var model
     let flow: DrawFlow
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(DrawFlow.Stage.allCases, id: \.self) { stage in
                 let current = stage == flow.stage
                 let done = stage.rawValue < flow.stage.rawValue
                 Button { flow.go(to: stage) } label: {
-                    HStack(spacing: 6) {
-                        Group {
-                            if done {
-                                Image(systemName: "checkmark").accessibilityHidden(true)
-                            } else {
-                                Text("\(stage.rawValue + 1)")
-                            }
-                        }
-                        .font(.caption.weight(.bold))
-                        .frame(width: 22, height: 22)
-                        .background(Circle().fill(done ? Palette.good : current ? Theme.gold : Palette.softFill))
-                        .foregroundStyle(done ? Color.white : Theme.ink)
+                    HStack(spacing: 8) {
+                        Text(done ? "✓" : "\(stage.rawValue + 1)")
+                            .font(.fair(15, relativeTo: .subheadline))
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(done ? Theme.green : current ? Theme.gold : Theme.sunk))
+                            .foregroundStyle(done ? Color.white : current ? Theme.goldInk : Theme.muted)
                         Text(label(stage, done: done))
-                            .font(.text(14, relativeTo: .subheadline).weight(.semibold))
+                            .font(.text(14, relativeTo: .subheadline).weight(.heavy))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
+                        Spacer(minLength: 0)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(current ? Palette.accentFill.opacity(0.15) : Palette.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(current ? Palette.accent : Palette.line))
+                    .foregroundStyle(current ? Theme.royalInk : done ? Theme.text : Theme.muted)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(current ? Theme.royal : Theme.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line, lineWidth: current ? 0 : 1))
+                    .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Palette.text)
                 .disabled(flow.busy || !flow.canReach(stage))
                 .accessibilityAddTraits(current ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
     }
 
     private func label(_ stage: DrawFlow.Stage, done: Bool) -> String {
         if stage == .wheel, done, let count = flow.count { return "\(count) " + t(count == 1 ? "oneBox" : "nBoxes") }
         return t(["st1", "st2", "st3"][stage.rawValue])
-    }
-}
-
-/// A button of the bottom bar; the main one is filled red with a gold edge (docs/DESIGN.md section 7).
-struct FairButton: View {
-    let title: String
-    var primary = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.text(17, relativeTo: .headline).weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .foregroundStyle(primary ? Color.white : Theme.ink)
-                .background(RoundedRectangle(cornerRadius: 12).fill(primary ? Theme.red : Theme.cream))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(primary ? Theme.gold : Theme.woodLight, lineWidth: 2))
-                .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(primary ? "primaryAction" : "")
     }
 }

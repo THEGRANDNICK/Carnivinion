@@ -1,27 +1,47 @@
 import CoreText
 import SwiftUI
+import UIKit
 
-/// Fonts, type colours and the fairground's fixed colours, the same as the web app (docs/DESIGN.md sections 5 and 6).
+/// Fonts and colours of the web app (index.html `:root`), so the app looks the same (docs/DESIGN.md).
 enum Theme {
     /// Registers the bundled fonts once at launch; no Info.plist entry needed.
     static func registerFonts() {
-        for name in ["Figtree", "GrenzeGotisch"] {
+        let names = ["AlegreyaSans-Regular", "AlegreyaSans-Medium", "AlegreyaSans-Bold", "AlegreyaSans-ExtraBold",
+                     "GrenzeGotisch", "Grenze"]
+        for name in names {
             guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }
 
-    // Wood, gold and night: the stall and the wheel do not change with light and dark.
+    // Fixed colours: wood, gold, the stall and the wheel look the same by day and by night.
     static let wood = Color(hex: 0x7A5236)
     static let woodDark = Color(hex: 0x4E3321)
-    static let woodLight = Color(hex: 0xC08A55)
+    static let woodMid = Color(hex: 0x6B4630)
+    static let woodLight = Color(hex: 0x9A6B45)
     static let gold = Color(hex: 0xD6A032)
+    static let goldInk = Color(hex: 0x3A2606)
+    static let paleGold = Color(hex: 0xF6D98E)
     static let cream = Color(hex: 0xF1E6C8)
+    static let paper = Color(hex: 0xFBF6E9)
     static let red = Color(hex: 0xA8322D)
+    static let redDark = Color(hex: 0x6E1F1B)
     static let blue = Color(hex: 0x2F4F8F)
     static let green = Color(hex: 0x3F6B3A)
     static let plum = Color(hex: 0x6E3B63)
     static let ink = Color(hex: 0x2B1E14)
+
+    // Colours that change at night, like the web's `prefers-color-scheme: dark`.
+    static let sky1 = Color(light: 0xB9D4E6, dark: 0x161B36)
+    static let sky2 = Color(light: 0xEFE3C6, dark: 0x3B2F4A)
+    static let surface = Color(light: 0xFBF6E9, dark: 0x2A2533)
+    static let sunk = Color(light: 0xEFE5CF, dark: 0x221E2B)
+    static let text = Color(light: 0x2B2118, dark: 0xF1E8D6)
+    static let muted = Color(light: 0x6B5A47, dark: 0xBBA98E)
+    static let line = Color(light: 0xDDCCA9, dark: 0x463D4E)
+    static let royal = Color(light: 0x2F4F8F, dark: 0x9DB4EA)
+    static let royalInk = Color(light: 0xFFFFFF, dark: 0x161B36)
+    static let halo = Color(light: 0xE9EDF3, dark: 0x151636)
 
     /// The colour band of a card, by its types (web `TYPECOL`, `bandHTML`): at most three, Action only when alone.
     static func band(_ types: [String]) -> [Color] {
@@ -39,28 +59,36 @@ enum Theme {
         "Event": 0xB9C0CC, "Landmark": 0x58B48E, "Project": 0xEE8BAE, "Way": 0x7FCBE6, "Trait": 0xA48BE0,
         "Ally": 0xE0BE78, "Prophecy": 0x6CC0D8, "Boon": 0xF4DE6A, "Hex": 0x9A5BC4, "State": 0xB9C0CC, "Artifact": 0xB9C0CC
     ]
-
-    /// Whether dark text reads on a band colour.
-    static func isLight(_ types: [String]) -> Bool {
-        let first = types.compactMap { typeColour[$0] }.first { $0 != 0xEFE7D2 || types.count == 1 } ?? 0xEFE7D2
-        return ![0x3A3464, 0x9A5BC4, 0x93704F, 0xD2584A].contains(first)
-    }
 }
 
 extension Font {
-    /// Grenze Gotisch, for titles and numbers on the fairground only.
+    /// Grenze Gotisch: titles, signs and numbers on the fairground.
     static func fair(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
         .custom("Grenze Gotisch", size: size, relativeTo: style).weight(.heavy)
     }
 
-    /// Figtree, the text face; it grows with Dynamic Type.
+    /// Grenze: card names, like the web's piles and tiles.
+    static func card(_ size: CGFloat, relativeTo style: Font.TextStyle = .headline) -> Font {
+        .custom("Grenze", size: size, relativeTo: style).weight(.bold)
+    }
+
+    /// Alegreya Sans, the web's text face; it grows with Dynamic Type.
     static func text(_ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("Figtree", size: size, relativeTo: style)
+        .custom("Alegreya Sans", size: size, relativeTo: style)
     }
 }
 
 extension Color {
     init(hex: Int) {
         self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+
+    /// One colour by day, another at night.
+    init(light: Int, dark: Int) {
+        self.init(UIColor { traits in
+            let hex = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        })
     }
 }

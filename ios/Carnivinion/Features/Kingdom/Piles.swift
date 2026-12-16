@@ -210,25 +210,38 @@ struct TokenPiece: View {
 struct BaseSymbol: View {
     let tag: String
 
-    private static let base: [String: (String, Int, String)] = [
-        "Copper": ("coin", 0xB8733A, "1"), "Silver": ("coin", 0xBFC6CC, "2"), "Gold": ("coin", 0xE2B63C, "3"),
-        "Platinum": ("coin", 0xDDE3EA, "5"), "Estate": ("vp", 0x6E9E4B, "1"), "Duchy": ("vp", 0x6E9E4B, "3"),
-        "Province": ("vp", 0x6E9E4B, "6"), "Colony": ("vp", 0x6E9E4B, "10"), "Curse": ("vp", 0x8A56AE, "-1"),
-        "Potion": ("pot", 0x3F6FB0, ""), "Trash": ("trash", 0x4E4A5C, "")
+    private struct Base {
+        let kind: String
+        let colour: Int
+        let value: String
+    }
+
+    private static let base: [String: Base] = [
+        "Copper": Base(kind: "coin", colour: 0xB8733A, value: "1"),
+        "Silver": Base(kind: "coin", colour: 0xBFC6CC, value: "2"),
+        "Gold": Base(kind: "coin", colour: 0xE2B63C, value: "3"),
+        "Platinum": Base(kind: "coin", colour: 0xDDE3EA, value: "5"),
+        "Estate": Base(kind: "vp", colour: 0x6E9E4B, value: "1"),
+        "Duchy": Base(kind: "vp", colour: 0x6E9E4B, value: "3"),
+        "Province": Base(kind: "vp", colour: 0x6E9E4B, value: "6"),
+        "Colony": Base(kind: "vp", colour: 0x6E9E4B, value: "10"),
+        "Curse": Base(kind: "vp", colour: 0x8A56AE, value: "-1"),
+        "Potion": Base(kind: "pot", colour: 0x3F6FB0, value: ""),
+        "Trash": Base(kind: "trash", colour: 0x4E4A5C, value: "")
     ]
 
     var body: some View {
         Canvas { context, size in
             let scale = min(size.width, size.height) / 40
             context.scaleBy(x: scale, y: scale)
-            Self.draw(kind, colour: Color(hex: Self.base[tag]?.1 ?? 0), value: Self.base[tag]?.2 ?? "", in: &context)
+            Self.draw(kind, colour: Color(hex: Self.base[tag]?.colour ?? 0), value: Self.base[tag]?.value ?? "", in: &context)
         }
         .accessibilityHidden(true)
     }
 
     private var kind: String {
         tag.hasPrefix("@mat:") ? (tag == "@mat:blackmarket" ? "deck" : TableSetup.mats[String(tag.dropFirst(5))] == true ? "mat" : "tok")
-            : Self.base[tag]?.0 ?? ""
+            : Self.base[tag]?.kind ?? ""
     }
 
     private static func draw(_ kind: String, colour: Color, value: String, in context: inout GraphicsContext) {

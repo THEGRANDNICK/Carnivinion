@@ -108,7 +108,7 @@ sceneSvg = sceneSvg
   .replace(/<g class="bird".*?<\/g><\/g>/g, '')
   .replace(sails, '');
 const plain = svg => svg.replace(/ (class|style|aria-hidden)="[^"]*"/g, '').replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ');
-const sized = (svg, w, h) => plain(svg).replace(/<svg ([^>]*?)(?: width="\d+" height="\d+")?([^>]*)>/, `<svg $1$2 width="${w}" height="${h}">`);
+const sized = (svg, w, h) => plain(svg).replace(/<svg ([^>]*)>/, (_, attrs) => `<svg ${attrs.replace(/ (width|height)="[^"]*"/g, '')} width="${w}" height="${h}">`);
 const LIGHT = { 'hill-far': '#A9C3A0', 'hill-near': '#7FA56E', grass: '#5E8A4E', castle: '#8FA3AE', ink: '#2B2118', muted: '#6B5A47' };
 const DARK = { 'hill-far': '#2E3A48', 'hill-near': '#263329', grass: '#1E2A1F', castle: '#2A3346', ink: '#F1E8D6', muted: '#BBA98E' };
 const paint = (svg, vars, current) => svg.replace(/var\(--([a-z-]+)\)/g, (_, v) => vars[v]).replace(/currentColor/g, current ? vars[current] : '#2B2118');

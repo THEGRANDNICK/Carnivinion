@@ -104,7 +104,6 @@ struct BoxStage: View {
     }
 }
 
-
 /// Items in rows that wrap, centred.
 struct FlowRow<Item: Hashable, Content: View>: View {
     let items: [Item]

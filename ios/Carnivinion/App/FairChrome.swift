@@ -36,11 +36,11 @@ struct FairBackground: View {
 
     /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
     private func clouds(_ time: Double) -> some View {
-        let clouds: [(Double, Double, Double, Double)] = [(200, 1, 70, -10), (330, 1.3, 95, -50), (470, 0.9, 80, -30),
-                                                          (260, 0.7, 120, -95), (560, 1.1, 105, -70)]
+        let clouds: [[Double]] = [[200, 1, 70, -10], [330, 1.3, 95, -50], [470, 0.9, 80, -30], [260, 0.7, 120, -95], [560, 1.1, 105, -70]]
         return ZStack(alignment: .topLeading) {
             ForEach(0..<clouds.count, id: \.self) { index in
-                let (y, k, duration, delay) = clouds[index]
+                let cloud = clouds[index]
+                let (y, k, duration, delay) = (cloud[0], cloud[1], cloud[2], cloud[3])
                 let x = -260 + 1960 * ((time - delay).truncatingRemainder(dividingBy: duration) / duration)
                 ZStack {
                     Ellipse().frame(width: 120 * k, height: 32 * k)
@@ -56,10 +56,10 @@ struct FairBackground: View {
 
     /// Web birds: three flying across with flapping wings.
     private func birds(_ time: Double) -> some View {
-        let birds: [(Double, Double, Double)] = [(230, 34, -4), (420, 44, -26), (520, 52, -40)]
+        let birds: [[Double]] = [[230, 34, -4], [420, 44, -26], [520, 52, -40]]
         return ZStack(alignment: .topLeading) {
             ForEach(0..<birds.count, id: \.self) { index in
-                let (y, duration, delay) = birds[index]
+                let (y, duration, delay) = (birds[index][0], birds[index][1], birds[index][2])
                 let step = (time - delay).truncatingRemainder(dividingBy: duration) / duration
                 let x = step < 0.5 ? -80 + 1560 * step : 700 + 1680 * (step - 0.5)
                 let dy = step < 0.5 ? -36 * step : -18 + 48 * (step - 0.5)
@@ -173,13 +173,14 @@ struct Garland: View {
 struct FairTabBar: View {
     @Environment(AppModel.self) private var model
 
-    private let tabs: [(AppTab, String, String)] = [(.kingdom, "kingdom", "navKingdom"), (.podium, "saved", "navPodium"),
-                                                    (.scan, "scan", "scan"), (.settings, "settings", "tSettings")]
+    /// Each tab with its web icon and label key.
+    private let tabs: [(AppTab, [String])] = [(.kingdom, ["kingdom", "navKingdom"]), (.podium, ["saved", "navPodium"]),
+                                              (.scan, ["scan", "scan"]), (.settings, ["settings", "tSettings"])]
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs.indices, id: \.self) { index in
-                let (tab, icon, label) = tabs[index]
+                let (tab, icon, label) = (tabs[index].0, tabs[index].1[0], tabs[index].1[1])
                 let current = model.tab == tab
                 Button { model.tab = tab } label: {
                     VStack(spacing: 2) {

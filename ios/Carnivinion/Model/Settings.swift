@@ -47,6 +47,8 @@ struct Settings: Codable, Equatable {
     var reactionWithAttack = false
     var noRepeat = true
     var blocked: [String] = []
+    /// The phone stays lit while the kingdom is on the table (web `ST.wake`).
+    var keepAwake = true
 
     init() {}
 
@@ -73,6 +75,7 @@ struct Settings: Codable, Equatable {
         reactionWithAttack = try c.decodeIfPresent(Bool.self, forKey: .reactionWithAttack) ?? d.reactionWithAttack
         noRepeat = try c.decodeIfPresent(Bool.self, forKey: .noRepeat) ?? d.noRepeat
         blocked = try c.decodeIfPresent([String].self, forKey: .blocked) ?? d.blocked
+        keepAwake = try c.decodeIfPresent(Bool.self, forKey: .keepAwake) ?? d.keepAwake
     }
 }
 

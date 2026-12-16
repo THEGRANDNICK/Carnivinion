@@ -50,6 +50,15 @@ let mEnd = mStart;
 while (!lines[mEnd].startsWith('};')) mEnd++;
 const MODES = eval('(' + lines.slice(mStart, mEnd + 1).join('\n').replace(/^const MODES = /, '').replace(/;\s*$/, '') + ')');
 for (const [id, m] of Object.entries(MODES)) { S['mode.' + id + '.n'] = m.n; S['mode.' + id + '.d'] = m.d; }
+// setup notes `const NOTES = { key:[en, de], … };` → note.<key>; mats and tokens `const MATS = { key:[en, de, kind, box], … };` → mat.<key>
+const block = prefix => {
+  const from = lineStarting(prefix);
+  let to = from;
+  while (!/^\};?\s*$|\};\s*$/.test(lines[to])) to++;
+  return eval('(' + lines.slice(from, to + 1).join('\n').replace(/^const \w+ = /, '').replace(/;\s*$/, '') + ')');
+};
+for (const [key, text] of Object.entries(block('const NOTES = {'))) S['note.' + key] = text;
+for (const [key, [en, de]] of Object.entries(block('const MATS = {'))) S['mat.' + key] = [en, de];
 const app = fs.existsSync(APP_STRINGS) ? JSON.parse(fs.readFileSync(APP_STRINGS, 'utf8')) : {};
 for (const k of Object.keys(app)) if (S[k]) throw new Error(`ios/AppStrings.json: "${k}" already exists in index.html – use that one`);
 const all = { ...S, ...app };

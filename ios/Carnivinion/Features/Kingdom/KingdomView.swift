@@ -43,8 +43,13 @@ struct KingdomView: View {
             .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model) }
             .overlay(alignment: .bottom) { ToastView() }
             .sensoryFeedback(.success, trigger: flow.celebration)
+            .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         }
     }
+
+    /// Keep the screen lit while the kingdom is on the table, if the setting is on.
+    private var awake: Bool { model.settings.keepAwake && flow.stage == .kingdom && model.currentGame != nil }
 
     @ViewBuilder private var stage: some View {
         switch flow.stage {
@@ -130,11 +135,10 @@ struct KingdomView: View {
                     ForEach(kingdom.boons, id: \.self) { key in cardRow(key) }
                 }
             }
-            if kingdom.colony || kingdom.shelters {
-                Section {
-                    if kingdom.colony { Text(t("colonyS")) }
-                    if kingdom.shelters { Text(t("sheltersS")) }
-                }
+            Section(t("setup")) {
+                let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
+                ForEach(table.notes.map { setupText($0) }, id: \.self) { Text($0) }
+                PlayerStepper(onWood: false)
             }
         }
     }

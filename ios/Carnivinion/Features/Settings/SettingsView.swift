@@ -7,6 +7,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var group: String? = "coll"
 
+    /// Room for the header's garland, which hangs over the top of the page.
+    static let garland: CGFloat = 64
+
     private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
@@ -15,7 +18,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             groupBar
             ScrollView {
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     section("coll") { collection; promos }
                     section("game") { wheel; modes; rules; requirements; landscapes }
                     section("cards") { blocked }
@@ -48,6 +51,7 @@ struct SettingsView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
         }
+        .padding(.top, Self.garland)
     }
 
     private func section(_ id: String, @ViewBuilder content: () -> some View) -> some View {

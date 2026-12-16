@@ -14,6 +14,7 @@ struct ScanView: View {
                 }
             }
             .padding(.horizontal, 4)
+            .padding(.top, SettingsView.garland - 34)
         }
     }
 }

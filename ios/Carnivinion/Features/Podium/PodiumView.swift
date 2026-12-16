@@ -14,7 +14,7 @@ struct PodiumView: View {
         ScrollView {
             VStack(spacing: 14) {
                 WoodSegment(selection: $page, options: [(.history, t("history")), (.favorites, t("favorites"))])
-                    .padding(.top, 16)
+                    .padding(.top, SettingsView.garland)
                 if page != .favorites {
                     Button { page = page == .podium ? .history : .podium } label: {
                         Label { Text(t("podium")).font(.card(18)) } icon: { Image(systemName: "crown.fill").accessibilityHidden(true) }

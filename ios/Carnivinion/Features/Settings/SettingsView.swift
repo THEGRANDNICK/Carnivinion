@@ -5,7 +5,7 @@ import UIKit
 /// Changes apply at once, no "Save". Pictures, rulebooks and friends follow with their features.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var group: String? = "coll"
+    @State private var group = "coll"
 
     /// Room for the header's garland, which hangs over the top of the page.
     static let garland: CGFloat = 64
@@ -15,35 +15,40 @@ struct SettingsView: View {
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
     var body: some View {
-        VStack(spacing: 0) {
-            groupBar
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    section("coll") { collection; promos }
-                    section("game") { wheel; modes; rules; requirements; landscapes }
-                    section("cards") { blocked }
-                    section("app") { app }
-                    Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
-                        .font(.text(13.5))
-                        .foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center)
-                        .halo()
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 24)
+        ScrollViewReader { reader in
+            VStack(spacing: 0) {
+                groupBar(reader)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        section("coll") { collection; promos }
+                        section("game") { wheel; modes; rules; requirements; landscapes }
+                        section("cards") { blocked }
+                        section("app") { app }
+                        Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
+                            .font(.text(13.5))
+                            .foregroundStyle(Theme.muted)
+                            .multilineTextAlignment(.center)
+                            .halo()
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 24)
+                    }
+                    .padding(.bottom, 20)
                 }
-                .scrollTargetLayout()
-                .padding(.bottom, 20)
+                .coordinateSpace(.named("panels"))
+                // the bar marks the last group whose title has reached the top
+                .onPreferenceChange(GroupTops.self) { tops in
+                    group = groups.map(\.0).last { (tops[$0] ?? .infinity) < 90 } ?? "coll"
+                }
             }
-            .scrollPosition(id: $group, anchor: .top)
         }
     }
 
     /// The group buttons that stay on top while the panels scroll (web `.setnav`).
-    private var groupBar: some View {
+    private func groupBar(_ reader: ScrollViewProxy) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(groups, id: \.0) { item in
-                    Button(t(item.1)) { withAnimation { group = item.0 } }
+                    Button(t(item.1)) { withAnimation { reader.scrollTo(item.0, anchor: .top) } }
                         .buttonStyle(StallButtonStyle(current: group == item.0))
                         .accessibilityAddTraits(group == item.0 ? .isSelected : [])
                 }
@@ -60,6 +65,9 @@ struct SettingsView: View {
             content()
         }
         .padding(.bottom, 26)
+        .background(GeometryReader { geo in
+            Color.clear.preference(key: GroupTops.self, value: [id: geo.frame(in: .named("panels")).minY])
+        })
         .id(id)
     }
 
@@ -288,5 +296,13 @@ struct SettingsView: View {
                             options: [(.auto, t("tAuto")), (.light, t("tLight")), (.dark, t("tDark"))])
             }
         }
+    }
+}
+
+/// Where each settings group starts in the scrolled panels.
+private struct GroupTops: PreferenceKey {
+    static let defaultValue: [String: CGFloat] = [:]
+    static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+        value.merge(nextValue()) { $1 }
     }
 }

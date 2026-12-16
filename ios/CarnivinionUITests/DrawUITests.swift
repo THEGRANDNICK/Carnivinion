@@ -28,6 +28,14 @@ final class DrawUITests: XCTestCase {
         keep("5-table-supply")
         app.swipeUp()
         keep("6-table-start-deck")
+        app.buttons["tab-saved"].tap()
+        keep("8-podium")
+        app.buttons["tab-scan"].tap()
+        keep("9-scan")
+        app.buttons["tab-settings"].tap()
+        app.swipeUp()
+        app.swipeUp()
+        keep("10-settings-scrolled")
     }
 
     private func keep(_ name: String) {

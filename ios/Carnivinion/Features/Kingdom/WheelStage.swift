@@ -217,34 +217,16 @@ struct ModeMenu: View {
     }
 }
 
-/// The web's wooden switch: a brass-studded slider in a dark groove, green when on.
+/// A label with the wooden switch next to it, on the sky.
 struct WoodToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 12) {
-                configuration.label
-                    .font(.text(16).weight(.heavy))
-                    .foregroundStyle(Theme.text)
-                    .halo()
-                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(LinearGradient(colors: configuration.isOn ? [Color(hex: 0x2E5A2A), Theme.green] : [Theme.woodDark,
-                            Theme.woodMid],
-                                             startPoint: .top, endPoint: .bottom))
-                        .shadow(color: .black.opacity(0.6), radius: 2.5, y: 2)
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(LinearGradient(colors: [Color(hex: 0xE6BD86), Color(hex: 0xBE8A55)], startPoint: .top, endPoint: .bottom))
-                        .overlay(Circle().fill(Color(hex: 0x9A7020)).frame(width: 7))
-                        .overlay(Circle().fill(Color(hex: 0xF3D27A)).frame(width: 5))
-                        .frame(width: 26, height: 24)
-                        .shadow(color: .black.opacity(0.5), radius: 1.5, y: 2)
-                        .padding(3)
-                }
-                .frame(width: 58, height: 30)
-                .animation(.spring(duration: 0.18, bounce: 0.4), value: configuration.isOn)
-            }
+        HStack(spacing: 12) {
+            configuration.label
+                .font(.text(16).weight(.heavy))
+                .foregroundStyle(Theme.text)
+                .halo()
+            WoodSwitch(isOn: configuration.$isOn)
         }
-        .buttonStyle(.plain)
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }

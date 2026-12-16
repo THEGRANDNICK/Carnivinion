@@ -1,84 +1,288 @@
 import SwiftUI
 import UIKit
 
-/// Optionen: my boxes, how the draw works, app. Changes apply at once, no "Save".
-/// Editions, promos, game modes, rules, cards, pictures and friends follow (milestone 3 and 5).
+/// Optionen, laid out like the web's settings: a bar of stall buttons for the groups, then wooden panels.
+/// Changes apply at once, no "Save". Pictures, rulebooks and friends follow with their features.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @State private var group: String? = "coll"
+
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("app", "catApp")]
+    private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
+                          "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
     var body: some View {
-        @Bindable var model = model
         VStack(spacing: 0) {
-            StageTitle(title: t("tSettings")).padding(.bottom, 8)
-            Form {
-                Section(t("collection")) {
-                    HStack {
-                        Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
-                            .accessibilityIdentifier("selectAll")
-                        Spacer()
-                        Button(t("selectNone")) { model.settings.owned = [] }
-                    }
-                    .buttonStyle(.borderless)
-                    ForEach(model.data.boxes) { box in
-                        Toggle(Lang.pick(box.n), isOn: owned(box.id))
-                            .tint(Palette.good)
-                    }
+            groupBar
+            ScrollView {
+                VStack(spacing: 0) {
+                    section("coll") { collection; promos }
+                    section("game") { wheel; modes; rules; requirements; landscapes }
+                    section("cards") { blocked }
+                    section("app") { app }
+                    Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
+                        .font(.text(13.5))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .halo()
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 24)
                 }
-
-                Section(t("players")) {
-                    Stepper("\(t("players")): \(model.settings.players)", value: $model.settings.players, in: 1...6)
-                }
-
-                Section(t("wheelS")) {
-                    Stepper("\(t("minBoxes")): \(model.settings.minBoxes)",
-                            value: $model.settings.minBoxes, in: 1...model.settings.maxBoxes)
-                    Stepper("\(t("maxBoxes")): \(model.settings.maxBoxes)",
-                            value: $model.settings.maxBoxes, in: model.settings.minBoxes...model.data.boxes.count)
-                }
-
-                Section(t("landTitle")) {
-                    Stepper("\(t("landMax")): \(model.settings.maxLandscapes)", value: $model.settings.maxLandscapes, in: 0...4)
-                }
-
-                Section(t("theme")) {
-                    Picker(t("theme"), selection: $model.settings.appearance) {
-                        Text(t("tAuto")).tag(Appearance.auto)
-                        Text(t("tLight")).tag(Appearance.light)
-                        Text(t("tDark")).tag(Appearance.dark)
-                    }
-                    .pickerStyle(.segmented)
-                    Toggle(t("wake"), isOn: $model.settings.keepAwake)
-                    Picker(t("viewMode"), selection: $model.settings.listView) {
-                        Text(t("vTable")).tag(false)
-                        Text(t("vList")).tag(true)
-                    }
-                }
-
-                Section {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        Link(t("openIphoneSettings"), destination: url)
-                    }
-                } header: {
-                    Text(t("language"))
-                } footer: {
-                    Text(t("languageNote"))
-                }
-
-                Section {
-                } footer: {
-                    Text(t("credit"))
-                }
+                .scrollTargetLayout()
+                .padding(.bottom, 20)
             }
-            .scrollContentBackground(.hidden)
+            .scrollPosition(id: $group, anchor: .top)
         }
     }
 
-    private func owned(_ id: String) -> Binding<Bool> {
-        Binding(
-            get: { model.settings.owned.contains(id) },
-            set: { on in
-                if on { model.settings.owned.insert(id) } else { model.settings.owned.remove(id) }
+    /// The group buttons that stay on top while the panels scroll (web `.setnav`).
+    private var groupBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(groups, id: \.0) { item in
+                    Button(t(item.1)) { withAnimation { group = item.0 } }
+                        .buttonStyle(StallButtonStyle(current: group == item.0))
+                        .accessibilityAddTraits(group == item.0 ? .isSelected : [])
+                }
             }
-        )
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+        }
+    }
+
+    private func section(_ id: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            GroupTitle(title: t(groups.first { $0.0 == id }?.1 ?? id))
+            content()
+        }
+        .padding(.bottom, 26)
+        .id(id)
+    }
+
+    // MARK: Collection
+
+    @ViewBuilder private var collection: some View {
+        @Bindable var model = model
+        GroupTitle(title: t("collection"), small: true)
+        Panel {
+            PanelRow(title: "") {
+                Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
+                    .woodChip()
+                    .accessibilityIdentifier("selectAll")
+                Button(t("selectNone")) { model.settings.owned = [] }.woodChip()
+            }
+            ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in
+                PanelRow(title: Lang.pick(box.n), emblem: box.id) {
+                    if box.e.count > 1 && model.settings.owned.contains(box.id) {
+                        WoodSegment(selection: edition(box), options: [("1", t("ed1")), ("2", t("ed2")), ("b", t("edBoth"))])
+                    }
+                    WoodSwitch(isOn: owned(box.id), label: Lang.pick(box.n))
+                }
+            }
+        }
+        PanelHint(text: t("collectionHint"))
+    }
+
+    private func owned(_ id: String) -> Binding<Bool> {
+        Binding(get: { model.settings.owned.contains(id) },
+                set: { if $0 { model.settings.owned.insert(id) } else { model.settings.owned.remove(id) } })
+    }
+
+    /// "1", "2" or "b" (both) for a box with two editions; a box missing in `editions` has both.
+    private func edition(_ box: Box) -> Binding<String> {
+        Binding(get: {
+            let eds = model.settings.editions[box.id] ?? Set(box.e.keys)
+            return eds.count > 1 ? "b" : eds.first ?? "b"
+        }, set: { value in
+            model.settings.editions[box.id] = value == "b" ? nil : [value]
+        })
+    }
+
+    // MARK: Promos
+
+    private var promoCards: [String] {
+        let all = model.data.boxes.first { $0.id == "promo" }?.e["1"] ?? []
+        return all.filter { ["K", "L"].contains(model.data.cards[$0]?.k) }
+            .sorted { model.cardName($0).localizedCompare(model.cardName($1)) == .orderedAscending }
+    }
+
+    @ViewBuilder private var promos: some View {
+        GroupTitle(title: t("promoCards"), small: true)
+        Panel {
+            SwitchRow(title: t("allPromos"), emblem: "promo", isOn: Binding(
+                get: { model.settings.owned.contains("promo") && Set(promoCards).isSubset(of: chosenPromos) },
+                set: { on in
+                    model.settings.promos = []
+                    if on { model.settings.owned.insert("promo") } else { model.settings.owned.remove("promo") }
+                }))
+            ForEach(promoCards, id: \.self) { card in
+                SwitchRow(title: model.cardName(card), emblem: "promo", isOn: promo(card))
+            }
+        }
+    }
+
+    /// The promos in play: none when the promo box is off, all when the list is empty (like the engine reads it).
+    private var chosenPromos: Set<String> {
+        guard model.settings.owned.contains("promo") else { return [] }
+        return model.settings.promos.isEmpty ? Set(promoCards) : model.settings.promos
+    }
+
+    private func promo(_ card: String) -> Binding<Bool> {
+        Binding(get: { chosenPromos.contains(card) }, set: { on in
+            var chosen = chosenPromos
+            if on { chosen.insert(card) } else { chosen.remove(card) }
+            if chosen.isEmpty {
+                model.settings.owned.remove("promo")
+                model.settings.promos = []
+            } else {
+                model.settings.owned.insert("promo")
+                model.settings.promos = chosen.isSuperset(of: promoCards) ? [] : chosen
+            }
+        })
+    }
+
+    // MARK: Game
+
+    @ViewBuilder private var wheel: some View {
+        @Bindable var model = model
+        GroupTitle(title: t("wheelS"), small: true)
+        Panel {
+            StepperRow(title: t("minBoxes"), value: $model.settings.minBoxes, range: 1...model.settings.maxBoxes)
+            StepperRow(title: t("maxBoxes"), value: $model.settings.maxBoxes,
+                       range: model.settings.minBoxes...max(model.settings.minBoxes, model.data.boxes.count))
+            SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
+            StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
+        }
+    }
+
+    @ViewBuilder private var modes: some View {
+        @Bindable var model = model
+        GroupTitle(title: t("modeTitle"), small: true)
+        Panel {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                ForEach(GameMode.ids, id: \.self) { id in modeCard(id) }
+            }
+            .padding(12)
+            if model.settings.mode == "custom" {
+                DashedLine()
+                WrapLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(themeCounts, id: \.0) { item in
+                        let (type, count) = item
+                        let on = model.settings.customTypes.contains(type)
+                        Button {
+                            if on { model.settings.customTypes.removeAll { $0 == type } } else { model.settings.customTypes.append(type) }
+                        } label: {
+                            Text("\(model.typeName(type)) ").bold() + Text("\(count)").font(.text(12)).foregroundStyle(.secondary)
+                        }
+                        .woodChip(on: on)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .padding(12)
+            }
+        }
+        PanelHint(text: t("themeHint"))
+    }
+
+    private func modeCard(_ id: String) -> some View {
+        let on = model.settings.mode == id
+        return Button { model.settings.mode = id } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t("mode.\(id).n")).font(.card(17.5))
+                Text(t("mode.\(id).d")).font(.text(13)).opacity(0.85).multilineTextAlignment(.leading)
+            }
+            .foregroundStyle(on ? Color.white : Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 8).fill(on ? AnyShapeStyle(LinearGradient(
+                colors: [Color(hex: 0xB8423A), Color(hex: 0x8E2723)], startPoint: .top, endPoint: .bottom))
+                : AnyShapeStyle(Theme.lightWood)))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? Theme.gold : .clear, lineWidth: 2))
+            .shadow(color: .black.opacity(0.35), radius: 2, y: 2)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The card types the custom mode can ask for, with how many owned kingdom cards have them.
+    private var themeCounts: [(String, Int)] {
+        let owned = Set(model.playableBoxes)
+        let cards = Set(model.data.boxes.filter { owned.contains($0.id) }.flatMap { $0.e.values.flatMap { $0 } })
+            .compactMap { model.data.cards[$0] }.filter { $0.k == "K" }
+        return themes.map { type in (type, cards.filter { $0.t.contains(type) }.count) }.filter { $0.1 > 0 }
+    }
+
+    @ViewBuilder private var rules: some View {
+        @Bindable var model = model
+        let choices = [(RuleChoice.rule, t("byRule")), (.always, t("always")), (.never, t("never"))]
+        GroupTitle(title: t("rules"), small: true)
+        Panel {
+            PanelRow(title: t("colonyS")) { WoodSegment(selection: $model.settings.colony, options: choices) }
+            PanelRow(title: t("sheltersS")) { WoodSegment(selection: $model.settings.shelters, options: choices) }
+            SwitchRow(title: t("noAttacks"), isOn: $model.settings.noAttacks)
+            SwitchRow(title: t("reactPair"), isOn: $model.settings.reactionWithAttack)
+            SwitchRow(title: t("noRepeat"), isOn: $model.settings.noRepeat)
+        }
+    }
+
+    @ViewBuilder private var requirements: some View {
+        GroupTitle(title: t("reqTitle"), small: true)
+        Panel {
+            ForEach(["buy", "village", "trash", "draw", "spread"], id: \.self) { rule in
+                SwitchRow(title: t("r_\(rule)"), hint: t("r_\(rule)H"), isOn: Binding(
+                    get: { model.settings.rules.contains(rule) },
+                    set: { if $0 { model.settings.rules.insert(rule) } else { model.settings.rules.remove(rule) } }))
+            }
+        }
+        PanelHint(text: t("reqHint"))
+    }
+
+    @ViewBuilder private var landscapes: some View {
+        @Bindable var model = model
+        GroupTitle(title: t("landTitle"), small: true)
+        Panel {
+            StepperRow(title: t("landMax"), value: $model.settings.maxLandscapes, range: 0...4)
+            SwitchRow(title: t("landMode"), hint: t("landModeHint"), isOn: $model.settings.landscapeDeck)
+        }
+    }
+
+    // MARK: Cards
+
+    @ViewBuilder private var blocked: some View {
+        GroupTitle(title: t("blocked"), small: true)
+        Panel {
+            if model.settings.blocked.isEmpty {
+                PanelRow(title: "", hint: t("noneBlocked")) { EmptyView() }
+            }
+            ForEach(model.settings.blocked, id: \.self) { card in
+                PanelRow(title: model.cardName(card), emblem: model.boxOf(card)) {
+                    Button(t("unblock")) { model.toggleBlock(card) }.buttonStyle(StallButtonStyle())
+                }
+            }
+        }
+    }
+
+    // MARK: App
+
+    @ViewBuilder private var app: some View {
+        @Bindable var model = model
+        Panel {
+            PanelRow(title: t("language"), hint: t("languageNote")) {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(destination: url) { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
+                }
+            }
+            SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
+            PanelRow(title: t("sortBy")) {
+                WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
+            }
+            PanelRow(title: t("viewMode")) {
+                WoodSegment(selection: $model.settings.listView, options: [(false, t("vTable")), (true, t("vList"))])
+            }
+            PanelRow(title: t("theme")) {
+                WoodSegment(selection: $model.settings.appearance,
+                            options: [(.auto, t("tAuto")), (.light, t("tLight")), (.dark, t("tDark"))])
+            }
+        }
     }
 }

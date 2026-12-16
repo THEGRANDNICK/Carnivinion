@@ -9,9 +9,7 @@ final class TabsUITests: XCTestCase {
             let button = app.buttons["tab-\(tab)"]
             XCTAssertTrue(button.waitForExistence(timeout: 10), "no tab \(tab)")
             button.tap()
-            if tab != "kingdom" {
-                XCTAssertTrue(app.staticTexts["pageTitle"].waitForExistence(timeout: 5), "tab \(tab) shows no title")
-            }
+            XCTAssertTrue(button.isSelected, "tab \(tab) is not shown as open")
         }
     }
 }

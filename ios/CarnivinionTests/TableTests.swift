@@ -44,6 +44,27 @@ final class TableTests: XCTestCase {
         XCTAssertFalse(table.aside.contains { $0.card == "Cursed Gold" })
     }
 
+    func testSetupNeedsLikeTheWeb() {
+        let kingdom = Kingdom(boxes: ["darkAges"], supply: ["Marauder", "Duplicate", "Black Market", "Bridge Troll", "Monument"],
+                              landscapes: [])
+        let table = TableSetup(data: Self.data, kingdom: kingdom, players: 4)
+        XCTAssertEqual(table.setupFlags, ["ruins", "spoils", "vp", "tavern", "advminuscoin", "blackmarket"])
+        XCTAssertTrue(table.aside.contains(Pile(card: "Ruins", count: 30)))
+        XCTAssertTrue(table.aside.contains(Pile(card: "Spoils", count: 15)))
+        XCTAssertEqual(table.matPiles.map(\.card), ["@mat:vp", "@mat:tavern", "@mat:advminuscoin", "@mat:blackmarket"])
+        XCTAssertEqual(table.matPiles[1].count, 4)
+        XCTAssertEqual(table.notes.first?.key, "supplyLine")
+        XCTAssertTrue(table.notes.contains { $0.key == "note.tavern" })
+    }
+
+    func testPlainKingdomNeedsNothingExtra() {
+        let table = TableSetup(data: Self.data, kingdom: Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: []), players: 3)
+        XCTAssertEqual(table.setupFlags, [])
+        XCTAssertEqual(table.notes.map(\.key), ["supplyLine"])
+        XCTAssertFalse(t("note.tavern").hasPrefix("note."))
+        XCTAssertFalse(t("mat.tavern").hasPrefix("mat."))
+    }
+
     func testEveryBoxHasAnEmblem() {
         for box in Self.data.boxes {
             XCTAssertNotNil(UIImage(named: "emblem-\(box.id)"), box.id)

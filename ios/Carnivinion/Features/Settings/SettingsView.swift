@@ -46,6 +46,7 @@ struct SettingsView: View {
                         Text(t("tDark")).tag(Appearance.dark)
                     }
                     .pickerStyle(.segmented)
+                    Toggle(t("wake"), isOn: $model.settings.keepAwake)
                 }
 
                 Section {

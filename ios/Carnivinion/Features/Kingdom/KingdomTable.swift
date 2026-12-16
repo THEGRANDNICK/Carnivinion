@@ -48,8 +48,19 @@ struct KingdomTable: View {
                 }
             }
             section(t("supplyT"), players: true) { row(table.basePiles) }
+            if !table.matPiles.isEmpty { section(t("matsT")) { row(table.matPiles) } }
             if !table.aside.isEmpty { section(t("asideT")) { row(table.aside) } }
             section(t("startDeckT")) { row(table.startDeck) }
+            section(t("setup")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(table.notes.map { setupText($0) }, id: \.self) { line in
+                        Label(line, systemImage: "circle.fill")
+                            .labelStyle(SetupLineStyle())
+                    }
+                }
+                .font(.text(15))
+                .foregroundStyle(Theme.cream)
+            }
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(
@@ -75,8 +86,10 @@ struct KingdomTable: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(piles, id: \.self) { pile in
-                    SmallPile(pile: pile, name: model.cardName(pile.card), types: model.data.cards[pile.card]?.t ?? [],
-                              label: pile.label.map { t($0) }) { open(pile.card) }
+                    SmallPile(pile: pile, name: pile.name.map { t($0) } ?? model.cardName(pile.card),
+                              types: model.data.cards[pile.card]?.t ?? [], label: pile.label.map { t($0) }) {
+                        if model.data.cards[pile.card] != nil { open(pile.card) }
+                    }
                 }
             }
         }
@@ -98,19 +111,37 @@ struct KingdomTable: View {
     }
 }
 
+/// One setup note as plain text; "colPart" and "platPart" values are texts of their own.
+func setupText(_ note: (key: String, values: [String: String])) -> String {
+    let values = note.values.mapValues { $0.hasSuffix("Part") ? t($0, ["v": note.values["v"] ?? ""]) : $0 }
+    return Lang.plain(t(note.key, values))
+}
+
+/// A small gold dot before each setup line.
+struct SetupLineStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            configuration.icon.font(.system(size: 6)).foregroundStyle(Theme.gold).accessibilityHidden(true)
+            configuration.title
+        }
+    }
+}
+
 /// The − n + Spieler control in the table's supply title.
 struct PlayerStepper: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+    var onWood = true
 
     var body: some View {
         @Bindable var model = model
         Stepper(value: $model.settings.players, in: 2...6) {
             Text("\(model.settings.players) " + t("players"))
                 .font(.text(15).weight(.semibold))
-                .foregroundStyle(Theme.cream)
+                .foregroundStyle(onWood ? Theme.cream : Palette.text)
         }
-        .fixedSize()
-        .colorScheme(.dark)
+        .fixedSize(horizontal: onWood, vertical: false)
+        .environment(\.colorScheme, onWood ? .dark : scheme)
     }
 }
 

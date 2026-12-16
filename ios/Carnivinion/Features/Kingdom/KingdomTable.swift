@@ -75,7 +75,8 @@ struct KingdomTable: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(piles, id: \.self) { pile in
-                    SmallPile(pile: pile, name: model.cardName(pile.card), label: pile.label.map { t($0) }) { open(pile.card) }
+                    SmallPile(pile: pile, name: model.cardName(pile.card), types: model.data.cards[pile.card]?.t ?? [],
+                              label: pile.label.map { t($0) }) { open(pile.card) }
                 }
             }
         }
@@ -180,7 +181,7 @@ struct PileTile: View {
             }
             .padding(6)
         }
-        .frame(maxWidth: .infinity, minHeight: wide ? 96 : 190)
+        .frame(maxWidth: .infinity, minHeight: wide ? 96 : 160)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xFBF6E9)))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.woodDark.opacity(0.6)))
@@ -209,12 +210,17 @@ struct PileTile: View {
 struct SmallPile: View {
     let pile: Pile
     let name: String
+    let types: [String]
     let label: String?
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
             VStack(spacing: 4) {
+                HStack(spacing: 0) { ForEach(Array(Theme.band(types).enumerated()), id: \.offset) { $0.element } }
+                    .frame(height: 8)
+                    .padding(.horizontal, -6)
+                    .padding(.top, -6)
                 Text(name)
                     .font(.text(13).weight(.bold))
                     .lineLimit(2)
@@ -230,6 +236,7 @@ struct SmallPile: View {
             .padding(6)
             .frame(width: 84, height: 104)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0xFBF6E9)))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.woodDark.opacity(0.5)))
         }
         .buttonStyle(.plain)

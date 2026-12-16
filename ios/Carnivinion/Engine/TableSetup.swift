@@ -64,8 +64,9 @@ struct TableSetup {
     /// Everything beside the supply: set-aside cards, Druid's Boons, Shelters, group extras.
     var aside: [Pile] {
         var piles: [Pile] = []
-        let singles: [(String?, Int, String)] = [(kingdom.ferry, 10, "ferry"), (kingdom.mouse, 1, "mouse"), (kingdom.river, 1, "river")]
-        for (card, count, label) in singles { if let card { piles.append(Pile(card: card, count: count, label: label)) } }
+        if let ferry = kingdom.ferry { piles.append(Pile(card: ferry, count: 10, label: "ferry")) }
+        if let mouse = kingdom.mouse { piles.append(Pile(card: mouse, label: "mouse")) }
+        if let river = kingdom.river { piles.append(Pile(card: river, label: "river")) }
         piles += kingdom.boons.map { Pile(card: $0, label: "druid") }
         if kingdom.shelters { piles += ["Necropolis", "Hovel", "Overgrown Estate"].map { Pile(card: $0, count: players) } }
         piles += extras.filter { !has($0, "Heirloom") }.map { Pile(card: $0, count: Self.extraCounts[$0] ?? 1) }

@@ -4,13 +4,24 @@ import SwiftUI
 struct Emblem: View {
     let box: String
     var size: CGFloat = 40
+    @Environment(Assets.self) private var assets: Assets?
 
     var body: some View {
-        Image("emblem-\(box)")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        Group {
+            // the box icon from the imported pictures on a cream disc, as on the website; else the drawn emblem
+            if let icon = assets?.icon(box: box) {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.175)
+                    .background(Circle().fill(Color(hex: 0xFBF6E9)))
+                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: max(1, size / 20)))
+            } else {
+                Image("emblem-\(box)").resizable().scaledToFit()
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

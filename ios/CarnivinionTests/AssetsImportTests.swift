@@ -26,6 +26,31 @@ final class AssetsImportTests: XCTestCase {
         assets.remove("Village")
         XCTAssertNil(assets.image("Village"))
     }
+
+    /// The bundle's box icons are shown as the box emblem, and keep their see-through background (Nick's test).
+    func testBoxIconIsFoundAndStaysTransparent() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathExtension("in").appendingPathComponent("icon_seaside_2nd_edition.png")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        format.scale = 1
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40), format: format).pngData { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 10, y: 10, width: 20, height: 20))
+        }
+        try png.write(to: file)
+        let assets = Assets(directory: directory)
+
+        _ = await assets.importFiles([file], names: AssetNames(data: CardData.load()))
+
+        let icon = try XCTUnwrap(assets.icon(box: "seaside"))
+        let alpha = try XCTUnwrap(icon.cgImage?.alphaInfo)
+        XCTAssertFalse([.none, .noneSkipFirst, .noneSkipLast].contains(alpha), "the icon lost its transparency")
+        XCTAssertNil(assets.icon(box: "intrigue"))
+    }
 }
 
 /// Broken or hostile archives are refused instead of crashing the app or exhausting memory.

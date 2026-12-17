@@ -55,6 +55,12 @@ final class Assets {
         return own + ["2", "u", "1"].filter { !own.contains($0) }
     }
 
+    /// The box icon from the asset bundle, newest edition first, a combined one last (web `assetFor('icon', …)`).
+    func icon(box: String) -> UIImage? {
+        let eds = Self.editions(owned: nil)
+        return (eds.map { "icon:\(box):\($0)" } + eds.map { "icon:\(box):c\($0)" }).lazy.compactMap(image).first
+    }
+
     func rulebooks(box: String) -> [String] {
         ["1", "2", "u"].filter { keys.contains("rule:\(box):\($0)") }
     }
@@ -127,7 +133,7 @@ final class Assets {
         // reading, shrinking and writing happen off the main thread, so a big pack doesn't freeze the screen
         let saved: [Bool]? = await Task.detached {
             guard let data = read() else { return nil }
-            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: kind == .cover ? 1200 : 900)
+            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: kind == .cover ? 1200 : kind == .icon ? 256 : 900, png: kind == .icon)
             guard let prepared else { return nil }
             return files.map { Self.store(prepared, at: $0, in: directory) }
         }.value
@@ -145,12 +151,13 @@ final class Assets {
         }
     }
 
-    /// Scales a picture down to `max` pixels on its long side, upright, as JPEG (web `shrink`).
-    nonisolated static func shrink(_ data: Data, max: Int) -> Data? {
+    /// Scales a picture down to `max` pixels on its long side, upright, as JPEG (web `shrink`);
+    /// as PNG for box icons, so their see-through background stays see-through.
+    nonisolated static func shrink(_ data: Data, max: Int, png: Bool = false) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: max]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return UIImage(cgImage: image).jpegData(compressionQuality: 0.82)
+        return png ? UIImage(cgImage: image).pngData() : UIImage(cgImage: image).jpegData(compressionQuality: 0.82)
     }
 }

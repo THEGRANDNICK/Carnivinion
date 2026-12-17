@@ -10,7 +10,7 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
-    DEVELOPMENT_TEAM: ""   # Apple team id, needed only for device and TestFlight builds
+    DEVELOPMENT_TEAM: RUVVDK3H7A   # Apple team id (not secret), for device, Xcode Cloud and TestFlight builds
 targets:
   Carnivinion:
     type: application

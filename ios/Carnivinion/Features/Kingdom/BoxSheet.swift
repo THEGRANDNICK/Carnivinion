@@ -45,11 +45,11 @@ struct BoxSheet: View {
         let covers = ["1", "2", "u"].compactMap { ed in assets.image("cover:\(box):\(ed)").map { (ed, $0) } }
         let rules = assets.rulebooks(box: box)
         ParchmentSheet(title: model.boxName(box)) {
-            VStack(spacing: 14) {
+            VStack(spacing: Theme.Space.m) {
                 if covers.isEmpty {
                     Emblem(box: box, size: 120)
                 } else {
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: Theme.Space.s) {
                         ForEach(covers, id: \.0) { item in
                             let (ed, cover) = item
                             VStack(spacing: 4) {
@@ -70,9 +70,9 @@ struct BoxSheet: View {
                         .buttonStyle(StallButtonStyle())
                     }
                 }
-                Text(t("emblemT")).font(.fair(22)).padding(.top, 6)
+                Text(t("emblemT")).font(.fair(22)).padding(.top, Theme.Space.s)
                 Emblem(box: box, size: 64)
-                WrapLayout(spacing: 8) {
+                WrapLayout(spacing: Theme.Space.s) {
                     if CameraPicker.available {
                         Button { camera = true } label: { Label(t("addPhoto"), systemImage: "camera") }
                     }
@@ -115,13 +115,13 @@ struct ModePlaque: View {
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $info) {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Theme.Space.m) {
                     Text(t("mode.\(mode).n")).font(.fair(26))
                     if let recommended = kingdom.recommended { Text(recommended).font(.text(17).weight(.bold)) }
                     Text(t("mode.\(mode).d")).font(.text(16))
                     Spacer(minLength: 0)
                 }
-                .padding(20)
+                .padding(Theme.Space.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .foregroundStyle(Theme.text)
                 .presentationDetents([.medium])

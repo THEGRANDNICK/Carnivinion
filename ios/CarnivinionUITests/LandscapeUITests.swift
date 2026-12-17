@@ -19,6 +19,9 @@ final class LandscapeUITests: XCTestCase {
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
         selectAll.tap()
         keep("land-settings")
+        app.buttons["group-game"].tap()
+        sleep(1)
+        keep("land-settings-game")
         app.buttons["tab-kingdom"].tap()
         let more = app.buttons["moreMenu"]
         if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table

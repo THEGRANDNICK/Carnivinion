@@ -7,7 +7,7 @@ enum PodiumSheet: Identifiable, Hashable {
     var id: Self { self }
 }
 
-/// A sheet on parchment with a title and a ✕ (DESIGN §11).
+/// A sheet on parchment with a title and a ✕ (DESIGN §11): the page margin around, the parts a step apart.
 struct ParchmentSheet<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
@@ -16,8 +16,8 @@ struct ParchmentSheet<Content: View>: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) { content }
-                    .padding(16)
+                VStack(alignment: .leading, spacing: Theme.Space.m) { content }
+                    .padding(Theme.Space.l)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.surface)
@@ -28,6 +28,7 @@ struct ParchmentSheet<Content: View>: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }.accessibilityLabel(t("closeS"))
                 }
+                ToolbarItem(placement: .principal) { SheetTitle(title: title) }
             }
         }
         .presentationDetents([.large])
@@ -73,12 +74,14 @@ struct ResultSheet: View {
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
             Text(t("resHintShort")).font(.text(15)).foregroundStyle(Theme.muted)
-            FlowRow(items: names) { name in
-                let on = result.p.contains(name)
-                Button(name) { toggle(name) }
-                    .buttonStyle(StallButtonStyle())
-                    .opacity(on ? 1 : 0.55)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+            WrapLayout(spacing: Theme.Space.s, leading: true) {
+                ForEach(names, id: \.self) { name in
+                    let on = result.p.contains(name)
+                    Button(name) { toggle(name) }
+                        .buttonStyle(StallButtonStyle())
+                        .opacity(on ? 1 : 0.55)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
             }
             HStack {
                 TextField(t("newName"), text: $newName)
@@ -91,10 +94,9 @@ struct ResultSheet: View {
                 Panel {
                     ForEach(result.p, id: \.self) { name in row(name) }
                 }
-                .padding(.horizontal, -10)
                 if !result.manual && result.w.count > 1 { tieBox }
             }
-            WrapLayout(spacing: 8, leading: true) {
+            WrapLayout(spacing: Theme.Space.s, leading: true) {
                 Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
                 // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
@@ -133,8 +135,8 @@ struct ResultSheet: View {
                 .frame(width: 70)
                 .fairField()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.xs)
         .overlay(alignment: .bottom) { DashedLine() }
     }
 
@@ -224,9 +226,9 @@ struct PodiumStandings: View {
         if all.isEmpty {
             EmptyState(icon: "crown", text: t("podiumEmpty"))
         } else {
-            VStack(spacing: 16) {
+            VStack(spacing: Theme.Space.m) {
                 ZStack {
-                    HStack(alignment: .bottom, spacing: 8) {
+                    HStack(alignment: .bottom, spacing: Theme.Space.s) {
                         ForEach([1, 0, 2], id: \.self) { place in
                             stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
                         }
@@ -253,7 +255,7 @@ struct PodiumStandings: View {
                         }
                     }
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: Theme.Space.s) {
                     Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
                     // how the podium counts, only when asked
                     Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)) }
@@ -386,7 +388,6 @@ struct PlayerSheet: View {
                     .overlay(alignment: .bottom) { DashedLine() }
                 }
             }
-            .padding(.horizontal, -10)
             heading(t("renameP"))
             Text(t("renameHint")).font(.text(14)).foregroundStyle(Theme.muted)
             HStack {
@@ -538,7 +539,6 @@ struct AllTitlesSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, -10)
         }
     }
 }
@@ -552,7 +552,7 @@ struct FameSheet: View {
     @State private var celebration = 0
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: Theme.Space.m) {
             if let leader {
                 Image(systemName: "crown.fill").font(.system(size: 54)).foregroundStyle(Theme.gold)
                 Text(t("newLeadT")).font(.fair(30))
@@ -574,14 +574,14 @@ struct FameSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.s) {
                 Button { dismiss(); toPodium() } label: { Label(t("podium"), systemImage: "crown.fill") }
                 Button(t("hooray")) { dismiss() }
             }
             .buttonStyle(StallButtonStyle())
         }
         .foregroundStyle(Theme.text)
-        .padding(24)
+        .padding(Theme.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.surface)
         .overlay { Confetti(trigger: celebration).allowsHitTesting(false) }

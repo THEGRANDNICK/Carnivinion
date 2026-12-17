@@ -39,5 +39,7 @@
   "scanAllShort": ["A QR code or the cards on the table.","Ein QR-Code oder die Karten auf dem Tisch."],
   "liveHintShort": ["Move slowly over the piles.","Langsam über die Stapel fahren."],
   "photoMenu": ["Photo","Foto"],
+  "picturesT": ["Pictures","Bilder"],
+  "backupT": ["Backup","Sicherung"],
   "scoreNotCounted": ["Castles, Dame Josephine, Territory and landmarks are not counted: add their points as victory tokens.","Schlösser, Dame Josephine, Territorium und Landmarken zählt das nicht: ihre Punkte als Siegpunktmarker eintragen."]
 }

@@ -9,7 +9,7 @@ struct ScoreShareSheet: View {
 
     var body: some View {
         ParchmentSheet(title: t("shareScores")) {
-            VStack(spacing: 12) {
+            VStack(spacing: Theme.Space.m) {
                 if let shared {
                     let url = websiteURL + "#s=" + shared.code
                     Text("🏆 " + t("scoreQR", ["n": "\(shared.total)"])).font(.fair(20))
@@ -18,7 +18,7 @@ struct ScoreShareSheet: View {
                     if shared.n < shared.total {
                         Text(t("scoreTrim", ["n": "\(shared.n)"])).font(.text(14).weight(.bold)).multilineTextAlignment(.center)
                     }
-                    HStack(spacing: 10) {
+                    HStack(spacing: Theme.Space.s) {
                         if let link = URL(string: url) { ShareLink(item: link) { Text(t("shareLink")) } }
                         Button(t("copyLink")) {
                             UIPasteboard.general.string = url

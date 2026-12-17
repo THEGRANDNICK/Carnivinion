@@ -94,6 +94,7 @@ private struct GeneratorLink: View {
     var body: some View {
         if let url = URL(string: "https://shardofhonor.github.io/dominion-card-generator/") {
             Link(t("generator"), destination: url).font(.text(15).weight(.semibold)).foregroundStyle(Theme.redText)
+                .multilineTextAlignment(.leading)
         }
     }
 }

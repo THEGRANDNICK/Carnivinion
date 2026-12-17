@@ -37,7 +37,7 @@ struct BoxStage: View {
 
     /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
     private var boxGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
             ForEach(model.playableBoxes, id: \.self) { id in
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {

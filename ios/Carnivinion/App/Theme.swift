@@ -14,6 +14,24 @@ enum Theme {
         }
     }
 
+    /// The one spacing scale of the app (docs/DESIGN.md section 4); every gap and margin is one of these.
+    enum Space {
+        /// Inside a label: a title and its hint.
+        static let xs: CGFloat = 4
+        /// Small neighbours: buttons in a row, a heading and its panel, a panel and its hint.
+        static let s: CGFloat = 8
+        /// Inside a panel (row and content padding), between the cards of a list and the parts of a sheet.
+        static let m: CGFloat = 12
+        /// The side margin of every page and sheet.
+        static let l: CGFloat = 16
+        /// Above a section heading.
+        static let xl: CGFloat = 24
+        /// Above a group title and at the end of a page.
+        static let xxl: CGFloat = 32
+        /// Room for the header's garland, which hangs over the top of every tab.
+        static let garland: CGFloat = 64
+    }
+
     // Fixed colours: wood, gold, the stall and the wheel look the same by day and by night.
     static let wood = Color(hex: 0x7A5236)
     static let woodDark = Color(hex: 0x4E3321)

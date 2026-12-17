@@ -29,7 +29,7 @@ struct TourView: View {
                         Text(t("tour.\(pages[index].0).d")).font(.text(17)).foregroundStyle(Theme.muted)
                     }
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, Theme.Space.xl)
                     .padding(.bottom, 40)
                     .tag(index)
                 }
@@ -53,7 +53,7 @@ struct TourView: View {
                 .accessibilityIdentifier("tourNext")
             }
         }
-        .padding(20)
+        .padding(Theme.Space.l)
         .foregroundStyle(Theme.text)
         .background(Theme.surface.ignoresSafeArea())
     }

@@ -64,7 +64,14 @@ A sheet may open one more sheet or an overlay. Needing a fourth level means it i
 - **One left edge, one baseline per row.**
 - **Space instead of lines;** 1 px dividers only inside a card or list.
 - **Safe areas** respected; floating things measured from the safe edge.
-- Spacing: 18 px inside a card, 12 px between things in a card, 8 px between small neighbours, 22 px above a section title, 8 px below it.
+- **Spacing: one scale, `Theme.Space`** – 4 · 8 · 12 · 16 · 24 · 32, nothing in between:
+  - 4 (`xs`) inside a label: a title and its hint;
+  - 8 (`s`) small neighbours: buttons in a row, a section heading and its panel, a panel and its hint;
+  - 12 (`m`) inside a panel (row and content padding), between the cards of a list and the parts of a sheet;
+  - 16 (`l`) the side margin of every page and sheet;
+  - 24 (`xl`) above a section heading; 32 (`xxl`) above a group title and at the end of a page;
+  - every tab's content starts under the garland (`garland`, 64).
+- **A section is heading → panel → optional hint,** nothing floating between panels. The panel's wooden frame sits on the page margin; headings and hints start where the text in the panel starts. Panel rows are at least 56 pt high.
 
 ## 5. Colour
 
@@ -121,9 +128,12 @@ Use what exists. A new component needs a reason none of these fits.
 
 | Need | Component | Looks like |
 |---|---|---|
-| Main action of a screen | **Primary button** | filled accent, white text, 42 px |
-| Any other action | **Ghost button** | surface with line border |
-| Small action in a row | **Small button** | 36 px |
+| Main action of a screen | **Primary button** | the red market tent in Königreich's action bar (`TentButton(primary:)`); in a sheet the red stall (`StallButtonStyle(current: true)`) |
+| Any other action | **Stall button** | cream stall with a striped edge (`StallButtonStyle()`); in the action bar the cream tent |
+| Small action in a panel row | **Stall button** | the same stall, e.g. "Select all / None", "Open" |
+| A menu | **Stall or tent with "▾"** | the label ends in " ▾" ("More ▾", "Deutsch ▾", "Photo ▾") |
+| Delete | **Danger stall** | red text, two taps (`StallButtonStyle(danger: true)`) |
+| A card, type or filter to pick | **Wooden chip** | light wood, red when chosen (`woodChip(on:)`) – never for an action |
 | Action that ends a form | **Wide button** | full width, at the bottom |
 | Action without a word | **Icon button** | 40 px circle, soft fill; red variant for delete |
 | Choice of 2–4 | **Segmented control** | soft track, chosen segment raised |

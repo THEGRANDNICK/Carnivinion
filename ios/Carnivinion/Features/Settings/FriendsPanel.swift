@@ -45,7 +45,7 @@ struct FriendsPanel: View {
                     .disabled(!canJoin)
             }
             .foregroundStyle(Theme.text)
-            .padding(14)
+            .padding(Theme.Space.m)
         }
     }
 
@@ -64,7 +64,7 @@ struct FriendsPanel: View {
                 Text(t("syncGuard")).font(.text(14)).foregroundStyle(Theme.muted)
             }
             .foregroundStyle(Theme.text)
-            .padding(14)
+            .padding(Theme.Space.m)
             .overlay(alignment: .bottom) { DashedLine() }
             .onAppear { name = model.settings.sync.name }
             let devices = model.settings.sync.shownDevices
@@ -231,7 +231,6 @@ struct ClaimSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, -10)
             Button(t("syncNewDevice")) { Task { await sync.claim(nil, model: model) } }
                 .buttonStyle(StallButtonStyle())
                 .frame(maxWidth: .infinity)
@@ -274,7 +273,6 @@ struct SyncHistorySheet: View {
             Text(t("syncHistHint")).font(.text(15)).foregroundStyle(Theme.muted)
             if let versions {
                 Panel { ForEach(versions) { version in row(version) } }
-                    .padding(.horizontal, -10)
             } else {
                 Text(failed ? t("syncFail") : t("syncLoading")).font(.text(16))
             }

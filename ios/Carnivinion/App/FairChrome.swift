@@ -319,11 +319,14 @@ struct FairTabBar: View {
 
 /// A big centred title with a halo and its lead line (web `h2.big`, `p.lead`).
 struct StageTitle: View {
+    /// The room above the title; with the stage's own top margin the title starts under the garland.
+    static let top: CGFloat = 34
+
     let title: String
     var lead = ""
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: Theme.Space.xs) {
             Text(title)
                 .font(.fair(30))
                 .multilineTextAlignment(.center)
@@ -339,8 +342,8 @@ struct StageTitle: View {
                     .halo()
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 34)
+        .padding(.horizontal, Theme.Space.l)
+        .padding(.top, Self.top)
     }
 }
 

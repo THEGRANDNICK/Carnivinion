@@ -21,13 +21,13 @@ struct CardSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Theme.Space.m) {
                     gallery
                     if let card = model.data.cards[key] {
-                        HStack(spacing: 12) {
+                        HStack(spacing: Theme.Space.m) {
                             CostBadge(card: card)
                             Text(card.t.map(model.typeName).joined(separator: " · "))
-                                .foregroundStyle(Palette.textSecondary)
+                                .foregroundStyle(Theme.muted)
                         }
                         // the box and the name in the other language (web `.sub`)
                         let other: String? = card.n.count > 1 ? card.n[1 - Lang.index] : nil
@@ -35,8 +35,8 @@ struct CardSheet: View {
                                                other.flatMap { $0 == model.cardName(key) ? nil : "(\($0))" }].compactMap { $0 }
                         if !named.isEmpty {
                             Text(named.joined(separator: " "))
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.textSecondary)
+                                .font(.text(14.5))
+                                .foregroundStyle(Theme.muted)
                         }
                         Text(Lang.plain(Lang.pick(card.d)))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,9 +48,11 @@ struct CardSheet: View {
                         actions
                     }
                 }
-                .padding(18)
+                .font(.text(16))
+                .padding(Theme.Space.l)
                 .padding(.bottom, 64)   // room for the page dots
             }
+            .background(Theme.surface)
             .navigationTitle(model.cardName(key))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -58,6 +60,7 @@ struct CardSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }
                         .accessibilityLabel(t("closeS"))
                 }
+                ToolbarItem(placement: .principal) { SheetTitle(title: model.cardName(key)) }
             }
         }
         .overlay(alignment: .bottom) { ToastView(announce: false) }
@@ -127,8 +130,8 @@ struct CardSheet: View {
             .scrollIndicators(.hidden)
             .frame(height: 360)
             Text(verbatim: "\(name(target)) · \((items.firstIndex(of: target) ?? 0) + 1) / \(items.count)")
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
+                .font(.text(14.5))
+                .foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity)
             if target != key, let card = model.data.cards[target] {
                 Text(Lang.plain(Lang.pick(card.d))).frame(maxWidth: .infinity, alignment: .leading)
@@ -173,10 +176,7 @@ struct CardSheet: View {
                 Button(t("removePhoto"), systemImage: "trash", role: .destructive) { assets.remove(target) }
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(t("photoMenu"))
-                Image(systemName: "chevron.down").accessibilityHidden(true)
-            }
+            Text(t("photoMenu") + " ▾")
         }
         .menuStyle(.button)
         .buttonStyle(StallButtonStyle())
@@ -200,7 +200,7 @@ struct CardSheet: View {
     /// Replace, and in "…" choose the replacement, keep it or block it (web card sheet); keeping a card is the lock on its pile.
     private var actions: some View {
         let kept = model.currentGame?.kingdom.locked.contains(key) ?? false
-        return HStack(spacing: 8) {
+        return HStack(spacing: Theme.Space.s) {
             Button(t("replace")) {
                 model.replace(key)
                 dismiss()
@@ -230,7 +230,6 @@ struct CardSheet: View {
         }, content: {
             ReplacePicker(key: key) { chosen = $0 }.environment(model).environment(assets)
         })
-        .frame(maxWidth: .infinity)
-        .padding(.top, 12)
+        .padding(.top, Theme.Space.m)
     }
 }

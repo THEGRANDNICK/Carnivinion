@@ -27,21 +27,21 @@ struct ScanView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: Theme.Space.m) {
                 StageTitle(title: t("scan"), lead: t("scanAllShort"))
                 camera
                 PasteButton(payloadType: String.self) { texts in
                     if let text = texts.first { Task { @MainActor in await handle(code: text) } }
                 }
-                .buttonBorderShape(.capsule)
+                .buttonBorderShape(.roundedRectangle(radius: 10))   // the system paste button cannot wear the stall; it keeps its shape
                 .tint(Theme.red)
                 Button { importing = true } label: { Label(t("scanOpenFile"), systemImage: "doc") }
                     .buttonStyle(StallButtonStyle())
                 if !found.isEmpty { foundList }
             }
-            .padding(.horizontal, 14)
-            .padding(.top, SettingsView.garland - 34)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.top, Theme.Space.garland - StageTitle.top)
+            .padding(.bottom, Theme.Space.xxl)
         }
         .fairParallax()
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
@@ -67,7 +67,6 @@ struct ScanView: View {
                     PanelRow(title: "") { Link(t("openSettings"), destination: url).font(.text(15).weight(.semibold)) }
                 }
             }
-            .padding(.horizontal, -10)
         } else {
             ZStack(alignment: .bottom) {
                 Scanner(running: running && allowed) { item in Task { @MainActor in await take(item) } }
@@ -91,23 +90,25 @@ struct ScanView: View {
 
     private var foundList: some View {
         let kingdomCards = found.filter { model.data.cards[$0]?.k == "K" }.count
-        return VStack(spacing: 10) {
-            Text("\(kingdomCards) \(t("tsCount", ["l": "\(found.count - kingdomCards)"]))").font(.text(16).weight(.bold))
-            FlowRow(items: found) { key in
-                Button { found.removeAll { $0 == key }; seen.remove(key) } label: {
-                    HStack(spacing: 6) {
-                        if let box = model.boxOf(key) { Emblem(box: box, size: 20) }
-                        Text(model.cardName(key))
-                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+        return Panel {
+            VStack(spacing: Theme.Space.m) {
+                Text("\(kingdomCards) \(t("tsCount", ["l": "\(found.count - kingdomCards)"]))").font(.text(16).weight(.bold))
+                FlowRow(items: found) { key in
+                    Button { found.removeAll { $0 == key }; seen.remove(key) } label: {
+                        HStack(spacing: 6) {
+                            if let box = model.boxOf(key) { Emblem(box: box, size: 20) }
+                            Text(model.cardName(key))
+                            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+                        }
                     }
+                    .buttonStyle(StallButtonStyle())
+                    .accessibilityHint(t("del"))
                 }
-                .buttonStyle(StallButtonStyle())
-                .accessibilityHint(t("del"))
+                Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle(current: true))
             }
-            Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle(current: true))
+            .padding(Theme.Space.m)
+            .frame(maxWidth: .infinity)
         }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))
     }
 
     private func take(_ item: RecognizedItem) async {

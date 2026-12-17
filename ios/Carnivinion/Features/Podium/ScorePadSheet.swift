@@ -38,7 +38,6 @@ struct ScorePadSheet: View {
                                range: 0...999)
                 }
             }
-            .padding(.horizontal, -10)
             Text(t("scoreNotCounted")).font(.text(14)).foregroundStyle(Theme.muted)
             HStack {
                 Text("\(total) \(t("ptsShort"))").font(.fair(24)).contentTransition(.numericText())

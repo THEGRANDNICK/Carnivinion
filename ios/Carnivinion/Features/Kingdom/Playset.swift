@@ -14,29 +14,30 @@ struct Playset: View {
 
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             ForEach(order(kingdom.landscapes) + [kingdom.ally, kingdom.prophecy].compactMap { $0 }, id: \.self) { banner($0) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
                 ForEach(order(kingdom.piles), id: \.self) { tile($0) }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                let aside = [(kingdom.ferry, "ferry"), (kingdom.mouse, "mouse"), (kingdom.river, "river")]
-                    .compactMap { card, label in card.map { ($0, t(label) + ": " + model.cardName($0)) } }
-                    + kingdom.boons.map { ($0, t("boonsDeck") + ": " + model.cardName($0)) }
-                if !aside.isEmpty || table.setupFlags.contains("blackmarket") {
-                    WrapLayout(spacing: 8, lineSpacing: 8, leading: true) {
-                        ForEach(aside, id: \.0) { card, text in Button(text) { open(card) }.woodChip() }
-                        if table.setupFlags.contains("blackmarket") { Button(t("mat.blackmarket")) { blackMarket = true }.woodChip() }
+            Panel {
+                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                    let aside = [(kingdom.ferry, "ferry"), (kingdom.mouse, "mouse"), (kingdom.river, "river")]
+                        .compactMap { card, label in card.map { ($0, t(label) + ": " + model.cardName($0)) } }
+                        + kingdom.boons.map { ($0, t("boonsDeck") + ": " + model.cardName($0)) }
+                    if !aside.isEmpty || table.setupFlags.contains("blackmarket") {
+                        WrapLayout(spacing: Theme.Space.s, leading: true) {
+                            ForEach(aside, id: \.0) { card, text in Button(text) { open(card) }.woodChip() }
+                            if table.setupFlags.contains("blackmarket") { Button(t("mat.blackmarket")) { blackMarket = true }.woodChip() }
+                        }
                     }
+                    Text(t("setup")).font(.fair(20)).padding(.top, Theme.Space.s)
+                    ForEach(table.notes.map { setupText($0) }, id: \.self) { Text($0).font(.text(15)) }
+                    PlayerStepper(onWood: false)
                 }
-                Text(t("setup")).font(.fair(20)).padding(.top, 10)
-                ForEach(table.notes.map { setupText($0) }, id: \.self) { Text($0).font(.text(15)) }
-                PlayerStepper(onWood: false)
+                .foregroundStyle(Theme.text)
+                .padding(Theme.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(Theme.text)
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface.opacity(0.92)))
         }
         .sheet(isPresented: $blackMarket) {
             BlackMarketSheet(kingdom: kingdom, deck: $blackMarketDeck).environment(model).environment(assets)

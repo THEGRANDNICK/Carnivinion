@@ -55,14 +55,54 @@ final class DrawUITests: XCTestCase {
         app.buttons["result"].tap()
         sleep(1)
         keep("4a-result-sheet")
-        // the ✕ reads as a pop-up button on iOS 26; a drag from the sheet's top edge closes it
-        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-        top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        resultWithPlayers(app)
+        if !app.buttons["tableMore"].isHittable { closeSheet(app) }   // saving closes it; a refused save leaves it open
         XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5) && app.buttons["tableMore"].isHittable)
+        let pile = app.buttons.matching(identifier: "tablePile").firstMatch
+        XCTAssertTrue(pile.waitForExistence(timeout: 5))
+        pile.tap()
+        sleep(1)
+        keep("4e-card-sheet")
+        closeSheet(app)
+        XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5))
         app.swipeUp()
         keep("5-table-supply")
         app.swipeUp()
         keep("6-table-start-deck")
+    }
+
+    /// Two players in the result sheet, one's score pad, a crown and "Save": the fame moment, if any, and later the podium.
+    private func resultWithPlayers(_ app: XCUIApplication) {
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for name in ["Ann", "Ben"] {
+            field.tap()
+            field.typeText(name + "\n")
+        }
+        sleep(1)
+        keep("4b-result-players")
+        let pad = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " Ann")).firstMatch   // "Count points Ann"
+        XCTAssertTrue(pad.waitForExistence(timeout: 5))
+        pad.tap()
+        sleep(1)
+        keep("4c-score-pad")
+        app.buttons.matching(NSPredicate(format: "label IN %@", ["Übernehmen", "Apply"])).firstMatch.tap()
+        sleep(1)
+        let crown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ann ")).firstMatch   // "Ann won"
+        if !crown.isSelected { crown.tap() }
+        app.buttons.matching(NSPredicate(format: "label IN %@", ["Ergebnis speichern", "Save result"])).firstMatch.tap()
+        let hooray = app.buttons.matching(NSPredicate(format: "label IN %@", ["Hurra!", "Hooray!"])).firstMatch
+        if hooray.waitForExistence(timeout: 4) {
+            keep("4d-fame")
+            hooray.tap()
+            sleep(1)
+        }
+    }
+
+    /// The ✕ reads as a pop-up button on iOS 26; a drag from the sheet's top edge closes it.
+    private func closeSheet(_ app: XCUIApplication) {
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
     }
 
     /// The scanner from the table's "More", the podium, the Go from another tab, and home to the remembered boxes.

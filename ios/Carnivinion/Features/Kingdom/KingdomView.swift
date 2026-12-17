@@ -29,10 +29,10 @@ struct KingdomView: View {
             } else {
                 GeometryReader { geo in
                     ScrollView {
-                        stage(width: geo.size.width - 32, height: geo.size.height)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 26)
-                            .padding(.bottom, 24)
+                        stage(width: geo.size.width - 2 * Theme.Space.l, height: geo.size.height)
+                            .padding(.horizontal, Theme.Space.l)
+                            .padding(.top, Theme.Space.garland - StageTitle.top)
+                            .padding(.bottom, Theme.Space.xl)
                     }
                     .fairParallax()
                 }
@@ -148,7 +148,7 @@ struct KingdomView: View {
                 PickStage(flow: flow, width: width) { shownCard = CardKey(id: $0) }
             } else if let game = model.currentGame {
                 VStack(spacing: 0) {
-                    roundRow(game.kingdom).padding(.top, 8)
+                    roundRow(game.kingdom).padding(.top, StageTitle.top)   // under the garland, like a stage's title
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) },
@@ -164,7 +164,7 @@ struct KingdomView: View {
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
         }
-        return HStack(spacing: 8) {
+        return HStack(spacing: Theme.Space.s) {
             ForEach(boxes.isEmpty ? kingdom.boxes : boxes, id: \.self) { box in
                 Emblem(box: box, size: 40)
             }
@@ -228,7 +228,7 @@ struct KingdomView: View {
                 }
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, Theme.Space.l)
         .padding(.top, sizeClass == .compact ? 4 : 10)   // a phone sideways keeps the room for the stage (#22)
         .padding(.bottom, sizeClass == .compact ? 10 : 24)   // above the Go, which stands out of the tab bar
         .frame(maxWidth: .infinity)
@@ -249,11 +249,13 @@ struct KingdomView: View {
     /// The list view: the kingdom as a compact playset instead of the table.
     private func kingdomList(_ kingdom: Kingdom) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
                 roundRow(kingdom)
                 Playset(kingdom: kingdom, order: sorted) { shownCard = CardKey(id: $0, all: tableKeys(kingdom)) }
             }
-            .padding(EdgeInsets(top: 26, leading: 16, bottom: 16, trailing: 16))   // below the bunting, like the table
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.top, Theme.Space.garland)   // below the bunting, like the table
+            .padding(.bottom, Theme.Space.xl)
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
@@ -350,13 +352,13 @@ struct AskResultSheet: View {
     let choose: (Choice) -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: Theme.Space.m) {
             Image(systemName: "crown.fill").font(.system(size: 30)).foregroundStyle(Theme.gold).accessibilityHidden(true)
             Text(t("askResT")).font(.fair(24)).multilineTextAlignment(.center)
             Button(t("askResYes")) { pick(.result) }.buttonStyle(StallButtonStyle(current: true))
             Button(t("skipShort")) { pick(.skip) }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("askResNo")
         }
-        .padding(20)
+        .padding(Theme.Space.l)
         .frame(maxWidth: .infinity)
         .foregroundStyle(Theme.text)
         .presentationDetents([.medium])

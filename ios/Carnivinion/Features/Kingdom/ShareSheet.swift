@@ -15,11 +15,11 @@ struct ShareSheet: View {
     var body: some View {
         let url = websiteURL + "#c=" + ShareCode(data: model.data).encode(kingdom)
         ParchmentSheet(title: t("share")) {
-            VStack(spacing: 12) {
+            VStack(spacing: Theme.Space.m) {
                 Text("👑 " + t("kingdomQR")).font(.fair(20))
                 Text(t("shareQR")).font(.text(15)).multilineTextAlignment(.center)
                 QRCodeView(text: url).frame(width: 260, height: 260)
-                HStack(spacing: 10) {
+                HStack(spacing: Theme.Space.s) {
                     if let link = URL(string: url) {
                         ShareLink(item: link, message: Text(summary)) { Text(t("shareLink")) }
                     }
@@ -31,7 +31,7 @@ struct ShareSheet: View {
                 .buttonStyle(StallButtonStyle())
                 Text(t("scanInApp")).font(.text(14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 Text(summary).font(.text(14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).textSelection(.enabled)
-                Text(t("saveFav")).font(.fair(20)).padding(.top, 10).accessibilityAddTraits(.isHeader)
+                Text(t("saveFav")).font(.fair(20)).padding(.top, Theme.Space.s).accessibilityAddTraits(.isHeader)
                 HStack {
                     TextField(t("favName"), text: $favName).fairField().submitLabel(.done)
                     Button {

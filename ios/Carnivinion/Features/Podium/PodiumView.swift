@@ -11,7 +11,7 @@ struct PodiumView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: Theme.Space.m) {
                 PodiumStandings { sheet = $0 }
                     .task { await friends.sync(model) }   // the friends' newest results first, like the web
                 if model.history.contains(where: { $0.result != nil }) {
@@ -19,9 +19,9 @@ struct PodiumView: View {
                         .buttonStyle(StallButtonStyle())
                 }
             }
-            .padding(.top, SettingsView.garland)
-            .padding(.horizontal, 14)
-            .padding(.bottom, 24)
+            .padding(.top, Theme.Space.garland)
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.bottom, Theme.Space.xxl)
         }
         .fairParallax()
         .onChange(of: model.hasFameNews, initial: true) { if model.hasFameNews, sheet == nil { fame = true } }

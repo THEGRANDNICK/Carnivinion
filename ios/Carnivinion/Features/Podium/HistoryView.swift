@@ -19,10 +19,10 @@ struct HistoryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) { history }
-                .padding(.top, SettingsView.garland)
-                .padding(.horizontal, 14)
-                .padding(.bottom, 24)
+            VStack(spacing: Theme.Space.m) { history }
+                .padding(.top, Theme.Space.garland)
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.bottom, Theme.Space.xxl)
         }
         .fairParallax()
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
@@ -54,13 +54,17 @@ struct HistoryView: View {
         }
     }
 
-    /// The games, or with the star only the favourites.
+    /// The games, or with the star only the favourites; the filter and the sweep share one row on top.
     @ViewBuilder private var history: some View {
-        Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
-            .buttonStyle(StallButtonStyle(current: favOnly))
-            .accessibilityAddTraits(favOnly ? .isSelected : [])
-            .accessibilityIdentifier("favFilter")
-            .frame(maxWidth: .infinity, alignment: .leading)
+        let open = model.gamesWithoutResult.count
+        WrapLayout(spacing: Theme.Space.s, leading: true) {
+            Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
+                .buttonStyle(StallButtonStyle(current: favOnly))
+                .accessibilityAddTraits(favOnly ? .isSelected : [])
+                .accessibilityIdentifier("favFilter")
+            if !favOnly, open > 0 { sweepButton(.noResult, "\(t("delNoRes")) (\(open))") }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         if favOnly {
             ForEach(model.settings.favorites) { favoriteCard($0) }
             let none = model.settings.favorites.isEmpty
@@ -75,15 +79,9 @@ struct HistoryView: View {
         if games.isEmpty {
             empty
         } else {
-            let open = model.gamesWithoutResult.count
-            if !favOnly, open > 0 {
-                sweepButton(.noResult, "\(t("delNoRes")) (\(open))").frame(maxWidth: .infinity)
-            }
             ForEach(games) { gameCard($0) }
             if !favOnly, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
-                sweepButton(.all, t("clearAll"))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 4)
+                sweepButton(.all, t("clearAll")).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -105,9 +103,9 @@ struct HistoryView: View {
 
     /// One played game (web `.saveditem`): emblems, date, the cards, and what you can do with it.
     private func gameCard(_ game: Game) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
             // a game from the website may name many boxes: the emblems wrap instead of widening the card
-            WrapLayout(spacing: 6, leading: true) {
+            WrapLayout(spacing: Theme.Space.xs, leading: true) {
                 ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
             Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
@@ -120,8 +118,8 @@ struct HistoryView: View {
             // a friend's result without its kingdom has nothing to open (web `noKingdomShared`)
             if game.kingdom.supply.isEmpty { Text(t("noKingdomShared")).font(.text(14)).foregroundStyle(Theme.muted) }
             // side by side, or one under the other at the largest text sizes so nothing is cut
-            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(WrapLayout(spacing: 8, leading: true))
+            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.s))
+                : AnyLayout(WrapLayout(spacing: Theme.Space.s, leading: true))
             // the card itself opens the game; the row keeps only what is done to it
             buttons {
                 if !favOnly {
@@ -138,45 +136,44 @@ struct HistoryView: View {
                 if !favOnly { sweepButton(.game(game.id), t("del")) }
             }
             .buttonStyle(StallButtonStyle())
-            .padding(.top, 6)
+            .padding(.top, Theme.Space.s)
         }
         .modifier(GameCard(open: game.kingdom.supply.isEmpty ? nil : { model.open(game) }))
     }
 
     /// A kingdom kept by name (web `ST.favorites`): it opens on the table; "Löschen" takes it away.
     private func favoriteCard(_ favorite: Favorite) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            WrapLayout(spacing: 6, leading: true) {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            WrapLayout(spacing: Theme.Space.xs, leading: true) {
                 ForEach(favorite.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
             if !favorite.name.isEmpty { Text(favorite.name).font(.fair(19)).foregroundStyle(Theme.text) }
             Text(summary(favorite.kingdom))
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
-            WrapLayout(spacing: 8, leading: true) {
+            WrapLayout(spacing: Theme.Space.s, leading: true) {
                 Button(t("renameDo")) { newName = favorite.name; renaming = favorite }.buttonStyle(StallButtonStyle())
                 sweepButton(.favorite(favorite.id), t("del"))
             }
-            .padding(.top, 6)
+            .padding(.top, Theme.Space.s)
         }
         .modifier(GameCard { model.open(favorite) })
     }
 
-    /// The cream card of a game or favourite; tapping it opens the kingdom, if there is one.
+    /// The panel of a game or favourite, like every card in the app; tapping it opens the kingdom, if there is one.
     private struct GameCard: ViewModifier {
         let open: (() -> Void)?
 
         func body(content: Content) -> some View {
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { open?() }
-                .accessibilityAddTraits(open == nil ? [] : .isButton)
-                .accessibilityAction(named: t("open")) { open?() }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 6)
+            Panel {
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Theme.Space.m)
+                    .contentShape(Rectangle())
+                    .onTapGesture { open?() }
+                    .accessibilityAddTraits(open == nil ? [] : .isButton)
+                    .accessibilityAction(named: t("open")) { open?() }
+            }
         }
     }
 
@@ -188,7 +185,6 @@ struct HistoryView: View {
         return (Text("👑 ") + Text(result.w.joined(separator: " & ")).bold() + Text(rest))
             .font(.text(15))
             .foregroundStyle(Theme.text)
-            .padding(.top, 2)
     }
 
     /// The kingdom cards, then the landscapes after a bar (web `kingdomSummary`).

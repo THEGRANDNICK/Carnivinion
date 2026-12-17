@@ -91,7 +91,7 @@ struct PodiumView: View {
             HStack(spacing: 6) {
                 ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
-            Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened))   // in the app's language
+            Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
                 .font(.text(14).weight(.semibold))
                 .foregroundStyle(Theme.muted)
             Text(summary(game.kingdom))

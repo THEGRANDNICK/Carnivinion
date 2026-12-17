@@ -6,9 +6,11 @@ import SwiftUI
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
     @State private var page = Page.history
-    @State private var clearArmed = false
+    /// The delete button tapped once: it reads "Sicher?" and disarms after three seconds (web `clearhist`).
+    @State private var armed: Sweep?
 
     enum Page: Hashable { case history, favorites, podium }
+    enum Sweep { case noResult, all }
 
     var body: some View {
         ScrollView {
@@ -37,6 +39,15 @@ struct PodiumView: View {
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 24)
+            .contentShape(Rectangle())
+            .onTapGesture { armed = nil }
+        }
+        .onChange(of: page) { armed = nil }
+        .onDisappear { armed = nil }
+        .task(id: armed) {
+            guard armed != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { armed = nil }
         }
     }
 
@@ -55,17 +66,27 @@ struct PodiumView: View {
         if games.isEmpty {
             empty(text)
         } else {
+            let open = model.gamesWithoutResult.count
+            if page == .history, open > 0 {
+                sweepButton(.noResult, "\(t("delNoRes")) (\(open))").frame(maxWidth: .infinity)
+            }
             ForEach(games) { gameCard($0) }
             if page == .history {
-                Button(clearArmed ? t("confirmDelete") : t("clearAll")) {
-                    if clearArmed { model.history.removeAll() }
-                    clearArmed.toggle()
-                }
-                .buttonStyle(StallButtonStyle(danger: true))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
+                sweepButton(.all, t("clearAll"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
             }
         }
+    }
+
+    /// First tap arms, second tap within three seconds deletes.
+    private func sweepButton(_ sweep: Sweep, _ title: String) -> some View {
+        Button(armed == sweep ? t("sure") : title) {
+            guard armed == sweep else { armed = sweep; return }
+            armed = nil
+            model.deleteGamesWithoutResult()
+        }
+        .buttonStyle(StallButtonStyle(danger: true))
     }
 
     /// One played game (web `.saveditem`): emblems, date, the cards, and what you can do with it.

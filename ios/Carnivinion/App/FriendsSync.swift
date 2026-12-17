@@ -17,6 +17,10 @@ final class FriendsSync {
     private(set) var todo: [File]?
     private(set) var anyAssets = false
     private(set) var busy: String?
+    /// How much of the picture pack is loaded, 0 to 1, while it loads.
+    private(set) var progress: Double?
+    /// "Load the group's pictures now?" right after connecting, as on the website.
+    var offer = false
 
     // MARK: token
 
@@ -58,6 +62,8 @@ final class FriendsSync {
         model.settings.syncRepo = ""
         model.settings.syncAssets = [:]
         model.settings.sync = SyncState()
+        claimable = []
+        offer = false
         todo = nil
     }
 
@@ -69,16 +75,30 @@ final class FriendsSync {
             model.toast = t("syncNeed")
             return false
         }
+        guard !syncing else { return false }
+        // a sync already working stays as it was when the new one does not work (web keeps only the tombstones)
+        let before = (token: Self.token, repo: model.settings.syncRepo, state: model.settings.sync, assets: model.settings.syncAssets)
         Self.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
         model.settings.syncRepo = name
+        var fresh = SyncState()
+        fresh.del = before.state.del
+        fresh.name = before.state.name
+        model.settings.sync = fresh
+        if name != before.repo { model.settings.syncAssets = [:] }
         guard await reachable(name), await sync(model, joining: true) else {
-            disconnect(model)
+            if before.repo.isEmpty {
+                disconnect(model)
+            } else {
+                Self.token = before.token
+                (model.settings.syncRepo, model.settings.sync, model.settings.syncAssets) = (before.repo, before.state, before.assets)
+            }
             model.toast = t("syncFail")
             return false
         }
         model.toast = t("syncJoined")
         FairAudio.shared.fanfare()
         await check(model)
+        offer = todo?.isEmpty == false
         return true
     }
 
@@ -86,6 +106,8 @@ final class FriendsSync {
 
     private static let file = "carnivinion-scores.json"
     private(set) var syncing = false
+    /// A change came in while a sync was running: one more round afterwards.
+    private var again = false
     /// Devices in the file when this device connected and is not among them yet: "Which device is this?" (#14).
     var claimable: [(id: String, device: ScoreFile.Device)] = []
 
@@ -95,9 +117,19 @@ final class FriendsSync {
     /// Reads the shared file, takes in what is new, writes back what changed (web `syncNow`). Tries twice when another
     /// device wrote in between. Returns false when GitHub could not be reached.
     @discardableResult func sync(_ model: AppModel, joining: Bool = false) async -> Bool {
-        guard !model.settings.syncRepo.isEmpty, !syncing else { return false }
+        guard !model.settings.syncRepo.isEmpty else { return false }
+        guard !syncing else {
+            again = true
+            return false
+        }
         syncing = true
-        defer { syncing = false }
+        defer {
+            syncing = false
+            if again {
+                again = false
+                Task { await sync(model) }
+            }
+        }
         let codes = ShareCode(data: model.data)
         for _ in 0..<2 {
             do {
@@ -108,22 +140,25 @@ final class FriendsSync {
                 if status == 200 {
                     let item = try JSONDecoder().decode(Content.self, from: data)
                     sha = item.sha
-                    if let bytes = Data(base64Encoded: item.content.filter { !$0.isWhitespace }) {
-                        remote = try JSONDecoder().decode(ScoreFile.self, from: bytes)
+                    // never read an unreadable file as empty: writing back would wipe the friends' results
+                    guard let bytes = Data(base64Encoded: item.content.filter { !$0.isWhitespace }) else {
+                        throw URLError(.cannotDecodeContentData)
                     }
+                    remote = try JSONDecoder().decode(ScoreFile.self, from: bytes)
                 }
-                if joining, remote.devices[Self.deviceID] == nil {
-                    claimable = remote.devices.filter { $0.value.removed == nil }.map { (id: $0.key, device: $0.value) }
-                        .sorted { $0.device.last > $1.device.last }
-                }
+                let known = remote.devices.filter { $0.value.removed == nil && $0.key != Self.deviceID }
+                    .map { (id: $0.key, device: $0.value) }
+                    .sorted { $0.device.last > $1.device.last }
                 var local = local(model, codes: codes)
                 local.merge(remote)
+                // taken in at once, so nothing done here while the upload runs is overwritten afterwards
+                apply(local, to: model)
                 let out = local.payload
                 if out.normalized != remote.normalized {
                     let written = try await write(out, sha: sha, repo: model.settings.syncRepo, name: local.deviceName)
                     if !written { continue }
                 }
-                apply(local, to: model)
+                if joining, remote.devices[Self.deviceID] == nil { claimable = known }
                 model.settings.sync.last = local.now
                 model.settings.sync.error = nil
                 return true
@@ -240,12 +275,22 @@ final class FriendsSync {
     /// Downloads and imports each file (web `assetDownload`). Returns new and updated counts, or nil on failure.
     func load(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int)? {
         var total = (new: 0, updated: 0)
-        for file in todo ?? [] {
+        let files = todo ?? [], all = Double(max(1, files.reduce(0) { $0 + $1.size }))
+        var done = 0.0
+        progress = 0
+        defer { progress = nil }
+        for file in files {
             busy = t("assetsDl", ["f": file.name])
             defer { busy = nil }
             do {
+                let before = done
+                let watch = DownloadProgress { [weak self] part in
+                    Task { @MainActor in self?.progress = min(1, (before + part * Double(file.size)) / all) }
+                }
                 let (download, response) = try await URLSession.shared.download(
-                    for: request(file.path, repo: model.settings.syncRepo, raw: true))
+                    for: request(file.path, repo: model.settings.syncRepo, raw: true), delegate: watch)
+                done += Double(file.size)
+                progress = done / all
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
                 let local = FileManager.default.temporaryDirectory.appendingPathComponent(file.name)
                 try? FileManager.default.removeItem(at: local)
@@ -263,3 +308,16 @@ final class FriendsSync {
         return total
     }
 }
+
+/// Reports how far one download has come (the task's own progress, watched while it runs).
+private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let report: (Double) -> Void
+    private var watching: NSKeyValueObservation?
+
+    init(report: @escaping (Double) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        watching = task.progress.observe(\.fractionCompleted) { [report] progress, _ in report(progress.fractionCompleted) }
+    }
+}
+

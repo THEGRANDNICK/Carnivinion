@@ -113,7 +113,8 @@ struct PodiumView: View {
     /// One played game (web `.saveditem`): emblems, date, the cards, and what you can do with it.
     private func gameCard(_ game: Game) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            // a game from the website may name many boxes: the emblems wrap instead of widening the card
+            WrapLayout(spacing: 6, leading: true) {
                 ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
             Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))

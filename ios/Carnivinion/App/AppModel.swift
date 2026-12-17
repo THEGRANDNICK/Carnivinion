@@ -26,7 +26,8 @@ final class AppModel {
         seen = Self.read(SeenRotation.self, from: directory.appendingPathComponent("seen.json")) ?? SeenRotation()
         let games = Self.read([Game].self, from: directory.appendingPathComponent("history.json")) ?? []
         history = games
-        currentGameID = games.first?.id
+        // the table shows this device's last kingdom, not a newer one a friend played
+        currentGameID = (games.first { $0.syncID == nil } ?? games.first)?.id
         Lang.chosen = settings.language
         // the keychain outlives the app: a token left from an earlier install goes once its settings are gone
         if settings.syncRepo.isEmpty { FriendsSync.token = nil }

@@ -74,15 +74,23 @@ struct FriendsPanel: View {
                 ForEach(devices, id: \.id) { entry in device(entry.id, entry.device) }
             }
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
-                ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"]) : t("assetsHint"))) {
+                ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"])
+                : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsHint"))) {
                 if working {
-                    ProgressView().tint(Theme.red)
+                    loading
                 } else if sync.todo == nil {
                     Button(t("assetsCheck")) { Task { await check() } }.buttonStyle(StallButtonStyle())
                 } else if sync.todo?.isEmpty == false {
                     Button(t("assetsLoad")) { Task { await load() } }.buttonStyle(StallButtonStyle())
+                } else if sync.anyAssets {
+                    // up to date, but pictures can be taken from the group once more by hand
+                    Button(t("assetsAgain")) {
+                        model.settings.syncAssets = [:]
+                        Task { await check() }
+                    }
+                    .buttonStyle(StallButtonStyle())
                 } else {
-                    Text(sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
+                    Text(t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
                 }
             }
             PanelRow(title: "") {
@@ -147,6 +155,14 @@ struct FriendsPanel: View {
         if await sync.join(repo, token: token, model: model) {
             token = ""
             repo = ""
+        }
+    }
+
+    @ViewBuilder private var loading: some View {
+        if let part = sync.progress {
+            ProgressView(value: part).tint(Theme.red).frame(width: 110)
+        } else {
+            ProgressView().tint(Theme.red)
         }
     }
 
@@ -228,3 +244,41 @@ struct SyncCodeSheet: View {
     }
 }
 
+/// After connecting, like the website's `assetOffer`: the group's picture pack, load now or later.
+struct AssetOfferSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var sync
+    @Environment(Assets.self) private var assets
+    @Environment(\.dismiss) private var dismiss
+    @State private var working = false
+
+    var body: some View {
+        ParchmentSheet(title: t("assetsT")) {
+            Text(sync.busy ?? t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                if working {
+                    ProgressView(value: sync.progress ?? 0).tint(Theme.red).frame(maxWidth: 240)
+                } else {
+                    Button(t("assetsLoad")) { Task { await load() } }
+                    Button(t("later")) { dismiss() }
+                }
+            }
+            .buttonStyle(StallButtonStyle())
+            .frame(maxWidth: .infinity)
+        }
+        .interactiveDismissDisabled(working)
+    }
+
+    private func load() async {
+        working = true
+        defer { working = false }
+        if let done = await sync.load(model, assets: assets) {
+            FairAudio.shared.fanfare()
+            model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
+            dismiss()
+        } else {
+            model.toast = t("syncFail")
+        }
+    }
+}

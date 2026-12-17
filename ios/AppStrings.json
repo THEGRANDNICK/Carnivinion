@@ -1,4 +1,5 @@
 {
+  "assetsAgain": ["Load again", "Nochmal laden"],
   "scanDeniedApp": ["Camera access is off. Allow it in Settings → Carnivinion → Camera, or paste a link below.","Der Kamerazugriff ist aus. Erlaube ihn in Einstellungen → Carnivinion → Kamera, oder füge unten einen Link ein."],
   "scanNoCamera": ["This device cannot scan with its camera. Paste a link below instead.","Dieses Gerät kann mit der Kamera nicht scannen. Füge stattdessen unten einen Link ein."],
   "openSettings": ["Open Settings","Einstellungen öffnen"],

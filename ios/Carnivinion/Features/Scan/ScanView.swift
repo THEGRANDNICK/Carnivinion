@@ -10,10 +10,12 @@ struct ScanView: View {
     @State private var found: [String] = []
     @State private var fresh: String?
     @State private var running = false
+    @State private var allowed = false
     @State private var denied = false
     @State private var seen: Set<String> = []
 
-    private var scan: TableScan { TableScan(data: model.data) }
+    /// Built once: every card name folded and sorted.
+    @State private var scan: TableScan?
     private var supported: Bool { DataScannerViewController.isSupported }
 
     var body: some View {
@@ -33,7 +35,13 @@ struct ScanView: View {
             .padding(.bottom, 20)
         }
         .fairParallax()
-        .task { denied = AVCaptureDevice.authorizationStatus(for: .video) == .denied }
+        .task {
+            if scan == nil { scan = TableScan(data: model.data) }
+            // the scanner only starts once the camera may be used, so ask first
+            if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video) }
+            denied = AVCaptureDevice.authorizationStatus(for: .video) != .authorized
+            allowed = !denied
+        }
     }
 
     @ViewBuilder private var camera: some View {
@@ -49,7 +57,7 @@ struct ScanView: View {
             .padding(.horizontal, -10)
         } else {
             ZStack(alignment: .bottom) {
-                Scanner(running: running) { item in Task { @MainActor in await take(item) } }
+                Scanner(running: running && allowed) { item in Task { @MainActor in await take(item) } }
                     .frame(height: 360)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.gold, lineWidth: 3))
@@ -96,6 +104,7 @@ struct ScanView: View {
                 await handle(code: text)
             }
         case .text(let text):
+            guard let scan else { return }
             let new = scan.cards(in: text.transcript).filter { !found.contains($0) }
             guard !new.isEmpty else { return }
             found = scan.sorted(found + new)
@@ -124,7 +133,7 @@ struct ScanView: View {
     }
 
     private func finish() {
-        guard let kingdom = scan.kingdom(found) else {
+        guard let kingdom = scan?.kingdom(found) else {
             model.toast = t("tsNeedK")
             return
         }

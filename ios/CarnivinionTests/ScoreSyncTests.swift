@@ -129,5 +129,15 @@ final class ScoreSyncTests: XCTestCase {
         me.state.devices = try file(json).devices
         XCTAssertEqual(me.payload.normalized.games, try file(json).normalized.games, "nothing to write back")
     }
-}
 
+    /// A code this app cannot read goes back into the file as it came, not as nothing.
+    func testAnUnreadableCodeIsKept() throws {
+        let json = """
+        {"v":1,"people":["Ann"],"del":{},"devices":{},"profiles":{},
+         "games":[{"id":"h1","ts":1,"k":"zzzz-from-a-newer-website","res":{"p":["Ann"],"w":["Ann"],"t":5}}]}
+        """
+        var me = local()
+        me.merge(try file(json))
+        XCTAssertEqual(me.payload.games.first?.k, "zzzz-from-a-newer-website")
+    }
+}

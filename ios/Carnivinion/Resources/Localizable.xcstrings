@@ -494,6 +494,23 @@
         }
       }
     },
+    "assetsAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmal laden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load again"
+          }
+        }
+      }
+    },
     "assetsAsk": {
       "extractionState": "manual",
       "localizations": {

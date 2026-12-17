@@ -89,9 +89,10 @@ struct ShareCode {
         let parts = code.components(separatedBy: ".")
         guard parts.first == "3", parts.count >= 4 else { return nil }
         let part = { (i: Int) in i < parts.count ? parts[i] : "" }
-        let card = { (x: Substring) -> String? in Int(x, radix: 36).flatMap { $0 < index.count ? index[$0] : nil } }
+        let card = { (x: Substring) -> String? in Int(x, radix: 36).flatMap { index.indices.contains($0) ? index[$0] : nil } }
         let list = { (x: String) in x.split(separator: "-").compactMap(card) }
-        let boxIDs = part(1).split(separator: "-").compactMap { Int($0, radix: 36) }.compactMap { $0 < boxes.count ? boxes[$0] : nil }
+        let boxIDs = part(1).split(separator: "-").compactMap { Int($0, radix: 36) }
+            .compactMap { boxes.indices.contains($0) ? boxes[$0] : nil }
         var kingdom = Kingdom(boxes: boxIDs, supply: list(part(2)), landscapes: list(part(3)))
         kingdom.singles = (0..<8).map { i in
             let fields = part(4).components(separatedBy: "-")
@@ -103,7 +104,7 @@ struct ShareCode {
             if two.count == 2, let trait = card(two[0]), let pile = card(two[1]) { kingdom.traits[trait] = pile }
         }
         kingdom.flags = Int(part(7), radix: 36) ?? 0
-        if let mode = Int(part(8), radix: 36), mode < GameMode.ids.count { kingdom.mode = GameMode.ids[mode] }
+        if let mode = Int(part(8), radix: 36), GameMode.ids.indices.contains(mode) { kingdom.mode = GameMode.ids[mode] }
         return kingdom.supply.isEmpty ? nil : kingdom
     }
 
@@ -155,21 +156,21 @@ private extension Kingdom {
 
 private struct BitWriter {
     private(set) var full: [UInt8] = []
-    private var current = 0, count = 0
+    private var current = 0, filled = 0
 
     mutating func write(_ value: Int, _ bits: Int) {
         for i in stride(from: bits - 1, through: 0, by: -1) {
             current = (current << 1) | ((value >> i) & 1)
-            count += 1
-            if count == 8 {
+            filled += 1
+            if filled == 8 {
                 full.append(UInt8(current))
                 current = 0
-                count = 0
+                filled = 0
             }
         }
     }
 
-    var bytes: [UInt8] { count != 0 ? full + [UInt8(current << (8 - count))] : full }
+    var bytes: [UInt8] { filled == 0 ? full : full + [UInt8(current << (8 - filled))] }
 }
 
 private struct BitReader {

@@ -149,9 +149,10 @@ struct SyncLocal {
         let theirs = Dictionary(state.remoteGames.compactMap { e in e.k.map { (e.id, $0) } }, uniquingKeysWith: { a, _ in a })
         let mine = history.compactMap { game -> ScoreFile.Entry? in
             guard let result = game.result else { return nil }
-            let code = theirs[game.syncKey].flatMap { decode($0) == game.kingdom ? $0 : nil } ?? encode(game.kingdom)
-            let entry = ScoreFile.Entry(id: game.syncKey, ts: (game.date.timeIntervalSince1970 * 1000).rounded(),
-                                        k: game.kingdom.supply.isEmpty ? nil : code, res: result)
+            // a code this app cannot read (a newer version, unknown cards) goes back as it came
+            let code = game.kingdom.supply.isEmpty ? theirs[game.syncKey]
+                : theirs[game.syncKey].flatMap { decode($0) == game.kingdom ? $0 : nil } ?? encode(game.kingdom)
+            let entry = ScoreFile.Entry(id: game.syncKey, ts: (game.date.timeIntervalSince1970 * 1000).rounded(), k: code, res: result)
             return state.isDeleted(entry) ? nil : entry
         }
         file.games = (kept + mine).sorted { $0.id < $1.id }

@@ -30,6 +30,7 @@ struct CarnivinionApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(FriendsSync.self) private var friends
+    @Environment(Assets.self) private var assets
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
     @State private var depth: CGFloat = 0
@@ -70,6 +71,10 @@ struct RootView: View {
         }
         .sheet(isPresented: Binding(get: { !friends.claimable.isEmpty }, set: { if !$0 { friends.claimable = [] } })) {
             ClaimSheet().environment(model).environment(friends)
+        }
+        // the picture offer waits until "Which device is this?" is answered
+        .sheet(isPresented: Binding(get: { friends.offer && friends.claimable.isEmpty }, set: { if !$0 { friends.offer = false } })) {
+            AssetOfferSheet().environment(model).environment(friends).environment(assets)
         }
     }
 

@@ -46,7 +46,7 @@ struct Medal: View {
         case .silver: Color(hex: 0xA9B2BD)
         case .gold: Color(hex: 0xD6A032)
         }
-        Image("badge-\(id)")
+        Image("badge-\(id)", label: Text(t("b_\(id)")))
             .resizable()
             .scaledToFit()
             .padding(size * 0.12)
@@ -58,8 +58,6 @@ struct Medal: View {
             .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
             .grayscale(locked ? 1 : 0)
             .opacity(locked ? 0.55 : 1)
-            .accessibilityLabel(t("b_\(id)"))
-            .accessibilityLabel(t("b_\(id)"))
     }
 }
 

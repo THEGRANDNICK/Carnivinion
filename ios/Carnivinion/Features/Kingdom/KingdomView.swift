@@ -34,7 +34,7 @@ struct KingdomView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !model.playableBoxes.isEmpty { actionBar } }
-        .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model).environment(assets) }
+        .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
         .sensoryFeedback(.success, trigger: flow.celebration)
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -84,7 +84,8 @@ struct KingdomView: View {
             } else if let game = model.currentGame {
                 VStack(spacing: 0) {
                     roundRow(game.kingdom).padding(.top, 8)
-                    KingdomTable(kingdom: game.kingdom, width: width, order: sorted, open: { shownCard = CardKey(id: $0) },
+                    KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
+                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) },
                                  reroll: { flow.rerollCards() })
                     copyLine.padding(.top, 40)
                 }
@@ -222,7 +223,7 @@ struct KingdomView: View {
     }
 
     private func cardRow(_ key: String, note: String? = nil) -> some View {
-        Button { shownCard = CardKey(id: key) } label: {
+        Button { shownCard = CardKey(id: key, all: model.currentGame.map { tableKeys($0.kingdom) } ?? []) } label: {
             HStack(spacing: 12) {
                 if let card = model.data.cards[key] { CostBadge(card: card) }
                 VStack(alignment: .leading, spacing: 2) {
@@ -235,6 +236,11 @@ struct KingdomView: View {
                 }
             }
         }
+    }
+
+    /// The cards on the table in the order they lie, to swipe through in the card view.
+    private func tableKeys(_ kingdom: Kingdom) -> [String] {
+        sorted(kingdom.piles) + sorted(kingdom.landscapes) + [kingdom.ally, kingdom.prophecy].compactMap { $0 }
     }
 
     private func sorted(_ keys: [String]) -> [String] {
@@ -257,6 +263,28 @@ struct KingdomView: View {
 /// A card key that can drive `.sheet(item:)`.
 struct CardKey: Identifiable {
     let id: String
+    /// The cards to swipe through; empty for one card alone.
+    var all: [String] = []
+}
+
+/// The card view, swiped sideways to the next card on the table.
+struct CardPager: View {
+    @State private var current: String
+    let keys: [String]
+
+    init(start: String, keys: [String]) {
+        _current = State(initialValue: start)
+        self.keys = keys.contains(start) ? keys : [start]
+    }
+
+    var body: some View {
+        TabView(selection: $current) {
+            ForEach(keys, id: \.self) { CardSheet(key: $0).tag($0) }
+        }
+        .tabViewStyle(.page(indexDisplayMode: keys.count > 1 ? .automatic : .never))
+        .indexViewStyle(.page(backgroundDisplayMode: .always))
+        .presentationDetents([.large])
+    }
 }
 
 /// One card in detail: its picture, cost, types, box and text, the wiki and the box's rulebook.
@@ -299,6 +327,7 @@ struct CardSheet: View {
                     }
                 }
                 .padding(18)
+                .padding(.bottom, 36)   // room for the page dots
             }
             .navigationTitle(model.cardName(key))
             .navigationBarTitleDisplayMode(.inline)
@@ -310,7 +339,6 @@ struct CardSheet: View {
             }
         }
         .overlay(alignment: .bottom) { ToastView(announce: false) }
-        .presentationDetents([.medium, .large])
     }
 
     /// The Dominion Strategy wiki page and, when imported, the box's rulebook (owned edition first).

@@ -2834,7 +2834,8 @@ window.addEventListener('popstate', () => { if(SHEETOPEN){ SHEETHIST = false; cl
 document.addEventListener('keydown', e => { if(e.key !== 'Tab' || !SHEETOPEN) return; const sh = document.getElementById('sheet');
   const f = [...sh.querySelectorAll('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
   if(!f.length) return; if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey && document.activeElement === f[f.length-1]){ e.preventDefault(); f[0].focus(); } });
-function closeSheet(){ if(SHEETOPEN){ SHEETOPEN = false; const sh0 = document.getElementById('sheet'); sh0.inert = true; sh0.setAttribute('aria-hidden','true'); if(SHEETHIST){ SHEETHIST = false; try{ history.back(); }catch(e){} } if(SHEETFOCUS && SHEETFOCUS.isConnected) try{ SHEETFOCUS.focus({preventScroll:true}); }catch(e){} }
+let OFFERAFTER = false; // the picture offer waits for "Which device is this?" (#14)
+function closeSheet(){ if(OFFERAFTER){ OFFERAFTER = false; setTimeout(assetOffer, 400); } if(SHEETOPEN){ SHEETOPEN = false; const sh0 = document.getElementById('sheet'); sh0.inert = true; sh0.setAttribute('aria-hidden','true'); if(SHEETHIST){ SHEETHIST = false; try{ history.back(); }catch(e){} } if(SHEETFOCUS && SHEETFOCUS.isConnected) try{ SHEETFOCUS.focus({preventScroll:true}); }catch(e){} }
   stopScan(); stopLive(); if(MODESHEET){ MODESHEET = false; if(TAB==='kingdom') render(); } document.getElementById('sheet').classList.remove('tall'); document.getElementById('sheet').classList.remove('open'); document.getElementById('scrim').classList.remove('open'); }
 let SHEET = {tag:null, i:0}, SHEETLIST = null;
 function navSheet(dir){ if(!SHEETLIST || !SHEETLIST.includes(SHEET.tag)) return; const n = SHEETLIST.length, i = SHEETLIST.indexOf(SHEET.tag); uiSound('card'); cardSheet(SHEETLIST[(i + dir + n) % n]); }
@@ -3797,7 +3798,7 @@ function syncCodeSheet(){
 }
 function syncJoin(code){
   try{ const j = JSON.parse(new TextDecoder().decode(unb64u(code))); if(!j.r || !j.t) return false;
-    ST.sync = {repo:j.r, token:j.t, del:(ST.sync && ST.sync.del) || {}, claim:true}; syncPersist(); ST.secOpen = Object.assign({}, ST.secOpen, {syncT:true}); save(); toast(t('syncJoined')); syncNow(true).then(() => setTimeout(assetOffer, 800)); setTimeout(() => { const i = document.getElementById('syncname'); if(i){ i.scrollIntoView({block:'center'}); i.focus(); } }, 600); return true; }catch(e){ return false; }
+    ST.sync = {repo:j.r, token:j.t, del:(ST.sync && ST.sync.del) || {}, claim:true}; syncPersist(); ST.secOpen = Object.assign({}, ST.secOpen, {syncT:true}); save(); toast(t('syncJoined')); syncNow(true).then(() => setTimeout(() => { if(SHEETOPEN) OFFERAFTER = true; else assetOffer(); }, 800)); setTimeout(() => { const i = document.getElementById('syncname'); if(i){ i.scrollIntoView({block:'center'}); i.focus(); } }, 600); return true; }catch(e){ return false; }
 }
 
 let SCANSEEN = new Set(), SCANPARTS = null;

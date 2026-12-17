@@ -25,7 +25,7 @@ struct FriendsPanel: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("syncRepo")).font(.text(15).weight(.semibold))
-                TextField("THEGRANDNICK/carnivinion-scores", text: $repo)
+                TextField("owner/repo", text: $repo)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
                 Text(t("syncToken")).font(.text(15).weight(.semibold))
                 SecureField("github_pat_…", text: $token).textFieldStyle(.roundedBorder)
@@ -41,7 +41,7 @@ struct FriendsPanel: View {
     private var connected: some View {
         Group {
             PanelRow(title: t("syncConnected", ["r": model.settings.syncRepo])) {
-                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
+                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
             }
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
                 ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"]) : t("assetsHint"))) {
@@ -61,10 +61,14 @@ struct FriendsPanel: View {
     /// Repository and token typed in, or the website's sync link pasted into the repository field.
     private func join() async {
         let link = SyncCode.parse(repo)
+        guard let name = SyncCode.repo(link?.repo ?? repo) else {
+            model.toast = t("syncNeed")
+            return
+        }
         working = true
         defer { working = false }
         FriendsSync.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
-        model.settings.syncRepo = link?.repo ?? repo.trimmingCharacters(in: .whitespacesAndNewlines)
+        model.settings.syncRepo = name
         if await sync.reachable(model.settings.syncRepo), await sync.check(model) {
             token = ""
             repo = ""

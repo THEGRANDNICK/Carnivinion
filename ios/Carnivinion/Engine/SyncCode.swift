@@ -18,6 +18,18 @@ enum SyncCode {
         return (repo, token)
     }
 
+    /// `owner/repo` from what was typed: a GitHub address, `.git` and trailing slashes go; nil if it is not `owner/repo`
+    /// (web `syncsave`; `.` and `..` are refused as well, so the address cannot leave the repository).
+    static func repo(_ text: String) -> String? {
+        var repo = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for pattern in ["^https?://github\\.com/", "/+$", "\\.git$"] {
+            repo = repo.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+        }
+        guard repo.range(of: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", options: .regularExpression) != nil,
+              !repo.split(separator: "/").contains(where: { $0 == "." || $0 == ".." }) else { return nil }
+        return repo
+    }
+
     /// Whether a file in "assets" is for this collection: `seaside.zip`, `seaside-2.zip` only with Seaside owned,
     /// `cornucopia_guilds.zip` with either box, `promo.zip` with promos; anything else (common.zip, packs) always (web `assetWanted`).
     static func wanted(_ name: String, owned: Set<String>, boxes: Set<String>, promos: Bool) -> Bool {

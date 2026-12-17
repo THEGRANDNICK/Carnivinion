@@ -16,6 +16,17 @@ final class SyncCodeTests: XCTestCase {
         XCTAssertNil(SyncCode.parse(""))
     }
 
+    func testRepositoryIsCleanedLikeTheWebsite() {
+        XCTAssertEqual(SyncCode.repo(" https://github.com/owner/scores.git/ \n"), "owner/scores")
+        XCTAssertEqual(SyncCode.repo("http://github.com/owner/my_scores-1.0"), "owner/my_scores-1.0")
+        XCTAssertEqual(SyncCode.repo("owner/scores//"), "owner/scores")
+        let bad = ["", "owner", "owner/scores/issues", "owner/sc ores", "../x/y", "../x", "owner/..", "owner/scores?x",
+                   "https://gitlab.com/owner/scores"]
+        for bad in bad {
+            XCTAssertNil(SyncCode.repo(bad), bad)
+        }
+    }
+
     func testWantedPicturePacks() {
         let boxes: Set = ["seaside", "cornucopia", "guilds", "promo", "intrigue"]
         let owned: Set = ["seaside", "guilds"]

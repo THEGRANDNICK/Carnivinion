@@ -59,6 +59,9 @@ final class FriendsSync {
     // MARK: picture pack
 
     private func request(_ path: String, repo: String, raw: Bool = false) throws -> URLRequest {
+        // each part of the path encoded on its own, so a name with a space, ? or # stays one file
+        let path = path.split(separator: "/").map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "" }
+            .joined(separator: "/")
         guard let token = Self.token, let url = URL(string: "https://api.github.com/repos/\(repo)/contents/\(path)") else {
             throw URLError(.userAuthenticationRequired)
         }
@@ -95,7 +98,7 @@ final class FriendsSync {
         }
     }
 
-    var megabytes: Int { max(1, (todo ?? []).reduce(0) { $0 + $1.size } / 1_048_576) }
+    var megabytes: Int { max(1, Int((Double((todo ?? []).reduce(0) { $0 + $1.size }) / 1_048_576).rounded())) }
 
     /// Downloads and imports each file (web `assetDownload`). Returns new and updated counts, or nil on failure.
     func load(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int)? {

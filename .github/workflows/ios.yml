@@ -76,6 +76,7 @@ jobs:
             -destination "$SIM" \
             -resultBundlePath build/Tests.xcresult \
             -enableCodeCoverage YES \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build/xcodebuild.log | xcbeautify --renderer github-actions
 

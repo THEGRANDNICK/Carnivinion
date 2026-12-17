@@ -56,6 +56,8 @@ struct Settings: Codable, Equatable {
     /// The fair music and its volume, 0…1 (web `ST.music`, `ST.vol`).
     var music = false
     var volume = 0.65
+    /// "de" or "en" picked in the app; empty follows the phone's language.
+    var language = ""
 
     init() {}
 
@@ -87,6 +89,7 @@ struct Settings: Codable, Equatable {
         sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? d.sound
         music = try c.decodeIfPresent(Bool.self, forKey: .music) ?? d.music
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume
+        language = try c.decodeIfPresent(String.self, forKey: .language) ?? d.language
     }
 }
 

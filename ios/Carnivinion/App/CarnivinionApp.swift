@@ -41,6 +41,8 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { FairTabBar() }
+        .id(model.settings.language)   // every text is read again in the new language
+        .environment(\.locale, Locale(identifier: Lang.code))
         .font(.text(17))
         .tint(Theme.red)
         .preferredColorScheme(model.settings.appearance.colorScheme)

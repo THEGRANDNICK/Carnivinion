@@ -27,6 +27,7 @@ final class AppModel {
         let games = Self.read([Game].self, from: directory.appendingPathComponent("history.json")) ?? []
         history = games
         currentGameID = games.first?.id
+        Lang.chosen = settings.language
     }
 
     // MARK: drawing
@@ -114,6 +115,11 @@ final class AppModel {
     }
 
     // MARK: words
+
+    func setLanguage(_ code: String) {
+        Lang.chosen = code
+        settings.language = code
+    }
 
     func cardName(_ key: String) -> String { data.cards[key].map { Lang.pick($0.n) } ?? key }
     func boxName(_ id: String) -> String { data.boxes.first { $0.id == id }.map { Lang.pick($0.n) } ?? id }

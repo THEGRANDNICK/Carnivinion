@@ -83,7 +83,6 @@ struct FairBackground: View {
 struct FairHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(DrawFlow.self) private var flow
-    @Environment(\.openURL) private var openURL
     @State private var musicOpen = false
 
     var body: some View {
@@ -110,13 +109,7 @@ struct FairHeader: View {
                 .accessibilityLabel(t("music"))
                 .accessibilityValue(model.settings.music ? t("on") : t("off"))
                 .popover(isPresented: $musicOpen) { MusicPanel().presentationCompactAdaptation(.popover) }
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                } label: {
-                    Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip()
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(t("language"))
+                LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip() }
             }
             if model.tab == .kingdom && !model.playableBoxes.isEmpty { StepBar(flow: flow) }
         }
@@ -134,6 +127,23 @@ struct FairHeader: View {
             .allowsHitTesting(false)
         }
         .zIndex(1)
+    }
+}
+
+/// German or English, switched in the app (web `langsel`; the app has these two of the web's seven).
+struct LanguageMenu<Chip: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let label: Chip
+
+    var body: some View {
+        Menu {
+            ForEach([("de", "Deutsch"), ("en", "English")], id: \.0) { code, name in
+                Button { FairAudio.shared.play(.wood(on: true)); model.setLanguage(code) } label: {
+                    if Lang.code == code { SwiftUI.Label(name, systemImage: "checkmark") } else { Text(name) }
+                }
+            }
+        } label: { label }
+        .accessibilityLabel(t("language"))
     }
 }
 

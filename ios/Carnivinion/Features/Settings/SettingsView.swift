@@ -279,10 +279,8 @@ struct SettingsView: View {
     @ViewBuilder private var app: some View {
         @Bindable var model = model
         Panel {
-            PanelRow(title: t("language"), hint: t("languageNote")) {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link(destination: url) { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
-                }
+            PanelRow(title: t("language")) {
+                LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
             }
             SwitchRow(title: t("sound"), isOn: $model.settings.sound)
             SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)

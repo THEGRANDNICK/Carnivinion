@@ -46,7 +46,7 @@ struct PodiumView: View {
             .onTapGesture { armed = nil }
         }
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
-        .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }) { sheet in
+        .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             Group {
                 switch sheet {
                 case .result(let id): ResultSheet(gameID: id)
@@ -57,12 +57,12 @@ struct PodiumView: View {
             }
             .environment(model)
             .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
-        }
-        .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }) {
+        })
+        .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) { page = .podium }
             }
-        }
+        })
         .onChange(of: page) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {
@@ -146,7 +146,8 @@ struct PodiumView: View {
     private func resultLine(_ result: GameResult) -> some View {
         let others = result.p.filter { !result.w.contains($0) }
             .map { n in result.pts[n].map { "\(n) (\($0.formatted(.number.grouping(.never))))" } ?? n }
-        return (Text("👑 ") + Text(result.w.joined(separator: " & ")).bold() + Text(others.isEmpty ? "" : " \(t("with")) " + others.joined(separator: ", ")))
+        let rest = others.isEmpty ? "" : " \(t("with")) " + others.joined(separator: ", ")
+        return (Text("👑 ") + Text(result.w.joined(separator: " & ")).bold() + Text(rest))
             .font(.text(15))
             .foregroundStyle(Theme.text)
             .padding(.top, 2)

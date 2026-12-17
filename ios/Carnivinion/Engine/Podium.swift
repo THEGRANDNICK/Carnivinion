@@ -154,55 +154,15 @@ enum Podium {
     static func players(_ games: [PlayedGame], owned: [String], calendar: Calendar = .current) -> [String: Player] {
         var all: [String: Player] = [:]
         for game in games.sorted(by: { $0.date < $1.date }) {
-            let played = game.result.played
-            let winners = game.result.w.filter(played.contains)
-            let pts = game.result.pts
-            let hour = calendar.component(.hour, from: game.date)
-            for name in played {
-                var x = all[name] ?? Player(name: name)
-                x.games += 1
-                x.playedBoxes.formUnion(game.boxes)
-                if let points = pts[name] {
-                    if points > (x.best ?? -.infinity) { x.best = points }
-                    if points < 0 { x.earned.insert("negative") }
-                }
-                if winners.contains(name) {
-                    if x.losingRun >= 5 { x.earned.insert("comeback") }
-                    x.wins += 1
-                    x.run += 1
-                    x.losingRun = 0
-                    x.longestWinRun = max(x.longestWinRun, x.run)
-                    x.earned.insert("first")
-                    x.wonBoxes.formUnion(game.boxes)
-                    if game.mode == "cursed" { x.earned.insert("curse") }
-                    if game.mode == "attack" { x.earned.insert("battle") }
-                    if winners.count > 1 { x.earned.insert("diplomat") }
-                    if played.count >= 5 { x.earned.insert("bigtable") }
-                    if let points = pts[name], let other = played.filter({ $0 != name }).compactMap({ pts[$0] }).max() {
-                        if points - other == 1 { x.earned.insert("close") }
-                        if points - other >= 30 { x.earned.insert("landslide") }
-                    }
-                } else {
-                    x.losingRun += 1
-                    x.run = 0
-                    x.longestLosingRun = max(x.longestLosingRun, x.losingRun)
-                }
-                if hour < 4 { x.earned.insert("nightowl") }
-                all[name] = x
+            let late = calendar.component(.hour, from: game.date) < 4
+            for name in game.result.played {
+                var player = all[name] ?? Player(name: name)
+                player.record(game, late: late)
+                all[name] = player
             }
         }
         let boxes = owned.filter { $0 != "promo" && $0 != "custom" }
-        for name in all.keys {
-            var x = all[name]!
-            if x.longestWinRun >= 3 { x.earned.insert("streak") }
-            if x.longestWinRun >= 5 { x.earned.insert("unstoppable") }
-            if x.games >= 20 { x.earned.insert("regular") }
-            if x.games >= 50 { x.earned.insert("veteran") }
-            if x.games >= 100 { x.earned.insert("legend") }
-            if x.wonBoxes.count >= 10 { x.earned.insert("globetrotter") }
-            if boxes.count > 1 && boxes.allSatisfy(x.playedBoxes.contains) { x.earned.insert("collector") }
-            all[name] = x
-        }
+        for name in all.keys { all[name]?.finish(boxes: boxes) }
         // titles only the best can hold
         if let high = all.values.compactMap(\.best).max() {
             for (name, x) in all where x.best == high { all[name]?.earned.insert("points") }
@@ -255,5 +215,49 @@ enum Podium {
             }
         }
         return (leader, gained)
+    }
+}
+
+private extension Podium.Player {
+    /// One game counted for this player, in date order.
+    mutating func record(_ game: PlayedGame, late: Bool) {
+        let played = game.result.played, winners = game.result.w.filter(played.contains), pts = game.result.pts
+        games += 1
+        playedBoxes.formUnion(game.boxes)
+        if let points = pts[name] {
+            best = max(best ?? points, points)
+            if points < 0 { earned.insert("negative") }
+        }
+        if late { earned.insert("nightowl") }
+        guard winners.contains(name) else {
+            losingRun += 1
+            run = 0
+            longestLosingRun = max(longestLosingRun, losingRun)
+            return
+        }
+        if losingRun >= 5 { earned.insert("comeback") }
+        wins += 1
+        run += 1
+        losingRun = 0
+        longestWinRun = max(longestWinRun, run)
+        wonBoxes.formUnion(game.boxes)
+        let lead = pts[name].flatMap { mine in played.filter { $0 != name }.compactMap { pts[$0] }.max().map { mine - $0 } }
+        let won: [(String, Bool)] = [
+            ("first", true), ("curse", game.mode == "cursed"), ("battle", game.mode == "attack"),
+            ("diplomat", winners.count > 1), ("bigtable", played.count >= 5),
+            ("close", lead == 1), ("landslide", (lead ?? 0) >= 30)
+        ]
+        earned.formUnion(won.filter(\.1).map(\.0))
+    }
+
+    /// The titles counted over all games.
+    mutating func finish(boxes: [String]) {
+        let reached: [(String, Bool)] = [
+            ("streak", longestWinRun >= 3), ("unstoppable", longestWinRun >= 5),
+            ("regular", games >= 20), ("veteran", games >= 50), ("legend", games >= 100),
+            ("globetrotter", wonBoxes.count >= 10),
+            ("collector", boxes.count > 1 && boxes.allSatisfy(playedBoxes.contains))
+        ]
+        earned.formUnion(reached.filter(\.1).map(\.0))
     }
 }

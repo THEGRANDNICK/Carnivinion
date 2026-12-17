@@ -51,7 +51,8 @@ struct Medal: View {
             .scaledToFit()
             .padding(size * 0.12)
             .frame(width: size, height: size)
-            .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xFFF8E2), Color(hex: 0xF6E2A8)], center: UnitPoint(x: 0.35, y: 0.3),
+            .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xFFF8E2), Color(hex: 0xF6E2A8)],
+                                                                 center: UnitPoint(x: 0.35, y: 0.3),
                                                      startRadius: 0, endRadius: size * 0.7)))
             .overlay(Circle().strokeBorder(ring, lineWidth: max(1.5, size / 14)))
             .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
@@ -211,7 +212,8 @@ struct ResultSheet: View {
     private func readPoints() {
         result.pts = [:]
         for (name, text) in points where result.p.contains(name) {
-            let value = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
+            let value = text.trimmingCharacters(in: .whitespaces)
+                .replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
             if let number = Double(value), number.isFinite { result.pts[name] = number }
         }
         result.autoCrown()
@@ -375,7 +377,9 @@ struct PlayerSheet: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(game.result!.w.contains(name) ? "👑 " : "")\(dateText(game))").font(.text(15).weight(.semibold))
-                            Text(game.result!.played.map { n in game.result!.pts[n].map { "\(n) (\($0.formatted(.number.grouping(.never))))" } ?? n }
+                            Text(game.result!.played.map { n in
+                                game.result!.pts[n].map { "\(n) (\($0.formatted(.number.grouping(.never))))" } ?? n
+                            }
                                 .joined(separator: ", "))
                                 .font(.text(13.5)).foregroundStyle(Theme.muted)
                         }
@@ -440,7 +444,8 @@ struct TitleGrid: View {
                 Button { open(id) } label: {
                     VStack(spacing: 4) {
                         Medal(id: id, size: 42, locked: !earned)
-                        Text(t("b_\(id)")).font(.fair(15)).foregroundStyle(earned ? Theme.text : Theme.muted).multilineTextAlignment(.center)
+                        Text(t("b_\(id)")).font(.fair(15))
+                            .foregroundStyle(earned ? Theme.text : Theme.muted).multilineTextAlignment(.center)
                         Text(earned ? t("b_\(id)D") : progress(id) ?? t("b_\(id)D"))
                             .font(.text(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                     }
@@ -454,7 +459,8 @@ struct TitleGrid: View {
     }
 
     private func progress(_ id: String) -> String? {
-        player?.progress(id).map { t("achProgress").replacingOccurrences(of: "{a}", with: "\($0.0)").replacingOccurrences(of: "{b}", with: "\($0.1)") }
+        player?.progress(id).map { t("achProgress").replacingOccurrences(of: "{a}", with: "\($0.0)")
+            .replacingOccurrences(of: "{b}", with: "\($0.1)") }
     }
 }
 
@@ -555,7 +561,8 @@ struct FameSheet: View {
             if let leader {
                 Image(systemName: "crown.fill").font(.system(size: 54)).foregroundStyle(Theme.gold)
                 Text(t("newLeadT")).font(.fair(30))
-                Text(leader.old.map { t("newLead").replacingOccurrences(of: "{a}", with: leader.new).replacingOccurrences(of: "{b}", with: $0) }
+                Text(leader.old.map { t("newLead").replacingOccurrences(of: "{a}", with: leader.new)
+                    .replacingOccurrences(of: "{b}", with: $0) }
                      ?? t("firstLead").replacingOccurrences(of: "{a}", with: leader.new))
                     .font(.text(18).weight(.semibold)).multilineTextAlignment(.center)
             } else {

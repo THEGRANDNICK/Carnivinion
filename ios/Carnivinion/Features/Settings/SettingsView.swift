@@ -188,6 +188,7 @@ struct SettingsView: View {
             SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
             StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
             SwitchRow(title: t("fast"), hint: t("fastHint"), isOn: $model.settings.fast)
+            SwitchRow(title: t("startPick"), hint: t("startPickHint"), isOn: $model.settings.startPick)
             SwitchRow(title: t("pickToggle"), isOn: $model.settings.pickManual)
             SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
             StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)

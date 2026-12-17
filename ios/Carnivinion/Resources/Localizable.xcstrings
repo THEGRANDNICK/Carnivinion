@@ -8790,6 +8790,40 @@
         }
       }
     },
+    "startPick": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit der Boxen-Auswahl beginnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start by choosing the boxes"
+          }
+        }
+      }
+    },
+    "startPickHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus: Jede Runde beginnt mit dem Glücksrad."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: every round starts with the wheel of fortune."
+          }
+        }
+      }
+    },
     "startShel": {
       "extractionState": "manual",
       "localizations": {
@@ -9789,6 +9823,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deal cards"
+          }
+        }
+      }
+    },
+    "toWheel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufall"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random"
           }
         }
       }

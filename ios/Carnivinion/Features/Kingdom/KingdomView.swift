@@ -162,8 +162,10 @@ struct KingdomView: View {
                 switch flow.stage {
                 case .boxes where flow.manual:
                     let none = (flow.boxes ?? []).isEmpty
-                    TentButton(title: t("randomCards")) { flow.dealCards() }.disabled(none).grayscale(none ? 1 : 0)
-                    TentButton(title: t("pickCards"), primary: true) { flow.toPick() }.disabled(none).grayscale(none ? 1 : 0)
+                    TentButton(title: t("toWheel"), id: "toWheel") { flow.go(to: .wheel) }
+                    // the boxes are tapped by default now, so dealing the cards at random is the main way on
+                    TentButton(title: t("pickCards")) { flow.toPick() }.disabled(none).grayscale(none ? 1 : 0)
+                    TentButton(title: t("randomCards"), primary: true) { flow.dealCards() }.disabled(none).grayscale(none ? 1 : 0)
                 case .kingdom where flow.picking:
                     TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
                     TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
@@ -513,7 +515,7 @@ struct AskResultSheet: View {
             Text(t("askResT")).font(.fair(24)).multilineTextAlignment(.center)
             Text(t("askResD")).font(.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Button(t("askResYes")) { pick(.result) }.buttonStyle(StallButtonStyle(current: true))
-            Button(t("askResNo")) { pick(.skip) }.buttonStyle(StallButtonStyle())
+            Button(t("askResNo")) { pick(.skip) }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("askResNo")
             Button(t("askResNever")) {
                 model.settings.askRes = false
                 pick(.skip)

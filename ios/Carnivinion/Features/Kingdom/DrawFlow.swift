@@ -54,6 +54,8 @@ final class DrawFlow {
         if let kingdom = model.currentGame?.kingdom {
             count = kingdom.boxes.count
             boxes = kingdom.boxes
+        } else if model.settings.startPick {
+            startManual()
         }
     }
 
@@ -65,7 +67,11 @@ final class DrawFlow {
         guard !busy, canReach(target) else { return }
         next = nil
         pending = false
-        if target == .wheel { manual = false }
+        if target == .wheel, manual {   // from the boxes tapped by hand to the wheel: a fresh draw
+            manual = false
+            boxes = nil
+            hit = []
+        }
         picking = manual && target == .kingdom && model.currentGame?.kingdom.boxes != boxes
         stage = target
     }
@@ -90,7 +96,7 @@ final class DrawFlow {
         stage = .kingdom
     }
 
-    /// `quick` false: always back to the wheel, as the name at the top does.
+    /// `quick` false: never quick mode, as the name at the top does; the round starts on the wheel or the boxes to tap.
     func newRound(quick: Bool = true) {
         next = nil
         pending = false
@@ -100,7 +106,11 @@ final class DrawFlow {
         boxes = nil
         hit = []
         stage = .wheel
-        if quick, model.settings.fast { dealAtOnce() }
+        if quick, model.settings.fast {
+            dealAtOnce()
+        } else if model.settings.startPick {
+            startManual()
+        }
     }
 
     /// Quick mode: the number, the boxes and the cards in one go; the steps above still lead back (web `ST.fast`).

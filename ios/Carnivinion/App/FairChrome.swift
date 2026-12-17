@@ -332,6 +332,8 @@ struct StageTitle: View {
 struct TentButton: View {
     let title: String
     var primary = false
+    /// For UI tests; the primary button is always "primaryAction".
+    var id = ""
     let action: () -> Void
 
     var body: some View {
@@ -357,7 +359,7 @@ struct TentButton: View {
         }
         .buttonStyle(PressStyle())
         .padding(.top, primary ? 44 : 34)
-        .accessibilityIdentifier(primary ? "primaryAction" : "")
+        .accessibilityIdentifier(primary ? "primaryAction" : id)
     }
 
     private struct TentBody: View {

@@ -77,6 +77,8 @@ struct Settings: Codable, Equatable {
     /// The number of boxes from the drum instead of the wheel (web `ST.pickManual`, `ST.pickN`).
     var pickManual = false
     var pickN = 2
+    /// A new round starts with the boxes to tap; the wheel is one button away (iOS only).
+    var startPick = true
     /// The first-run tour was shown (web `ST.tutSeen`).
     var tutSeen = false
     /// The friends sync of results (web `ST.sync`); repository and token are kept apart.
@@ -129,6 +131,7 @@ struct Settings: Codable, Equatable {
         pickManual = try c.decodeIfPresent(Bool.self, forKey: .pickManual) ?? d.pickManual
         pickN = try c.decodeIfPresent(Int.self, forKey: .pickN) ?? d.pickN
         tutSeen = try c.decodeIfPresent(Bool.self, forKey: .tutSeen) ?? d.tutSeen
+        startPick = try c.decodeIfPresent(Bool.self, forKey: .startPick) ?? d.startPick
         sync = try c.decodeIfPresent(SyncState.self, forKey: .sync) ?? d.sync
         favorites = try c.decodeIfPresent([Favorite].self, forKey: .favorites) ?? d.favorites
         custom = try c.decodeIfPresent([CustomCard].self, forKey: .custom) ?? d.custom

@@ -26,19 +26,22 @@ struct WheelStage: View {
             VStack(spacing: 8) {
                 question
                 count
-                wheelOrDrum(room: height - 450)
+                // the face must be seen whole; its stand and the counter may stand behind the buttons
+                wheelOrDrum(room: height - (short ? 190 : 340))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
     }
 
     @ViewBuilder private var question: some View {
-        if !short { StageTitle(title: t("q1"), lead: t("q1l")) }
-        ModeMenu(explains: !short).padding(.top, short ? 16 : 0)   // clear of the garland
+        // on a phone the "Spin!" button says what the lead says, and the wheel gets the line
+        if !short { StageTitle(title: t("q1"), lead: wide ? t("q1l") : "") }
+        // after the spin the count takes the place of the mode's description, so neither needs a line of its own
+        ModeMenu(explains: !short && flow.count == nil).padding(.top, short ? 16 : 0)   // clear of the garland
     }
 
     @ViewBuilder private var count: some View {
-        if !(flow.pickCount && !flow.busy), !(short && flow.count == nil) {
+        if !(flow.pickCount && !flow.busy), flow.count != nil {
             Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
                 .font(.fair(32))
                 .foregroundStyle(Theme.red)
@@ -47,7 +50,6 @@ struct WheelStage: View {
                 .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
                 .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
                 .contentTransition(.numericText())
-                .frame(minHeight: 50)
                 .accessibilityAddTraits(.updatesFrequently)
         }
     }
@@ -250,11 +252,13 @@ struct ModeMenu: View {
         // what the mode does, and the box it still needs (web `modeGrid`)
         if explains {
             Text(description)
+                .lineLimit(2)
                 .font(.text(14.5))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .halo()
                 .padding(.horizontal, 20)
+                .frame(minHeight: 44, alignment: .top)   // as tall as the count that replaces it after the spin
         }
     }
 

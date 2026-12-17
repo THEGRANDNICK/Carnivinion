@@ -87,7 +87,7 @@ final class FairAudio {
     private func pauseWhenQuiet(after seconds: Double) {
         idleCheck?.cancel()
         idleCheck = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(seconds + 1))
+            try? await Task.sleep(for: .seconds(seconds + 20))
             guard let self, !Task.isCancelled, !musicOn, shared.withLock({ $0.idle && $0.pending.isEmpty }) else { return }
             engine.pause()
         }

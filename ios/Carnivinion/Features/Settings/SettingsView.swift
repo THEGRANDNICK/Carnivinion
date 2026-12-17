@@ -89,7 +89,7 @@ struct SettingsView: View {
     private func current(_ tops: [String: CGFloat]) -> String {
         let ids = groups.map(\.0), height = tops["height"] ?? 0
         guard let end = tops["end"], end <= height + 2 else { return ids.last { (tops[$0] ?? .infinity) < 90 } ?? "coll" }
-        if let picked, (tops[picked] ?? .infinity) < height { return picked }
+        if let picked, let top = tops[picked], top > -1, top < height { return picked }
         return ids.last ?? "coll"
     }
 

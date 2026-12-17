@@ -62,6 +62,12 @@ struct Settings: Codable, Equatable {
     var syncRepo = ""
     /// Picture-pack files already loaded from the sync repository: path → git sha (web `ST.sync.assets`).
     var syncAssets: [String: String] = [:]
+    /// Everyone who ever played (web `ST.people`), and who played last (web `ST.lastPlayers`).
+    var people: [String] = []
+    var lastPlayers: [String] = []
+    var profiles: [String: Profile] = [:]
+    /// The leader and titles known last time, to celebrate what changed (web `ST.fame`).
+    var fame: Podium.Fame?
 
     init() {}
 
@@ -96,6 +102,10 @@ struct Settings: Codable, Equatable {
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? d.language
         syncRepo = try c.decodeIfPresent(String.self, forKey: .syncRepo) ?? d.syncRepo
         syncAssets = try c.decodeIfPresent([String: String].self, forKey: .syncAssets) ?? d.syncAssets
+        people = try c.decodeIfPresent([String].self, forKey: .people) ?? d.people
+        lastPlayers = try c.decodeIfPresent([String].self, forKey: .lastPlayers) ?? d.lastPlayers
+        profiles = try c.decodeIfPresent([String: Profile].self, forKey: .profiles) ?? d.profiles
+        fame = try c.decodeIfPresent(Podium.Fame.self, forKey: .fame) ?? d.fame
     }
 }
 
@@ -112,4 +122,19 @@ struct Game: Codable, Equatable, Identifiable {
     var date = Date()
     var kingdom: Kingdom
     var favorite = false
+    /// Who played and who won (web `e.res`); nil until entered.
+    var result: GameResult?
+
+    /// The Podium's view of it, if it has a result: played when the result was entered, else when drawn.
+    var played: PlayedGame? {
+        result.map { PlayedGame(result: $0, date: $0.t > 0 ? Date(timeIntervalSince1970: $0.t / 1000) : date, boxes: kingdom.boxes,
+                                mode: kingdom.mode) }
+    }
+}
+
+/// The titles a player shows on the podium, chosen in the profile (web `ST.profiles[name]`).
+struct Profile: Codable, Equatable {
+    var show: [String] = []
+    /// When it was chosen, ms since 1970 (web `t`).
+    var t: Double = 0
 }

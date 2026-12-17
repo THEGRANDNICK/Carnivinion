@@ -1,0 +1,601 @@
+import SwiftUI
+
+/// The sheets of the Podium, like the web's: a game's result, a player, a title, all titles and the fame moment.
+enum PodiumSheet: Identifiable, Hashable {
+    case result(UUID), player(String), title(String, player: String?), allTitles
+
+    var id: Self { self }
+}
+
+/// A sheet on parchment with a title and a ✕ (DESIGN §11).
+struct ParchmentSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) { content }
+                    .padding(16)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.surface)
+            .foregroundStyle(Theme.text)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }.accessibilityLabel(t("closeS"))
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+/// A title's medal: the web's cream medal with a bronze, silver or gold ring (`.badge.t?`).
+struct Medal: View {
+    let id: String
+    var size: CGFloat = 22
+    var locked = false
+
+    var body: some View {
+        let ring: Color = switch Podium.title(id)?.tier ?? .bronze {
+        case .bronze: Color(hex: 0xB9773E)
+        case .silver: Color(hex: 0xA9B2BD)
+        case .gold: Color(hex: 0xD6A032)
+        }
+        Image("badge-\(id)")
+            .resizable()
+            .scaledToFit()
+            .padding(size * 0.12)
+            .frame(width: size, height: size)
+            .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xFFF8E2), Color(hex: 0xF6E2A8)],
+                                                                 center: UnitPoint(x: 0.35, y: 0.3),
+                                                     startRadius: 0, endRadius: size * 0.7)))
+            .overlay(Circle().strokeBorder(ring, lineWidth: max(1.5, size / 14)))
+            .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
+            .grayscale(locked ? 1 : 0)
+            .opacity(locked ? 0.55 : 1)
+            .accessibilityLabel(t("b_\(id)"))
+    }
+}
+
+/// "Who played – who won?" (web `resultSheet`): names as chips, a crown and points per player, tie question, save.
+struct ResultSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let gameID: UUID
+    @State private var result = GameResult()
+    @State private var points: [String: String] = [:]
+    @State private var newName = ""
+    @State private var deleteArmed = false
+
+    var body: some View {
+        ParchmentSheet(title: t("resultT")) {
+            Text(t("resHint")).font(.text(15)).foregroundStyle(Theme.muted)
+            FlowRow(items: names) { name in
+                let on = result.p.contains(name)
+                Button(name) { toggle(name) }
+                    .buttonStyle(StallButtonStyle())
+                    .opacity(on ? 1 : 0.55)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            HStack {
+                TextField(t("newName"), text: $newName)
+                    .fairField()
+                    .submitLabel(.done)
+                    .onSubmit(addName)
+                Button("＋ " + t("addPlayer"), action: addName).buttonStyle(StallButtonStyle())
+            }
+            if !result.p.isEmpty {
+                Panel {
+                    ForEach(result.p, id: \.self) { name in row(name) }
+                }
+                .padding(.horizontal, -10)
+                if !result.manual && result.w.count > 1 { tieBox }
+                Text(t("autoCrownHint")).font(.text(14)).foregroundStyle(Theme.muted)
+            }
+            WrapLayout(spacing: 8, leading: true) {
+                Button(t("saveResult"), action: save)
+                if model.history.first(where: { $0.id == gameID })?.result != nil {
+                    Button(t("delResult")) { model.removeResult(for: gameID); dismiss() }.buttonStyle(StallButtonStyle(danger: true))
+                }
+                Button(deleteArmed ? t("sure") : t("delGame")) {
+                    guard deleteArmed else { deleteArmed = true; return }
+                    model.history.removeAll { $0.id == gameID }
+                    dismiss()
+                }
+                .buttonStyle(StallButtonStyle(danger: true))
+            }
+            .buttonStyle(StallButtonStyle())
+        }
+        .onAppear(perform: load)
+        .task(id: deleteArmed) {
+            guard deleteArmed else { return }
+            try? await Task.sleep(for: .seconds(3))
+            deleteArmed = false
+        }
+    }
+
+    private var names: [String] {
+        var all = model.settings.people
+        for name in result.p where !all.contains(name) { all.append(name) }
+        return all
+    }
+
+    private func row(_ name: String) -> some View {
+        let crowned = result.w.contains(name)
+        return HStack(spacing: 10) {
+            Button { crown(name) } label: {
+                Image(systemName: crowned ? "crown.fill" : "crown")
+                    .font(.system(size: 20))
+                    .foregroundStyle(crowned ? Theme.gold : Theme.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(name) \(t("won"))")
+            .accessibilityAddTraits(crowned ? .isSelected : [])
+            Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+            Button("±") { flipSign(name) }
+                .buttonStyle(StallButtonStyle())
+                .accessibilityLabel(Text(verbatim: "±"))
+            TextField(t("ptsShort"), text: Binding(get: { points[name] ?? "" }, set: { points[name] = $0; readPoints() }))
+                .keyboardType(.numbersAndPunctuation)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 70)
+                .fairField()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .overlay(alignment: .bottom) { DashedLine() }
+    }
+
+    /// "Tie! Who took fewer turns?" (web `tieBox`): picking one crowns them alone, by hand.
+    private var tieBox: some View {
+        VStack(spacing: 8) {
+            Text(t("tieQ")).font(.text(16).weight(.bold))
+            FlowRow(items: result.w + [""]) { name in
+                Button(name.isEmpty ? t("tieSame") : "👑 \(name)") {
+                    result.manual = true
+                    if !name.isEmpty { result.w = [name] }
+                    FairAudio.shared.play(.tin)
+                }
+                .buttonStyle(StallButtonStyle())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.sunk))
+    }
+
+    private func load() {
+        guard let game = model.history.first(where: { $0.id == gameID }) else { return }
+        result = game.result ?? GameResult(p: model.settings.lastPlayers)
+        points = result.pts.mapValues { $0.formatted(.number.grouping(.never)) }
+    }
+
+    private func toggle(_ name: String) {
+        if let index = result.p.firstIndex(of: name) {
+            result.p.remove(at: index)
+            result.w.removeAll { $0 == name }
+        } else {
+            result.p.append(name)
+        }
+        FairAudio.shared.play(.tin)
+    }
+
+    private func addName() {
+        let name = String(newName.filter { !"~|!".contains($0) }.trimmingCharacters(in: .whitespaces).prefix(24))
+        guard !name.isEmpty else { return }
+        if !model.settings.people.contains(name) { model.settings.people.append(name) }
+        if !result.p.contains(name) { result.p.append(name) }
+        newName = ""
+    }
+
+    /// The crown by hand: from then on the points no longer move it (web `data-rw`).
+    private func crown(_ name: String) {
+        result.manual = true
+        result.w = result.w.contains(name) ? result.w.filter { $0 != name } : [name]
+        FairAudio.shared.play(.tin)
+    }
+
+    private func flipSign(_ name: String) {
+        let value = (points[name] ?? "").trimmingCharacters(in: .whitespaces)
+        points[name] = value.hasPrefix("-") ? String(value.dropFirst()) : "-" + value
+        readPoints()
+    }
+
+    /// Like the web's `readPts`: a comma counts as a point, anything else that is no number is no points.
+    private func readPoints() {
+        result.pts = [:]
+        for (name, text) in points where result.p.contains(name) {
+            let value = text.trimmingCharacters(in: .whitespaces)
+                .replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
+            if let number = Double(value), number.isFinite { result.pts[name] = number }
+        }
+        result.autoCrown()
+    }
+
+    private func save() {
+        readPoints()
+        guard result.p.count >= 2 else { model.toast = t("needPlayers"); return }
+        guard !result.w.filter(result.p.contains).isEmpty else { model.toast = t("needWinner"); return }
+        model.saveResult(result, for: gameID)
+        let winners = result.w.filter(result.p.contains)
+        model.toast = "\(t("resSaved")) – \(winners.joined(separator: " & ")) \(winners.count > 1 ? "(\(t("wonTie")))" : t("won")) 👑"
+        FairAudio.shared.fanfare()
+        dismiss()
+    }
+}
+
+/// The podium itself (web `podiumSheet`): the three stands, the table of the ranked and the not-yet-ranked.
+struct PodiumStandings: View {
+    @Environment(AppModel.self) private var model
+    let show: (PodiumSheet) -> Void
+    @State private var celebration = 0
+
+    var body: some View {
+        let all = Podium.standings(model.playedGames)
+        let ranked = all.filter { $0.games >= Podium.minGames }, waiting = all.filter { $0.games < Podium.minGames }
+        let titles = Podium.players(model.playedGames, owned: model.engine().ownedBoxes())
+        if all.isEmpty {
+            EmptyState(icon: "crown", text: t("podiumEmpty"))
+        } else {
+            VStack(spacing: 16) {
+                ZStack {
+                    HStack(alignment: .bottom, spacing: 8) {
+                        ForEach([1, 0, 2], id: \.self) { place in
+                            stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
+                        }
+                    }
+                    Confetti(trigger: celebration)
+                }
+                Panel {
+                    tableRow(["#", "", t("scoreCol"), t("wins"), t("games"), t("best")], header: true)
+                    ForEach(Array(ranked.enumerated()), id: \.element.name) { index, s in
+                        Button { show(.player(s.name)) } label: {
+                            tableRow(["\(index + 1)", s.name, percent(s.score), "\(s.wins)", "\(s.games)", best(s.best)],
+                                     titles: shown(s.name, titles))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if !waiting.isEmpty {
+                        tableRow(["", t("unranked").replacingOccurrences(of: "{n}", with: "\(Podium.minGames)")], header: true)
+                        ForEach(waiting, id: \.name) { s in
+                            Button { show(.player(s.name)) } label: {
+                                tableRow(["–", s.name, "–", "\(s.wins)", "\(s.games)", best(s.best)], titles: shown(s.name, titles))
+                                    .opacity(0.65)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                Text(t("tapPlayer")).font(.text(14)).foregroundStyle(Theme.muted)
+                Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
+                    .buttonStyle(StallButtonStyle())
+                Text(t("podiumRule")).font(.text(14)).foregroundStyle(Theme.muted).halo()
+            }
+            .onAppear {
+                celebration += 1
+                FairAudio.shared.fanfare()
+            }
+        }
+    }
+
+    private func shown(_ name: String, _ titles: [String: Podium.Player]) -> [String] {
+        Podium.shown(titles[name]?.earned ?? [], picked: model.settings.profiles[name]?.show)
+    }
+
+    private func percent(_ score: Double) -> String { "\(Int((score * 100).rounded())) %" }
+    private func best(_ value: Double?) -> String { value.map { $0.formatted(.number.grouping(.never)) } ?? "–" }
+
+    /// One stand: 1 in the middle and highest, the crown on the winner (web `.pstand`).
+    private func stand(_ s: Podium.Standing?, place: Int, titles: [String: Podium.Player]) -> some View {
+        VStack(spacing: 4) {
+            if let s {
+                if place == 1 { Image(systemName: "crown.fill").foregroundStyle(Theme.gold).font(.system(size: 26)) }
+                Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(0.6)
+                HStack(spacing: 2) { ForEach(shown(s.name, titles), id: \.self) { Medal(id: $0, size: 20) } }
+                Text("\(percent(s.score)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
+                    .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Text("\(place)")
+                .font(.fair(30))
+                .foregroundStyle(Theme.paleGold)
+                .frame(maxWidth: .infinity)
+                .frame(height: [110, 80, 60][place - 1])
+                .background(RoundedRectangle(cornerRadius: 6).fill(place == 1 ? Theme.red : place == 2 ? Theme.blue : Theme.green))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.gold, lineWidth: 2))
+                .shadow(color: .black.opacity(0.3), radius: 4, y: 4)
+                .opacity(s == nil ? 0.35 : 1)
+        }
+        .foregroundStyle(Theme.text)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tableRow(_ cells: [String], header: Bool = false, titles: [String] = []) -> some View {
+        HStack(spacing: 6) {
+            Text(cells[0]).frame(width: 22, alignment: .leading)
+            HStack(spacing: 3) {
+                Text(cells[1]).lineLimit(1)
+                ForEach(titles, id: \.self) { Medal(id: $0, size: 16) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if cells.count > 2 {
+                ForEach(2..<cells.count, id: \.self) { i in
+                    Text(cells[i]).frame(width: i == 2 ? 62 : 40, alignment: .trailing).fontWeight(i == 2 && !header ? .bold : .regular)
+                }
+            }
+        }
+        .font(header ? .text(12.5).weight(.bold) : .text(15))
+        .foregroundStyle(header ? Theme.muted : Theme.text)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, header ? 6 : 10)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) { DashedLine() }
+    }
+}
+
+/// A player's games and titles (web `playerSheet`): the three shown, the earned, those still to hunt, rename and delete.
+struct PlayerSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let show: (PodiumSheet) -> Void
+    @State private var newName = ""
+    @State private var deleteArmed = false
+
+    var body: some View {
+        let me = Podium.players(model.playedGames, owned: model.engine().ownedBoxes())[name]
+        let earned = me?.earned ?? []
+        let shown = Podium.shown(earned, picked: model.settings.profiles[name]?.show)
+        ParchmentSheet(title: t("playerT").replacingOccurrences(of: "{p}", with: name)) {
+            heading(t("achShow"))
+            HStack(spacing: 10) {
+                ForEach(0..<3, id: \.self) { i in
+                    if i < shown.count { Medal(id: shown[i], size: 44) } else {
+                        Circle().strokeBorder(Theme.line, lineWidth: 2).background(Circle().fill(Theme.sunk)).frame(width: 44, height: 44)
+                    }
+                }
+            }
+            let got = Podium.titles.filter { earned.contains($0.id) }, hunt = Podium.titles.filter { !earned.contains($0.id) }
+            if !got.isEmpty {
+                Text(t("achShowHint")).font(.text(14)).foregroundStyle(Theme.muted)
+                TitleGrid(ids: got.map(\.id), player: me, earned: true) { show(.title($0, player: name)) }
+            }
+            heading("\(t("achHunt")) (\(hunt.count))")
+            TitleGrid(ids: hunt.map(\.id), player: me, earned: false) { show(.title($0, player: name)) }
+            heading(t("games"))
+            Panel {
+                ForEach(model.history.filter { $0.result?.played.contains(name) ?? false }) { game in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(game.result!.w.contains(name) ? "👑 " : "")\(dateText(game))").font(.text(15).weight(.semibold))
+                            Text(game.result!.played.map { n in
+                                game.result!.pts[n].map { "\(n) (\($0.formatted(.number.grouping(.never))))" } ?? n
+                            }
+                                .joined(separator: ", "))
+                                .font(.text(13.5)).foregroundStyle(Theme.muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Button(t("result")) { show(.result(game.id)) }.buttonStyle(StallButtonStyle())
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { DashedLine() }
+                }
+            }
+            .padding(.horizontal, -10)
+            heading(t("renameP"))
+            Text(t("renameHint")).font(.text(14)).foregroundStyle(Theme.muted)
+            HStack {
+                TextField(name, text: $newName).fairField().submitLabel(.done).onSubmit(rename)
+                Button(t("renameDo"), action: rename).buttonStyle(StallButtonStyle())
+            }
+            Button(deleteArmed ? t("sure") : t("delPlayerGames").replacingOccurrences(of: "{p}", with: name)) {
+                guard deleteArmed else { deleteArmed = true; return }
+                let gone = model.deletePlayer(name)
+                model.toast = t("deletedN").replacingOccurrences(of: "{n}", with: "\(gone)")
+                dismiss()
+            }
+            .buttonStyle(StallButtonStyle(danger: true))
+            .padding(.top, 8)
+        }
+        .task(id: deleteArmed) {
+            guard deleteArmed else { return }
+            try? await Task.sleep(for: .seconds(3))
+            deleteArmed = false
+        }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.fair(19)).padding(.top, 6).accessibilityAddTraits(.isHeader)
+    }
+
+    private func dateText(_ game: Game) -> String {
+        game.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
+    }
+
+    private func rename() {
+        let to = String(newName.filter { !"~|!".contains($0) }.trimmingCharacters(in: .whitespaces).prefix(24))
+        guard !to.isEmpty, to != name else { return }
+        model.renamePlayer(name, to: to)
+        model.toast = t("renamed")
+        dismiss()
+    }
+}
+
+/// Medal tiles: name and what it takes, or how far along (web `.achgrid`).
+struct TitleGrid: View {
+    let ids: [String]
+    let player: Podium.Player?
+    let earned: Bool
+    let open: (String) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+            ForEach(ids, id: \.self) { id in
+                Button { open(id) } label: {
+                    VStack(spacing: 4) {
+                        Medal(id: id, size: 42, locked: !earned)
+                        Text(t("b_\(id)")).font(.fair(15))
+                            .foregroundStyle(earned ? Theme.text : Theme.muted).multilineTextAlignment(.center)
+                        Text(earned ? t("b_\(id)D") : progress(id) ?? t("b_\(id)D"))
+                            .font(.text(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 120, alignment: .top)
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.sunk))
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+    }
+
+    private func progress(_ id: String) -> String? {
+        player?.progress(id).map { t("achProgress").replacingOccurrences(of: "{a}", with: "\($0.0)")
+            .replacingOccurrences(of: "{b}", with: "\($0.1)") }
+    }
+}
+
+/// One title (web `achSheet`): what it takes, who has it, and showing it on the podium.
+struct TitleSheet: View {
+    @Environment(AppModel.self) private var model
+    let id: String
+    let player: String?
+    let show: (PodiumSheet) -> Void
+
+    var body: some View {
+        let all = Podium.players(model.playedGames, owned: model.engine().ownedBoxes())
+        let me = player.flatMap { all[$0] }
+        let got = me?.earned.contains(id) ?? false
+        let holders = all.values.filter { $0.earned.contains(id) }.map(\.name).sorted()
+        let title = Podium.title(id)
+        ParchmentSheet(title: t("b_\(id)")) {
+            VStack(spacing: 8) {
+                Medal(id: id, size: 84)
+                Text(t("tier" + (title?.tier.rawValue.uppercased() ?? "B")) + (title?.holder == true ? " · " + t("achHolder") : ""))
+                    .font(.text(14).weight(.bold)).foregroundStyle(Theme.muted)
+                let progress = !got ? me?.progress(id).map { " · " + t("achProgress").replacingOccurrences(of: "{a}", with: "\($0.0)")
+                    .replacingOccurrences(of: "{b}", with: "\($0.1)") } ?? "" : ""
+                Text(t("b_\(id)D") + progress).font(.text(16)).multilineTextAlignment(.center)
+                Text("\(t("achHolders")): \(holders.isEmpty ? t("achNobody") : holders.joined(separator: ", "))")
+                    .font(.text(14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                if got, let player {
+                    let shown = Podium.shown(me?.earned ?? [], picked: model.settings.profiles[player]?.show)
+                    Button(shown.contains(id) ? t("achUnpin") : t("achPin")) { pin(player, shown: shown) }
+                        .buttonStyle(StallButtonStyle())
+                }
+            }
+            .frame(maxWidth: .infinity)
+            if let player {
+                Button("‹ \(player)") { show(.player(player)) }.buttonStyle(StallButtonStyle())
+            }
+        }
+    }
+
+    private func pin(_ player: String, shown: [String]) {
+        if shown.contains(id) {
+            model.setShown(player, shown.filter { $0 != id })
+        } else if shown.count >= 3 {
+            model.toast = t("achMax3")
+            return
+        } else {
+            model.setShown(player, shown + [id])
+        }
+        FairAudio.shared.play(.tin)
+    }
+}
+
+/// Every title, who holds it (web `allAchSheet`).
+struct AllTitlesSheet: View {
+    @Environment(AppModel.self) private var model
+    let show: (PodiumSheet) -> Void
+
+    var body: some View {
+        let all = Podium.players(model.playedGames, owned: model.engine().ownedBoxes())
+        ParchmentSheet(title: t("achAll")) {
+            Panel {
+                ForEach(Podium.titles, id: \.id) { title in
+                    let holders = all.values.filter { $0.earned.contains(title.id) }.map(\.name).sorted()
+                    Button { show(.title(title.id, player: nil)) } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Medal(id: title.id, size: 38, locked: holders.isEmpty)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(t("b_\(title.id)"))  ").font(.fair(16)) + Text(t("tier" + title.tier.rawValue.uppercased()))
+                                    .font(.text(12).weight(.bold)).foregroundColor(Theme.muted)
+                                Text(t("b_\(title.id)D")).font(.text(13.5)).foregroundStyle(Theme.muted)
+                                Text(holders.isEmpty ? t("achNobody") : holders.joined(separator: ", ")).font(.text(13.5).weight(.bold))
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                        .overlay(alignment: .bottom) { DashedLine() }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, -10)
+        }
+    }
+}
+
+/// "New leader!" and new titles after a result (web `celebrateChanges`): the throne, the medals, confetti and two fanfares.
+struct FameSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let leader: (new: String, old: String?)?
+    let gained: [(name: String, id: String)]
+    let toPodium: () -> Void
+    @State private var celebration = 0
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let leader {
+                Image(systemName: "crown.fill").font(.system(size: 54)).foregroundStyle(Theme.gold)
+                Text(t("newLeadT")).font(.fair(30))
+                Text(leader.old.map { t("newLead").replacingOccurrences(of: "{a}", with: leader.new)
+                    .replacingOccurrences(of: "{b}", with: $0) }
+                     ?? t("firstLead").replacingOccurrences(of: "{a}", with: leader.new))
+                    .font(.text(18).weight(.semibold)).multilineTextAlignment(.center)
+            } else {
+                Text(t("newBadge")).font(.fair(30))
+            }
+            ForEach(Array(gained.enumerated()), id: \.offset) { _, item in
+                HStack(spacing: 12) {
+                    Medal(id: item.id, size: 46)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.name).font(.fair(18))
+                        Text(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.red)
+                        Text(t("b_\(item.id)D")).font(.text(13.5)).foregroundStyle(Theme.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            HStack(spacing: 10) {
+                Button { dismiss(); toPodium() } label: { Label(t("podium"), systemImage: "crown.fill") }
+                Button(t("hooray")) { dismiss() }
+            }
+            .buttonStyle(StallButtonStyle())
+        }
+        .foregroundStyle(Theme.text)
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.surface)
+        .overlay { Confetti(trigger: celebration).allowsHitTesting(false) }
+        .presentationDetents([.medium, .large])
+        .task {
+            celebration += 1
+            FairAudio.shared.fanfare()
+            FairAudio.shared.fanfare(delay: 0.65)
+        }
+        .sensoryFeedback(.success, trigger: celebration)
+    }
+}

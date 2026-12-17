@@ -46,6 +46,13 @@ struct PicturesPanel: View {
             }
         }
         .sheet(item: $report) { ImportReportView(report: $0.report) }
+        // the armed delete button disarms after four seconds or when the page goes (web `delall`)
+        .task(id: deleteArmed) {
+            guard deleteArmed else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { deleteArmed = false }
+        }
+        .onDisappear { deleteArmed = false }
     }
 
     private var pictureCount: String {

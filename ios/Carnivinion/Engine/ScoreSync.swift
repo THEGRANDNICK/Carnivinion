@@ -145,10 +145,13 @@ struct SyncLocal {
         file.profiles = profiles
         let local = Set(history.map(\.syncKey))
         let kept = state.hideBefore == nil ? [] : state.remoteGames.filter { !local.contains($0.id) && !state.isDeleted($0) }
+        // a kingdom that came from the file keeps the website's code: the same cards, but traits may be in another order
+        let theirs = Dictionary(state.remoteGames.compactMap { e in e.k.map { (e.id, $0) } }, uniquingKeysWith: { a, _ in a })
         let mine = history.compactMap { game -> ScoreFile.Entry? in
             guard let result = game.result else { return nil }
+            let code = theirs[game.syncKey].flatMap { decode($0) == game.kingdom ? $0 : nil } ?? encode(game.kingdom)
             let entry = ScoreFile.Entry(id: game.syncKey, ts: (game.date.timeIntervalSince1970 * 1000).rounded(),
-                                        k: game.kingdom.supply.isEmpty ? nil : encode(game.kingdom), res: result)
+                                        k: game.kingdom.supply.isEmpty ? nil : code, res: result)
             return state.isDeleted(entry) ? nil : entry
         }
         file.games = (kept + mine).sorted { $0.id < $1.id }

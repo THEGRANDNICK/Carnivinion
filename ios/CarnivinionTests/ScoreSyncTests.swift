@@ -114,4 +114,20 @@ final class ScoreSyncTests: XCTestCase {
         XCTAssertEqual(me.state.shownDevices.map(\.id), ["dweb12345"])
         XCTAssertEqual(me.state.devices["dweb12345"]?.name, "Nico")
     }
+
+    /// A kingdom from the friends' file goes back out with the website's own code, so the two never take turns rewriting it.
+    func testAKingdomFromTheFileKeepsItsCode() throws {
+        let code = "gBAAVKXNcmc3iaRIGkRCDRQELOsMeJmAAyzppWGDQeJvAOg" // traits in the website's order, not sorted
+        XCTAssertNotEqual(codes.encode(try XCTUnwrap(codes.decode(code))), code, "the fixture must need the fix")
+        let json = """
+        {"v":1,"people":["Ann"],"del":{},"devices":{},"profiles":{},
+         "games":[{"id":"h1791997030421","ts":1791997030420,"k":"\(code)","res":{"p":["Ann"],"w":["Ann"],"t":5}}]}
+        """
+        var me = local()
+        me.merge(try file(json))
+        XCTAssertEqual(me.payload.games.first?.k, code)
+        me.state.devices = try file(json).devices
+        XCTAssertEqual(me.payload.normalized.games, try file(json).normalized.games, "nothing to write back")
+    }
 }
+

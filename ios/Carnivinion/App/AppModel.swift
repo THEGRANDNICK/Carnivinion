@@ -114,15 +114,19 @@ final class AppModel {
     /// Games the Podium can sweep away: on the web the favourites are a list of their own and outlive
     /// both deletes, so here a favourite stays, and so does the kingdom on the table.
     /// Results come with the Podium (#7); until then no game has one.
-    var gamesWithoutResult: [Game] { history.filter { !$0.favorite && $0.id != currentGameID } }
+    var gamesWithoutResult: [Game] { history.filter { $0.result == nil && !$0.favorite && $0.id != currentGameID } }
 
-    /// "Spiele ohne Ergebnis löschen" (web `delnores`) and, until results exist, "Ganzen Verlauf löschen"
-    /// (web `clearhist`). Returns how many games went.
+    /// "Spiele ohne Ergebnis löschen" (web `delnores`). Favourites and the kingdom on the table stay. Returns how many went.
     @discardableResult
     func deleteGamesWithoutResult() -> Int {
-        let before = history.count
+        let gone = Set(gamesWithoutResult.map(\.id))
+        history.removeAll { gone.contains($0.id) }
+        return gone.count
+    }
+
+    /// "Ganzen Verlauf löschen" (web `clearhist`): every game, results too, but favourites and the kingdom on the table stay.
+    func clearHistory() {
         history.removeAll { !$0.favorite && $0.id != currentGameID }
-        return before - history.count
     }
 
     private func update(_ id: UUID, _ change: (inout Game) -> Void) {
@@ -130,9 +134,83 @@ final class AppModel {
         change(&history[index])
     }
 
-    /// Like the web app: at most 60 games without a result (results come with the Podium).
+    /// Like the web app: games with a result stay, of the others the newest 60.
     private func trimHistory() {
-        if history.count > 60 { history = Array(history.prefix(60)) }
+        var open = 0
+        history = history.filter { game in
+            if game.result != nil { return true }
+            open += 1
+            return open <= 60
+        }
+    }
+
+    // MARK: results
+
+    var playedGames: [PlayedGame] { history.compactMap(\.played) }
+
+    /// What the last result changed: a new leader and titles gained (web `celebrateChanges`); shown once, then cleared.
+    var fameNews: (leader: (new: String, old: String?)?, gained: [(name: String, id: String)])?
+
+    /// Stores a result like the web's `saveresult`: only who really played, the time, the names remembered.
+    func saveResult(_ result: GameResult, for id: UUID) {
+        var stored = result
+        stored.w = result.w.filter(result.p.contains)
+        stored.t = (Date().timeIntervalSince1970 * 1000).rounded()
+        stored.p = stored.played
+        update(id) { $0.result = stored }
+        for name in result.p where !settings.people.contains(name) { settings.people.append(name) }
+        settings.lastPlayers = result.p
+        settings.players = max(2, min(6, result.p.count))
+        celebrate()
+    }
+
+    func removeResult(for id: UUID) {
+        update(id) { $0.result = nil }
+        settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
+    }
+
+    /// Compares with what was known before and keeps the news for the fame sheet.
+    private func celebrate() {
+        let now = Podium.fame(playedGames, owned: engine().ownedBoxes())
+        let news = Podium.news(from: settings.fame, to: now)
+        settings.fame = now
+        if news.leader != nil || !news.gained.isEmpty { fameNews = news }
+    }
+
+    /// Renames a player in every result, or merges two (web `renamePlayer`).
+    func renamePlayer(_ from: String, to: String) {
+        let now = (Date().timeIntervalSince1970 * 1000).rounded()
+        let swap = { (name: String) in name == from ? to : name }
+        for index in history.indices {
+            guard var result = history[index].result, result.p.contains(from) else { continue }
+            result.p = unique(result.p.map(swap))
+            result.w = unique(result.w.map(swap))
+            result.pts = Dictionary(result.pts.map { (swap($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+            result.t = now
+            history[index].result = result
+        }
+        if let profile = settings.profiles.removeValue(forKey: from) { settings.profiles[to] = Profile(show: profile.show, t: now) }
+        settings.people = unique(settings.people.map(swap))
+        settings.lastPlayers = unique(settings.lastPlayers.map(swap))
+    }
+
+    /// Deletes every game the player took part in (web `delplayer`). Returns how many went.
+    @discardableResult
+    func deletePlayer(_ name: String) -> Int {
+        let before = history.count
+        history.removeAll { $0.result?.played.contains(name) ?? false }
+        settings.people.removeAll { $0 == name }
+        return before - history.count
+    }
+
+    /// Up to three titles shown on the podium (web `setShown`).
+    func setShown(_ name: String, _ ids: [String]) {
+        settings.profiles[name] = Profile(show: Array(ids.prefix(3)), t: (Date().timeIntervalSince1970 * 1000).rounded())
+    }
+
+    private func unique(_ names: [String]) -> [String] {
+        var seen = Set<String>()
+        return names.filter { seen.insert($0).inserted }
     }
 
     // MARK: words

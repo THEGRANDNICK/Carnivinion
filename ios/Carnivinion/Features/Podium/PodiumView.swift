@@ -2,13 +2,15 @@ import SwiftUI
 
 /// Podium: what did we play, who won? Laid out like the web's history page: a wooden switch between
 /// history and favourites, the podium sign, and one cream card per game with stall buttons.
-/// Results, the podium itself and achievements follow (milestone 4).
+/// A game's result, the podium itself, players and their titles open as sheets.
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var page = Page.history
     /// The delete button tapped once: it reads "Sicher?" and disarms after three seconds (web `clearhist`).
     @State private var armed: Sweep?
+    @State private var sheet: PodiumSheet?
+    @State private var fame = false
 
     enum Page: Hashable { case history, favorites, podium }
     enum Sweep: Hashable { case noResult, all, game(UUID) }
@@ -33,7 +35,7 @@ struct PodiumView: View {
                     .accessibilityAddTraits(page == .podium ? .isSelected : [])
                 }
                 switch page {
-                case .podium: EmptyState(icon: "crown", text: t("podiumEmpty") + "\n" + t("comingSoon"))
+                case .podium: PodiumStandings { sheet = $0 }
                 case .history: list(model.history, empty: EmptyState(icon: "clock.arrow.circlepath", text: t("noHistory")))
                 case .favorites: list(model.history.filter(\.favorite), empty: EmptyState(icon: "star", text: t("noFav")))
                 }
@@ -44,6 +46,23 @@ struct PodiumView: View {
             .onTapGesture { armed = nil }
         }
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
+        .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }) { sheet in
+            Group {
+                switch sheet {
+                case .result(let id): ResultSheet(gameID: id)
+                case .player(let name): PlayerSheet(name: name) { self.sheet = $0 }
+                case .title(let id, let player): TitleSheet(id: id, player: player) { self.sheet = $0 }
+                case .allTitles: AllTitlesSheet { self.sheet = $0 }
+                }
+            }
+            .environment(model)
+            .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+        }
+        .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }) {
+            if let news = model.fameNews {
+                FameSheet(leader: news.leader, gained: news.gained) { page = .podium }
+            }
+        }
         .onChange(of: page) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {
@@ -63,7 +82,7 @@ struct PodiumView: View {
                 sweepButton(.noResult, "\(t("delNoRes")) (\(open))").frame(maxWidth: .infinity)
             }
             ForEach(games) { gameCard($0) }
-            if page == .history, open > 0 {
+            if page == .history, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
                 sweepButton(.all, t("clearAll"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
@@ -76,10 +95,10 @@ struct PodiumView: View {
         Button(armed == sweep ? t("sure") : title) {
             guard armed == sweep else { armed = sweep; return }
             armed = nil
-            if case .game(let id) = sweep {
-                model.history.removeAll { $0.id == id }
-            } else {
-                model.deleteGamesWithoutResult()
+            switch sweep {
+            case .game(let id): model.history.removeAll { $0.id == id }
+            case .noResult: model.deleteGamesWithoutResult()
+            case .all: model.clearHistory()
             }
         }
         .buttonStyle(StallButtonStyle(danger: true))
@@ -97,12 +116,14 @@ struct PodiumView: View {
             Text(summary(game.kingdom))
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
+            if let result = game.result { resultLine(result) }
             // side by side, or one under the other at the largest text sizes so nothing is cut
             let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 8))
+                : AnyLayout(WrapLayout(spacing: 8, leading: true))
             buttons {
                 Button(t("open")) { model.open(game) }
                 if page == .history {
+                    Button("👑 \(t("result"))") { sheet = .result(game.id) }
                     Button("\(game.favorite ? "★" : "☆") \(t("favorite"))") { toggleFavorite(game) }
                         .accessibilityLabel(t("favorite"))
                         .accessibilityAddTraits(game.favorite ? .isSelected : [])
@@ -119,6 +140,16 @@ struct PodiumView: View {
         .padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
         .shadow(color: .black.opacity(0.18), radius: 8, y: 6)
+    }
+
+    /// "👑 Ann with Ben (31), Cid (20)" (web `.resline`).
+    private func resultLine(_ result: GameResult) -> some View {
+        let others = result.p.filter { !result.w.contains($0) }
+            .map { n in result.pts[n].map { "\(n) (\($0.formatted(.number.grouping(.never))))" } ?? n }
+        return (Text("👑 ") + Text(result.w.joined(separator: " & ")).bold() + Text(others.isEmpty ? "" : " \(t("with")) " + others.joined(separator: ", ")))
+            .font(.text(15))
+            .foregroundStyle(Theme.text)
+            .padding(.top, 2)
     }
 
     /// The kingdom cards, then the landscapes after a bar (web `kingdomSummary`).

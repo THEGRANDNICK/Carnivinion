@@ -133,6 +133,8 @@ for (const id of ['kingdom', 'saved', 'scan', 'settings']) {
   ART[`tab-${id}`] = [sized(paint(ICONS[id], LIGHT, 'ink'), 24, 24), sized(paint(ICONS[id], DARK, 'ink'), 24, 24)];
   ART[`tab-${id}-off`] = [sized(paint(ICONS[id], LIGHT, 'muted'), 24, 24), sized(paint(ICONS[id], DARK, 'muted'), 24, 24)];
 }
+// the 20 title medals (web `BADGESVG`), drawn on the cream medal in #3A2618 like the web's `.badge svg`
+for (const [id, svg] of Object.entries(JSON.parse(lines[lineStarting('const BADGESVG = ')].replace(/^const BADGESVG = /, '').replace(/;\s*$/, '')))) ART[`badge-${id}`] = [sized(svg.replace(/currentColor/g, '#3A2618'), 24, 24), null];
 const ARTDIR = path.join(RES, 'Art.xcassets');
 const artFiles = [[path.join(ARTDIR, 'Contents.json'), JSON.stringify({ info: assetInfo }, null, 2) + '\n']];
 for (const [id, [light, dark]] of Object.entries(ART)) {

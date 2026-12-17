@@ -29,6 +29,7 @@ struct BoxStage: View {
                 }
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in new > old }   // each box hit
     }
 
     /// The drawn boxes so far (web `.pickedbox`).

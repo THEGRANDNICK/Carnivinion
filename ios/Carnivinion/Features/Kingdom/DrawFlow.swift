@@ -78,6 +78,7 @@ final class DrawFlow {
     var segments: [Int] { Wheel.segments(Array(model.engine().wheelRange())) }
 
     /// Spins to a random segment like the web: five turns plus the way to it, a little off-centre, easing out.
+    /// With Reduce Motion the wheel only turns to its segment, without spinning.
     func spin() async {
         guard !busy else { return }
         next = nil
@@ -93,17 +94,21 @@ final class DrawFlow {
         let index = Int.random(in: 0..<values.count)
         let centre = (Double(index) + 0.5) * angle
         let base = ((-centre - rotation).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-        let target = rotation + 360 * 5 + base + Double.random(in: -0.35...0.35) * angle
-        let duration = reduceMotion ? 0.5 : 4.8
+        let target = rotation + (reduceMotion ? 0 : 360 * 5) + base + Double.random(in: -0.35...0.35) * angle
         busy = true
         skip = false
         count = nil
         let start = rotation
-        withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: duration)) { rotation = target }
-        await tick(from: start, to: target, segment: angle, duration: duration)
+        if reduceMotion {
+            rotation = target
+        } else {
+            withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 4.8)) { rotation = target }
+            await tick(from: start, to: target, segment: angle, duration: 4.8)
+        }
         if skip { withTransaction(Transaction(animation: nil)) { rotation = target } }
         busy = false
         count = values[index]
+        AccessibilityNotification.Announcement("\(values[index]) " + t(values[index] == 1 ? "oneBox" : "nBoxes")).post()
         celebration += 1
         FairAudio.shared.fanfare()
         advance(after: skip ? 0.5 : 1.3) { await self.toBoxes() }
@@ -153,6 +158,7 @@ final class DrawFlow {
         }
         busy = false
         boxes = result
+        AccessibilityNotification.Announcement(result.map(model.boxName).joined(separator: ", ")).post()
         celebration += 1
         FairAudio.shared.fanfare()
         advance(after: skip ? 0.5 : 1.3) { self.dealCards() }

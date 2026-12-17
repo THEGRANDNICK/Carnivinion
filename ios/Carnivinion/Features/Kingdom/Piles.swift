@@ -51,6 +51,7 @@ struct PileCard: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .sensoryFeedback(.selection, trigger: lock)
                     .offset(x: 17, y: -17)
                     .accessibilityLabel(t(lock == .locked ? "unkeep" : "keep"))
                 }

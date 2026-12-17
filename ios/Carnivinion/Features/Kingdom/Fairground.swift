@@ -258,6 +258,7 @@ struct StepBar: View {
                 Button { flow.go(to: stage) } label: {
                     HStack(spacing: 8) {
                         Text(done ? "✓" : "\(stage.rawValue + 1)")
+                            .accessibilityLabel(done ? t("done") : "\(stage.rawValue + 1)")
                             .font(.fair(15, relativeTo: .subheadline))
                             .frame(width: 24, height: 24)
                             .background(Circle().fill(done ? Theme.green : current ? Theme.gold : Theme.sunk))

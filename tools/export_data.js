@@ -109,6 +109,13 @@ sceneSvg = sceneSvg
   .replace(/<path d="M-20 [\d.]+Q720 [\d.]+ 1460 [\d.]+"[^>]*\/>/g, '')
   .replace(/<path class="bunt"[^>]*\/>/g, '')
   .replace(sails, '');
+// …and the two ravens that perch on those garlands would sit on nothing: cut each whole group, nested <g>s included
+for (let i; (i = sceneSvg.indexOf('<g class="sraven"')) >= 0;) {
+  let depth = 0, j = i;
+  do { const open = sceneSvg.indexOf('<g', j + 1), close = sceneSvg.indexOf('</g>', j + 1);
+    if (open >= 0 && open < close) { depth++; j = open; } else { depth--; j = close; } } while (depth >= 0);
+  sceneSvg = sceneSvg.slice(0, i) + sceneSvg.slice(j + 4);
+}
 const plain = svg => svg.replace(/ (class|style|aria-hidden)="[^"]*"/g, '').replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ');
 const sized = (svg, w, h) => plain(svg).replace(/<svg ([^>]*)>/, (_, attrs) => `<svg ${attrs.replace(/ (width|height)="[^"]*"/g, '')} width="${w}" height="${h}">`);
 const LIGHT = { 'hill-far': '#A9C3A0', 'hill-near': '#7FA56E', grass: '#5E8A4E', castle: '#8FA3AE', ink: '#2B2118', muted: '#6B5A47' };

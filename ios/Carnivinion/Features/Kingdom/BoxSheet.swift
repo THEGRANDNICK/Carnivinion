@@ -39,6 +39,7 @@ struct BoxSheet: View {
     let box: String
     @State private var picked: PhotosPickerItem?
     @State private var rulebook: RulebookKey?
+    @State private var camera = false
 
     var body: some View {
         let covers = ["1", "2", "u"].compactMap { ed in assets.image("cover:\(box):\(ed)").map { (ed, $0) } }
@@ -71,25 +72,33 @@ struct BoxSheet: View {
                 }
                 Text(t("emblemT")).font(.fair(22)).padding(.top, 6)
                 Emblem(box: box, size: 64)
-                HStack(spacing: 8) {
-                    PhotosPicker(selection: $picked, matching: .images) { Label(t("emblemPick"), systemImage: "camera") }
-                        .buttonStyle(StallButtonStyle())
+                WrapLayout(spacing: 8) {
+                    if CameraPicker.available {
+                        Button { camera = true } label: { Label(t("addPhoto"), systemImage: "camera") }
+                    }
+                    PhotosPicker(selection: $picked, matching: .images) { Label(t("emblemPick"), systemImage: "photo") }
                     if assets.keys.contains("box:\(box)") {
                         Button(t("emblemReset")) { assets.remove("box:\(box)") }.buttonStyle(StallButtonStyle(danger: true))
                     }
                 }
+                .buttonStyle(StallButtonStyle())
             }
             .frame(maxWidth: .infinity)
         }
         .sheet(item: $rulebook) { RulebookView(key: $0.id) }
+        .camera(isPresented: $camera) { save($0) }
         .onChange(of: picked) {
             guard let picked else { return }
             Task {
-                if let data = try? await picked.loadTransferable(type: Data.self), !(await assets.putPicture(data, for: "box:\(box)")) {
-                    model.toast = t("rCorrupt")
-                }
+                if let data = try? await picked.loadTransferable(type: Data.self) { save(data) }
                 self.picked = nil
             }
+        }
+    }
+
+    private func save(_ data: Data) {
+        Task {
+            if !(await assets.putPicture(data, for: "box:\(box)")) { model.toast = t("rCorrupt") }
         }
     }
 }

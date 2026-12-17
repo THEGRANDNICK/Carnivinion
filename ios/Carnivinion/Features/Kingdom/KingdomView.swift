@@ -328,17 +328,15 @@ struct CardSheet: View {
     @State private var member: CardKey?
     @State private var choosing = false
     @State private var chosen: String?
+    /// The pile's picture swiped to; the photo buttons are for it.
+    @State private var shown: String?
+    @State private var camera = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let photo = assets.image(key) {
-                        Image(uiImage: photo).resizable().scaledToFit()
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .frame(maxWidth: .infinity, maxHeight: 420)
-                            .accessibilityLabel(model.cardName(key))
-                    }
+                    gallery
                     if let card = model.data.cards[key] {
                         HStack(spacing: 12) {
                             CostBadge(card: card)
@@ -416,23 +414,93 @@ struct CardSheet: View {
         }
     }
 
-    /// Pick a picture for the card from the photo library, or remove it (web `fromGallery`, `removePhoto`).
+    /// A pile's cards (web `photoItems`): the card itself, or the pile's own picture and its cards.
+    private var items: [String] { model.data.photoItems(key, hasPicture: assets.keys.contains) }
+    private var target: String {
+        let items = items
+        return shown.flatMap { items.contains($0) ? $0 : nil } ?? items.first ?? key
+    }
+
+    /// "Knights#Dame Anna" is shown as "Dame Anna" (web `itemName`).
+    private func name(_ item: String) -> String {
+        item.contains("#") ? String(item.split(separator: "#").last ?? "") : model.cardName(item)
+    }
+
+    /// The card's picture, or a pile's pictures to swipe through with the shown one's text (web `.pgal`).
+    @ViewBuilder private var gallery: some View {
+        let items = items, target = target
+        if items.count > 1 {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(items, id: \.self) { picture($0).containerRelativeFrame(.horizontal) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $shown)
+            .scrollIndicators(.hidden)
+            .frame(height: 360)
+            Text(verbatim: "\(name(target)) · \((items.firstIndex(of: target) ?? 0) + 1) / \(items.count)")
+                .font(.subheadline)
+                .foregroundStyle(Palette.textSecondary)
+                .frame(maxWidth: .infinity)
+            if target != key, let card = model.data.cards[target] {
+                Text(Lang.plain(Lang.pick(card.d))).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else if let photo = assets.image(key) {
+            Image(uiImage: photo).resizable().scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, maxHeight: 420)
+                .accessibilityLabel(model.cardName(key))
+        }
+    }
+
+    /// One picture of a pile; a camera sign and the name while it has none (web `.nophoto`).
+    @ViewBuilder private func picture(_ item: String) -> some View {
+        if let photo = assets.image(item) {
+            Image(uiImage: photo).resizable().scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityLabel(name(item))
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: "camera").font(.largeTitle).accessibilityHidden(true)
+                Text(name(item)).font(.text(17).weight(.bold))
+            }
+            .foregroundStyle(Palette.textSecondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.softFill, in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    /// Take or pick a picture for the card (or the pile's card swiped to), or remove it
+    /// (web `addPhoto`, `replacePhoto`, `fromGallery`, `removePhoto`).
     private var photoButtons: some View {
-        HStack(spacing: 8) {
+        let target = target, has = assets.keys.contains(target)
+        return WrapLayout(spacing: 8, lineSpacing: 8, leading: true) {
+            if CameraPicker.available {
+                Button { camera = true } label: {
+                    Label(t(has ? "replacePhoto" : "addPhoto") + (items.count > 1 ? " – " + name(target) : ""), systemImage: "camera")
+                }
+            }
             PhotosPicker(selection: $picked, matching: .images) { Text(t("fromGallery")) }
-                .buttonStyle(StallButtonStyle())
-            if assets.keys.contains(key) {
-                Button(t("removePhoto")) { assets.remove(key) }.buttonStyle(StallButtonStyle(danger: true))
+            if has {
+                Button(t("removePhoto")) { assets.remove(target) }.buttonStyle(StallButtonStyle(danger: true))
             }
         }
+        .buttonStyle(StallButtonStyle())
+        .camera(isPresented: $camera) { save($0, for: target) }
         .onChange(of: picked) {
             guard let picked else { return }
             Task {
-                if let data = try? await picked.loadTransferable(type: Data.self), !(await assets.putPicture(data, for: key)) {
-                    model.toast = t("rCorrupt")
-                }
+                if let data = try? await picked.loadTransferable(type: Data.self) { save(data, for: target) }
                 self.picked = nil
             }
+        }
+    }
+
+    private func save(_ data: Data, for item: String) {
+        Task {
+            if !(await assets.putPicture(data, for: item)) { model.toast = t("rCorrupt") }
         }
     }
 

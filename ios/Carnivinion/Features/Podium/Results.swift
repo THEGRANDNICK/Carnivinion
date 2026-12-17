@@ -127,6 +127,7 @@ struct ResultSheet: View {
             .accessibilityLabel("\(name) \(t("won"))")
             .accessibilityAddTraits(crowned ? .isSelected : [])
             Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+            ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
             Button("±") { flipSign(name) }
                 .buttonStyle(StallButtonStyle())
                 .accessibilityLabel(Text(verbatim: "±"))

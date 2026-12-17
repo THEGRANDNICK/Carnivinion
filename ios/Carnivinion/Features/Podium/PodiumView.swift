@@ -12,6 +12,9 @@ struct PodiumView: View {
     @State private var sheet: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
+    /// The favourite being renamed, and the name typed for it.
+    @State private var renaming: Favorite?
+    @State private var newName = ""
     @Environment(FriendsSync.self) private var friends
 
     enum Page: Hashable { case history, favorites, podium }
@@ -58,6 +61,12 @@ struct PodiumView: View {
             .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
         })
         .sheet(isPresented: $sharing) { ScoreShareSheet().environment(model) }
+        .alert(t("favName"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+               presenting: renaming) { favorite in
+            TextField(t("favName"), text: $newName)
+            Button(t("cancel"), role: .cancel) {}
+            Button(t("renameDo")) { rename(favorite.id) }
+        }
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) { page = .podium }
@@ -155,7 +164,11 @@ struct PodiumView: View {
             Text(summary(favorite.kingdom))
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
-            sweepButton(.favorite(favorite.id), t("del")).padding(.top, 6)
+            WrapLayout(spacing: 8, leading: true) {
+                Button(t("renameDo")) { newName = favorite.name; renaming = favorite }.buttonStyle(StallButtonStyle())
+                sweepButton(.favorite(favorite.id), t("del"))
+            }
+            .padding(.top, 6)
         }
         .modifier(GameCard { model.open(favorite) })
     }
@@ -193,6 +206,11 @@ struct PodiumView: View {
     private func summary(_ kingdom: Kingdom) -> String {
         let cards = kingdom.supply.map(model.cardName).joined(separator: ", ")
         return kingdom.landscapes.isEmpty ? cards : cards + " | " + kingdom.landscapes.map(model.cardName).joined(separator: ", ")
+    }
+
+    private func rename(_ id: UUID) {
+        guard let i = model.settings.favorites.firstIndex(where: { $0.id == id }) else { return }
+        model.settings.favorites[i].name = newName.trimmingCharacters(in: .whitespaces)
     }
 
     /// In the favourites "Löschen" only takes the star away; in the history the game goes (armed first).

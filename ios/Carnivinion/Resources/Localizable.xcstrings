@@ -205,6 +205,23 @@
         }
       }
     },
+    "actionCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionskarten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action cards"
+          }
+        }
+      }
+    },
     "addPhoto": {
       "extractionState": "manual",
       "localizations": {
@@ -371,6 +388,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sound and screen"
+          }
+        }
+      }
+    },
+    "apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
           }
         }
       }
@@ -1718,6 +1752,23 @@
         }
       }
     },
+    "cardsTotal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karten im Deck"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards in deck"
+          }
+        }
+      }
+    },
     "catApp": {
       "extractionState": "manual",
       "localizations": {
@@ -2343,6 +2394,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rule details"
+          }
+        }
+      }
+    },
+    "differentCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiedene Karten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Differently named cards"
           }
         }
       }
@@ -8191,6 +8259,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send the file via WhatsApp, AirDrop or email. Your friend opens it in Carnivinion → Scan → Open file."
+          }
+        }
+      }
+    },
+    "scorePad": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkte zählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count points"
           }
         }
       }

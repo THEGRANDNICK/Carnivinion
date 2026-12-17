@@ -55,13 +55,11 @@ struct FriendsPanel: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("syncMyName")).font(.text(15).weight(.semibold))
-                HStack {
-                    TextField(model.settings.lastPlayers.first ?? "Nico", text: $name)
-                        .focused($field, equals: .name).submitLabel(.done).onSubmit(saveName)
-                        .fairField()
-                    Button(t("saveName"), action: saveName).buttonStyle(StallButtonStyle())
-                        .disabled(name.trimmingCharacters(in: .whitespaces) == model.settings.sync.name)
-                }
+                // kept as soon as the field is left, no extra button
+                TextField(model.settings.lastPlayers.first ?? "Nico", text: $name)
+                    .focused($field, equals: .name).submitLabel(.done).onSubmit(saveName)
+                    .onChange(of: field) { old, _ in if old == .name { saveName() } }
+                    .fairField()
                 Text(t("syncGuard")).font(.text(14)).foregroundStyle(Theme.muted)
             }
             .foregroundStyle(Theme.text)
@@ -78,15 +76,14 @@ struct FriendsPanel: View {
                 : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsHint"))) {
                 if working {
                     loading
-                } else if sync.todo == nil {
-                    Button(t("assetsCheck")) { Task { await check() } }.buttonStyle(StallButtonStyle())
-                } else if sync.todo?.isEmpty == false {
-                    Button(t("assetsLoad")) { Task { await load() } }.buttonStyle(StallButtonStyle())
+                } else if sync.todo?.isEmpty != true {
+                    // one tap: look for new pictures and load them
+                    Button(t("assetsLoad")) { Task { await checkAndLoad() } }.buttonStyle(StallButtonStyle())
                 } else if sync.anyAssets {
-                    // up to date, but pictures can be taken from the group once more by hand
+                    // up to date, but the group's pictures can be loaded once more by hand
                     Button(t("assetsAgain")) {
                         model.settings.syncAssets = [:]
-                        Task { await check() }
+                        Task { await checkAndLoad() }
                     }
                     .buttonStyle(StallButtonStyle())
                 } else {
@@ -135,7 +132,9 @@ struct FriendsPanel: View {
 
     private func saveName() {
         field = nil
-        model.settings.sync.name = String(name.trimmingCharacters(in: .whitespaces).prefix(24))
+        let new = String(name.trimmingCharacters(in: .whitespaces).prefix(24))
+        guard new != model.settings.sync.name else { return }
+        model.settings.sync.name = new
         Task { await syncNow() }
     }
 
@@ -164,6 +163,11 @@ struct FriendsPanel: View {
         } else {
             ProgressView().tint(Theme.red)
         }
+    }
+
+    private func checkAndLoad() async {
+        if sync.todo == nil || sync.todo?.isEmpty == true { await check() }
+        if sync.todo?.isEmpty == false { await load() }
     }
 
     private func check() async {

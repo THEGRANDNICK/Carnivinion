@@ -11,11 +11,6 @@ struct WheelStage: View {
         VStack(spacing: 8) {
             StageTitle(title: t("q1"), lead: t("q1l"))
             ModeMenu()
-            if !flow.busy {
-                Toggle(t("pickToggle"), isOn: $flow.pickCount)
-                    .toggleStyle(WoodToggleStyle())
-                    .padding(.top, 6)
-            }
             if flow.pickCount && !flow.busy {
                 drum
             } else {
@@ -33,7 +28,7 @@ struct WheelStage: View {
                     ZStack {
                         WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
                                   busy: flow.busy)
-                            .frame(maxWidth: min(340, max(200, height - 500)))
+                            .frame(maxWidth: min(340, max(200, height - 450)))
                             .padding(.horizontal, 30)
                             .padding(.bottom, -6)
                         Confetti(trigger: flow.celebration)
@@ -89,7 +84,9 @@ struct WheelView: View {
                     Text(t("spin").replacingOccurrences(of: "!", with: ""))
                         .font(.fair(21, relativeTo: .headline))
                         .foregroundStyle(Theme.paper)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .padding(12 * k)   // the word stays off the hub's gold ring
                         .frame(width: 92 * k, height: 92 * k)
                         .background(Circle().fill(Theme.wood))
                         .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 5))

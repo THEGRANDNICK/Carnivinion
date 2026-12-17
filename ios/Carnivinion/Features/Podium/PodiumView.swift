@@ -6,7 +6,7 @@ import SwiftUI
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var page = Page.history
+    @State private var page = Page.podium
     /// The delete button tapped once: it reads "Sicher?" and disarms after three seconds (web `clearhist`).
     @State private var armed: Sweep?
     @State private var sheet: PodiumSheet?
@@ -19,22 +19,9 @@ struct PodiumView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                WoodSegment(selection: $page, options: [(.history, t("history")), (.favorites, t("favorites"))])
+                // the podium first: it is what the tab is named after
+                WoodSegment(selection: $page, options: [(.podium, t("podium")), (.history, t("history")), (.favorites, t("favorites"))])
                     .padding(.top, SettingsView.garland)
-                if page != .favorites {
-                    Button { page = page == .podium ? .history : .podium } label: {
-                        Label { Text(t("podium")).font(.card(18)) } icon: { Image(systemName: "crown.fill").accessibilityHidden(true) }
-                            .foregroundStyle(Theme.paleGold)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.red))
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.gold, lineWidth: 2))
-                            .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
-                            .rotationEffect(.degrees(-1.5))
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityAddTraits(page == .podium ? .isSelected : [])
-                }
                 switch page {
                 case .podium:
                     PodiumStandings { sheet = $0 }
@@ -46,8 +33,7 @@ struct PodiumView: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 24)
             .contentShape(Rectangle())
-            .onTapGesture { armed = nil }
-            .accessibilityAddTraits(.isButton)
+            .simultaneousGesture(TapGesture().onEnded { armed = nil })
         }
         .fairParallax()
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
@@ -127,22 +113,26 @@ struct PodiumView: View {
             // side by side, or one under the other at the largest text sizes so nothing is cut
             let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 : AnyLayout(WrapLayout(spacing: 8, leading: true))
+            // the card itself opens the game; the row keeps only what is done to it
             buttons {
-                Button(t("open")) { model.open(game) }
                 if page == .history {
-                    Button("👑 \(t("result"))") { sheet = .result(game.id) }
-                    Button("\(game.favorite ? "★" : "☆") \(t("favorite"))") { toggleFavorite(game) }
-                        .accessibilityLabel(t("favorite"))
-                        .accessibilityAddTraits(game.favorite ? .isSelected : [])
-                    sweepButton(.game(game.id), t("del"))
-                } else {
-                    Button(t("del")) { toggleFavorite(game) }.buttonStyle(StallButtonStyle(danger: true))
+                    Button { sheet = .result(game.id) } label: {
+                        Label(t("result"), systemImage: "crown.fill")
+                    }
                 }
+                Button { toggleFavorite(game) } label: {
+                    Label(t("favorite"), systemImage: game.favorite ? "star.fill" : "star")
+                }
+                .accessibilityAddTraits(game.favorite ? .isSelected : [])
+                if page == .history { sweepButton(.game(game.id), t("del")) }
             }
             .buttonStyle(StallButtonStyle())
             .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { model.open(game) }
+        .accessibilityAction(named: t("open")) { model.open(game) }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))

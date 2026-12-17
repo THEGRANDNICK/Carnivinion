@@ -98,7 +98,6 @@ struct SettingsView: View {
 
     @ViewBuilder private var collection: some View {
         @Bindable var model = model
-        GroupTitle(title: t("collection"), small: true)
         Panel {
             PanelRow(title: "") {
                 Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
@@ -187,6 +186,10 @@ struct SettingsView: View {
                        range: model.settings.minBoxes...max(model.settings.minBoxes, model.data.boxes.count))
             SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
             StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
+            SwitchRow(title: t("fast"), hint: t("fastHint"), isOn: $model.settings.fast)
+            SwitchRow(title: t("pickToggle"), isOn: $model.settings.pickManual)
+            SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
+            StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
         }
     }
 
@@ -309,8 +312,6 @@ struct SettingsView: View {
             SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
             PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }
             SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
-            SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
-            StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
             PanelRow(title: t("sortBy")) {
                 WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
             }

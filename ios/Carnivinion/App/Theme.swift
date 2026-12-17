@@ -27,6 +27,8 @@ enum Theme {
     static let cream = Color(hex: 0xF1E6C8)
     static let paper = Color(hex: 0xFBF6E9)
     static let red = Color(hex: 0xA8322D)
+    /// Red for text: lighter on the dark surface so it stays readable (DESIGN §5).
+    static let redText = Color(light: 0xA8322D, dark: 0xE8746A)
     static let redDark = Color(hex: 0x6E1F1B)
     static let blue = Color(hex: 0x2F4F8F)
     static let green = Color(hex: 0x3F6B3A)

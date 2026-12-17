@@ -69,7 +69,6 @@ struct ResultSheet: View {
     @State private var result = GameResult()
     @State private var points: [String: String] = [:]
     @State private var newName = ""
-    @State private var deleteArmed = false
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
@@ -97,25 +96,15 @@ struct ResultSheet: View {
                 Text(t("autoCrownHint")).font(.text(14)).foregroundStyle(Theme.muted)
             }
             WrapLayout(spacing: 8, leading: true) {
-                Button(t("saveResult"), action: save)
+                Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
+                // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
                     Button(t("delResult")) { model.removeResult(for: gameID); dismiss() }.buttonStyle(StallButtonStyle(danger: true))
                 }
-                Button(deleteArmed ? t("sure") : t("delGame")) {
-                    guard deleteArmed else { deleteArmed = true; return }
-                    model.deleteGame(gameID)
-                    dismiss()
-                }
-                .buttonStyle(StallButtonStyle(danger: true))
             }
             .buttonStyle(StallButtonStyle())
         }
         .onAppear(perform: load)
-        .task(id: deleteArmed) {
-            guard deleteArmed else { return }
-            try? await Task.sleep(for: .seconds(3))
-            deleteArmed = false
-        }
     }
 
     private var names: [String] {

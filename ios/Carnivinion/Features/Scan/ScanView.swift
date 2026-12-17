@@ -23,12 +23,12 @@ struct ScanView: View {
             VStack(spacing: 14) {
                 StageTitle(title: t("scan"), lead: t("scanAll"))
                 camera
-                if !found.isEmpty { foundList }
                 PasteButton(payloadType: String.self) { texts in
                     if let text = texts.first { Task { @MainActor in await handle(code: text) } }
                 }
                 .buttonBorderShape(.capsule)
                 .tint(Theme.red)
+                if !found.isEmpty { foundList }
             }
             .padding(.horizontal, 14)
             .padding(.top, SettingsView.garland - 34)
@@ -90,7 +90,7 @@ struct ScanView: View {
                 .buttonStyle(StallButtonStyle())
                 .accessibilityHint(t("del"))
             }
-            Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle())
+            Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle(current: true))
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))

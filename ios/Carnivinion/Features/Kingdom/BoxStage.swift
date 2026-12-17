@@ -9,7 +9,6 @@ struct BoxStage: View {
     var body: some View {
         VStack(spacing: 8) {
             StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
-            if !flow.busy { ModeMenu() }
             picked
             Booth(sign: t("canSign")) {
                 ZStack {

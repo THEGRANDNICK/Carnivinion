@@ -107,8 +107,9 @@ struct FairHeader: View {
                         Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
                         Text("Carnivinion")
                             .font(.fair(27, relativeTo: .title2))
-                            .foregroundStyle(Theme.red)
+                            .foregroundStyle(Theme.redText)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                     }
                 }
                 .buttonStyle(PressStyle())
@@ -131,7 +132,7 @@ struct FairHeader: View {
                 .popover(isPresented: $musicOpen) {
                     MusicPanel().presentationCompactAdaptation(.popover).presentationBackground(Theme.surface)
                 }
-                LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip() }
+                LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip().frame(minHeight: 44).contentShape(Rectangle()) }
             }
             if model.tab == .kingdom && !model.playableBoxes.isEmpty { StepBar(flow: flow) }
         }

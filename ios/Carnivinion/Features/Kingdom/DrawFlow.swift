@@ -21,8 +21,15 @@ final class DrawFlow {
     var lit: String?
     var hit: [String] = []
     var busy = false
-    var pickCount = false
-    var pickedCount = 2
+    /// Kept in the settings, so the choice outlives the app (web `ST.pickManual`, `ST.pickN`).
+    var pickCount: Bool {
+        get { model.settings.pickManual }
+        set { model.settings.pickManual = newValue }
+    }
+    var pickedCount: Int {
+        get { model.settings.pickN }
+        set { model.settings.pickN = newValue }
+    }
     /// Changes when a moment ends with a win: confetti and haptics follow it.
     var celebration = 0
 
@@ -83,7 +90,8 @@ final class DrawFlow {
         stage = .kingdom
     }
 
-    func newRound() {
+    /// `quick` false: always back to the wheel, as the name at the top does.
+    func newRound(quick: Bool = true) {
         next = nil
         pending = false
         manual = false
@@ -92,6 +100,17 @@ final class DrawFlow {
         boxes = nil
         hit = []
         stage = .wheel
+        if quick, model.settings.fast { dealAtOnce() }
+    }
+
+    /// Quick mode: the number, the boxes and the cards in one go; the steps above still lead back (web `ST.fast`).
+    private func dealAtOnce() {
+        guard let number = pickCount ? min(max(1, pickedCount), model.playableBoxes.count) : segments.randomElement() else { return }
+        var engine = model.engine()
+        count = number
+        boxes = engine.drawBoxes(number)
+        hit = boxes ?? []
+        dealCards()
     }
 
     func skipMoment() { skip = true }

@@ -24,7 +24,8 @@ enum RuleChoice: String, Codable, CaseIterable {
 /// Stored as settings.json. Add fields, never rename or remove them; every field has a default,
 /// so an older file still loads. Mirrors the web app's `ST.s`, `ST.owned`, `ST.promos`, `ST.blocked`.
 struct Settings: Codable, Equatable {
-    var owned: Set<String> = []
+    /// A new player owns the base game, so the wheel works at once (web `DEF.owned`).
+    var owned: Set<String> = ["dominion"]
     var players = 3
     var minBoxes = 1
     var maxBoxes = 3
@@ -71,6 +72,11 @@ struct Settings: Codable, Equatable {
     /// Ask for the winner before a new round when the last kingdom was played (web `ST.askRes`, `s.playMin`).
     var askRes = true
     var playMin = 3
+    /// "New kingdom" deals at once, without wheel and box toss (web `ST.fast`).
+    var fast = false
+    /// The number of boxes from the drum instead of the wheel (web `ST.pickManual`, `ST.pickN`).
+    var pickManual = false
+    var pickN = 2
     /// The friends sync of results (web `ST.sync`); repository and token are kept apart.
     var sync = SyncState()
 
@@ -113,6 +119,9 @@ struct Settings: Codable, Equatable {
         fame = try c.decodeIfPresent(Podium.Fame.self, forKey: .fame) ?? d.fame
         askRes = try c.decodeIfPresent(Bool.self, forKey: .askRes) ?? d.askRes
         playMin = try c.decodeIfPresent(Int.self, forKey: .playMin) ?? d.playMin
+        fast = try c.decodeIfPresent(Bool.self, forKey: .fast) ?? d.fast
+        pickManual = try c.decodeIfPresent(Bool.self, forKey: .pickManual) ?? d.pickManual
+        pickN = try c.decodeIfPresent(Int.self, forKey: .pickN) ?? d.pickN
         sync = try c.decodeIfPresent(SyncState.self, forKey: .sync) ?? d.sync
     }
 }

@@ -9,6 +9,7 @@ struct KingdomView: View {
     @State private var shownCard: CardKey?
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
+    @State private var askChoice: AskResultSheet.Choice?
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
@@ -39,21 +40,30 @@ struct KingdomView: View {
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id: awake || flow.stage == .kingdom) { await countTableTime() }
+        // the game on the table was deleted (here or in the history): back to the wheel instead of an empty table
+        .onChange(of: model.currentGame == nil, initial: true) { _, gone in
+            if gone, flow.stage == .kingdom, !flow.picking { flow.newRound(quick: false) }
+        }
         .onChange(of: model.goHome) {
             // a game on the table that was played and has no result asks first, as on the website
-            if flow.stage == .kingdom, !flow.picking, model.asksForResult { askResult = true } else { flow.newRound() }
+            if flow.stage == .kingdom, !flow.picking, model.asksForResult { askResult = true } else { flow.newRound(quick: false) }
         }
         .onChange(of: model.openedGame, initial: true) {
             guard model.openedGame != nil else { return }
             flow.showCurrent()
             model.openedGame = nil
         }
-        .alert(t("askResT"), isPresented: $askResult) {
-            Button(t("askResYes")) { resultFor = model.currentGameID.map { .result($0) } }
-            Button(t("askResNo")) { flow.newRound() }
-            Button(t("askResNever")) { model.settings.askRes = false; flow.newRound() }
-            Button(t("cancel"), role: .cancel) {}
-        } message: { Text(t("askResD")) }
+        // a small parchment sheet, not a system alert (web `askResult`); the next step waits until it is gone
+        .sheet(isPresented: $askResult, onDismiss: {
+            switch askChoice {
+            case .result: resultFor = model.currentGameID.map { .result($0) }
+            case .skip: flow.newRound()
+            case nil: break
+            }
+            askChoice = nil
+        }, content: {
+            AskResultSheet { askChoice = $0 }.environment(model)
+        })
         .sheet(item: $resultFor, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             if case .result(let id) = sheet {
                 ResultSheet(gameID: id).environment(model).overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
@@ -286,6 +296,7 @@ struct CardPager: View {
             ForEach(keys, id: \.self) { CardSheet(key: $0).tag($0) }
         }
         .tabViewStyle(.page(indexDisplayMode: keys.count > 1 ? .automatic : .never))
+        .presentationBackground(Theme.surface)
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .presentationDetents([.large])
     }
@@ -331,7 +342,7 @@ struct CardSheet: View {
                     }
                 }
                 .padding(18)
-                .padding(.bottom, 36)   // room for the page dots
+                .padding(.bottom, 64)   // room for the page dots
             }
             .navigationTitle(model.cardName(key))
             .navigationBarTitleDisplayMode(.inline)
@@ -434,3 +445,39 @@ struct ToastView: View {
         }
     }
 }
+
+/// "Who won the last game?" before a new round: enter the result, or go on without one (web `askResult`).
+struct AskResultSheet: View {
+    enum Choice { case result, skip }
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let choose: (Choice) -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "crown.fill").font(.system(size: 30)).foregroundStyle(Theme.gold).accessibilityHidden(true)
+            Text(t("askResT")).font(.fair(24)).multilineTextAlignment(.center)
+            Text(t("askResD")).font(.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            Button(t("askResYes")) { pick(.result) }.buttonStyle(StallButtonStyle(current: true))
+            Button(t("askResNo")) { pick(.skip) }.buttonStyle(StallButtonStyle())
+            Button(t("askResNever")) {
+                model.settings.askRes = false
+                pick(.skip)
+            }
+            .font(.text(14))
+            .foregroundStyle(Theme.muted)
+            .frame(minHeight: 44)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(Theme.text)
+        .presentationDetents([.medium])
+        .presentationBackground(Theme.surface)
+    }
+
+    private func pick(_ choice: Choice) {
+        choose(choice)
+        dismiss()
+    }
+}
+

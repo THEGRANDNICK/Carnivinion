@@ -86,6 +86,19 @@ struct ScoreShareTests {
         #expect(ScoreShare.unpack(String(Self.web.dropLast(12)), codes: codes) == nil)
     }
 
+    /// Fable's cross-check: "nan" points would stop the history from saving; huge ids would overflow and crash.
+    @Test func hostileCodesCannotHarm() throws {
+        let nan = ShareCode.base64URL(Array("S1~Ann~~mxo20jk0!!0!0!nan".utf8))
+        let shared = try #require(ScoreShare.unpack(nan, codes: codes))
+        #expect(shared.games.first?.res.pts.isEmpty == true)
+        #expect(ScoreShare.sane(.nan) == 0 && ScoreShare.sane(1e300) == 1_000_000 && ScoreShare.sane(-12.5) == -12.5)
+
+        let huge: [UInt8] = [0xFE, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]   // the largest step a reader takes
+        var bytes: [UInt8] = [0x53, 0, 1, 1, 0, 0xAC, 0x02]                    // no names, 300 games
+        for _ in 0..<300 { bytes += huge + [0, 0, 0] }
+        #expect(ScoreShare.unpack(ShareCode.base64URL(bytes), codes: codes) == nil)
+    }
+
     @Test func mergeCountsAddedAndKnown() throws {
         let shared = try #require(ScoreShare.unpack(Self.web, codes: codes))
         // the first game is here with a result, the second without one

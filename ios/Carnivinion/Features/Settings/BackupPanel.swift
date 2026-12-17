@@ -18,22 +18,22 @@ struct BackupPanel: View {
                     ProgressView().tint(Theme.red)
                 } else {
                     Button(t("exportPhotos")) { export() }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("backupSave")
+                        .fileMover(isPresented: Binding(get: { saved != nil }, set: { if !$0 { saved = nil } }), file: saved) { _ in }
                 }
             }
             PanelRow(title: t("restoreBackup")) {
                 Button(t("restoreBackup")) { importing = true }.buttonStyle(StallButtonStyle()).disabled(busy)
-            }
-        }
-        .fileMover(isPresented: Binding(get: { saved != nil }, set: { if !$0 { saved = nil } }), file: saved) { _ in }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
-            guard case .success(let url) = result else { return }
-            busy = true
-            Task {
-                let done = await assets.importFiles([url], names: AssetNames(data: model.data))
-                model.restore(done.backup)
-                busy = false
-                report = done
-                FairAudio.shared.fanfare()
+                    .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
+                    guard case .success(let url) = result else { return }
+                    busy = true
+                    Task {
+                        let done = await assets.importFiles([url], names: AssetNames(data: model.data))
+                        model.restore(done.backup)
+                        busy = false
+                        report = done
+                        FairAudio.shared.fanfare()
+                    }
+                }
             }
         }
         .sheet(isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil } })) {

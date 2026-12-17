@@ -6223,6 +6223,40 @@
         }
       }
     },
+    "openLinkAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Link übernehmen? Er verbindet einen Freunde-Sync oder fügt Ergebnisse hinzu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take in this link? It joins a friends sync or adds results."
+          }
+        }
+      }
+    },
+    "openLinkYes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take it in"
+          }
+        }
+      }
+    },
     "openOfficial": {
       "extractionState": "manual",
       "localizations": {

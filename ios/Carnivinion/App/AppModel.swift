@@ -127,10 +127,10 @@ final class AppModel {
 
     /// A kingdom from a link, QR code or the table scan goes on the table like a drawn one (web `loadShared`, `playKingdom`).
     /// What it needs but does not say (a Bane, an Ally …) is filled in from the owned boxes.
-    func play(_ shared: Kingdom, scanned: Bool = false) {
+    func play(_ shared: Kingdom, scanned: Bool = false, fromCode: Bool = true) {
         var engine = self.engine()
         var kingdom = shared
-        kingdom.shared = !scanned
+        kingdom.shared = fromCode && !scanned
         engine.resolve(&kingdom, pool: engine.pool(kingdom.boxes.isEmpty ? engine.ownedBoxes() : kingdom.boxes), fresh: false)
         if scanned {
             kingdom.players = settings.players
@@ -152,7 +152,7 @@ final class AppModel {
         let kingdom = engine.kingdom(from: recommended, boxes: nil)
         engine.markSeen(kingdom.supply + kingdom.landscapes)
         seen = engine.seen
-        play(kingdom)
+        play(kingdom, fromCode: false)
     }
 
     // MARK: own cards
@@ -182,6 +182,8 @@ final class AppModel {
     func mergeScores(_ code: String) -> ScoreShare.Unpacked? {
         guard let shared = ScoreShare.unpack(code.removingPercentEncoding ?? code, codes: ShareCode(data: data)) else { return nil }
         let (added, known) = ScoreShare.merge(shared, into: &history, people: &settings.people)
+        // the friend's games are not news to celebrate at the next result here
+        settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
         toast = "\(added) \(t("scoresMerged"))" + (known > 0 ? " · \(known) \(t("scoresKnown"))" : "")
         return shared
     }

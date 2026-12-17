@@ -22,7 +22,13 @@ struct BackupGames: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         people = try c.decodeIfPresent([String].self, forKey: .people) ?? []
-        games = try c.decodeIfPresent([Entry].self, forKey: .games) ?? []
+        // one broken game (the web writes NaN points as null) must not cost all the others
+        games = (try c.decodeIfPresent([Lossy].self, forKey: .games) ?? []).compactMap(\.entry)
+    }
+
+    private struct Lossy: Decodable {
+        let entry: Entry?
+        init(from decoder: Decoder) { entry = try? Entry(from: decoder) }
     }
 
     /// Takes the games in like the website: one with the same id is replaced, the others are added; newest first.
@@ -31,8 +37,9 @@ struct BackupGames: Codable {
         for entry in games {
             let kingdom = entry.k?.kingdom ?? Kingdom(boxes: [], supply: [], landscapes: [])
             if let index = history.firstIndex(where: { $0.syncKey == entry.id }) {
-                history[index].kingdom = kingdom
-                history[index].result = entry.res
+                // stricter than the web: an empty kingdom or an older result never wipes what is here
+                if !kingdom.supply.isEmpty { history[index].kingdom = kingdom }
+                if let res = entry.res, res.t >= history[index].result?.t ?? 0 { history[index].result = res }
                 continue
             }
             var game = Game(kingdom: kingdom)

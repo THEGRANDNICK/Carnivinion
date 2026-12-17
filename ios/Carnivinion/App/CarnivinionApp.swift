@@ -36,6 +36,8 @@ struct RootView: View {
     @State private var depth: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
     @State private var keyboard = false
+    /// A sync or results link from outside, waiting for "yes".
+    @State private var askedLink: String?
 
     var body: some View {
         ZStack {
@@ -64,7 +66,17 @@ struct RootView: View {
         .onChange(of: model.seen) { model.save() }
         .onChange(of: model.settings, initial: true) { syncAudio() }
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
-        .onOpenURL { url in Task { await openLink(url.absoluteString) } }
+        // joining a sync or merging results from outside asks first: any app or page can open such a link
+        .onOpenURL { url in
+            let text = url.absoluteString
+            let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
+            if asks { askedLink = text } else { Task { await openLink(text) } }
+        }
+        .confirmationDialog(t("openLinkAsk"), isPresented: Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }),
+                            titleVisibility: .visible) {
+            Button(t("openLinkYes")) { if let text = askedLink { Task { await openLink(text) } } }
+            Button(t("cancel"), role: .cancel) {}
+        }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))

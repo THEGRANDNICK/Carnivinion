@@ -79,7 +79,8 @@ enum ScoreShare {
         var prev = 0
         for (gi, game) in games.enumerated() {
             let res = game.result ?? GameResult()
-            let id = number(String(game.syncKey.drop(while: { $0 == "h" })))
+            // a time stamp; anything wilder (a hand-made sync file) is kept in range so the sums cannot overflow
+            let id = min(max(number(String(game.syncKey.drop(while: { $0 == "h" }))), 0), 1 << 52)
             put(&a, zigzag(id - prev))
             prev = id
             let mask = { (list: [String]) in list.reduce(0) { m, n in names.firstIndex(of: n).map { m | 1 << $0 } ?? m } }
@@ -87,7 +88,7 @@ enum ScoreShare {
             put(&a, pm)
             put(&a, wm)
             for (i, name) in names.enumerated() where pm & (1 << i) != 0 {
-                put(&a, res.pts[name].map { zigzag(Int(($0 + 0.5).rounded(.down))) + 1 } ?? 0)
+                put(&a, res.pts[name].map { zigzag(Int((Self.sane($0) + 0.5).rounded(.down))) + 1 } ?? 0)
             }
             let bits = gi < kmax && !game.kingdom.supply.isEmpty ? ShareCode.unbase64URL(codes.encode(game.kingdom)) ?? [] : []
             put(&a, bits.count)
@@ -135,7 +136,8 @@ enum ScoreShare {
     private static func unpackBinary(_ all: [UInt8], codes: ShareCode) throws -> Unpacked {
         var body = Array(all[4...])
         if all[1] == 1 {
-            guard let inflated = inflate(body) else { throw End() }
+            // a code fits in a QR code or a link: a bigger one is not ours, and could inflate a thousandfold
+            guard body.count <= 16_384, let inflated = inflate(body) else { throw End() }
             body = inflated
         }
         var r = Reader(body: body)
@@ -146,7 +148,8 @@ enum ScoreShare {
         }
         var games: [Shared] = [], prev = 0
         for _ in 0..<(try r.get()) {
-            let id = prev + unzigzag(try r.get())
+            let (id, overflow) = prev.addingReportingOverflow(unzigzag(try r.get()))
+            guard !overflow else { throw End() }
             prev = id
             let pm = try r.get(), wm = try r.get()
             var res = GameResult()
@@ -181,7 +184,7 @@ enum ScoreShare {
             var res = GameResult(p: who(2), w: who(3))
             let points = field(4).components(separatedBy: ",")
             for (i, name) in res.p.enumerated() where i < points.count {
-                if let value = Double(points[i]) { res.pts[name] = value }
+                if let value = Double(points[i]), value == Self.sane(value) { res.pts[name] = value }
             }
             return Shared(id: "h\(ts)", ts: Double(ts), res: res, kingdom: codes.decodeText(field(1)))
         }
@@ -225,6 +228,9 @@ enum ScoreShare {
         }
         a.append(UInt8(v))
     }
+
+    /// Points as a player could score them: "nan", "inf" or 1e300 would stop the history from saving or crash on sharing.
+    static func sane(_ points: Double) -> Double { points.isFinite ? min(max(points, -1_000_000), 1_000_000) : 0 }
 
     private static func zigzag(_ n: Int) -> Int { n >= 0 ? n * 2 : -n * 2 - 1 }
     private static func unzigzag(_ v: Int) -> Int { v % 2 == 1 ? -(v + 1) / 2 : v / 2 }

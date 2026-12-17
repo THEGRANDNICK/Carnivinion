@@ -121,5 +121,6 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(Set(model.currentGame?.kingdom.supply ?? []), Set(first.s))
         XCTAssertEqual(model.tab, .kingdom)
         XCTAssertNotNil(model.seen.lastGame["Cellar"])
+        XCTAssertFalse(model.currentGame?.kingdom.shared ?? true, "a rulebook kingdom did not come from a link")
     }
 }

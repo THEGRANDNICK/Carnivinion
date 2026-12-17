@@ -89,6 +89,25 @@ struct BackupTests {
         #expect(encoded.contains(#""land":[]"#) && encoded.contains(#""col":true"#))
     }
 
+    /// Fable's cross-check: an empty kingdom or an older result in a backup keeps what is here; one bad game costs only itself.
+    @Test func restoreKeepsWhatIsNewerHere() throws {
+        let web = #"""
+        {"games":[{"id":"h1700000000000","k":{"v":2,"b":[],"s":[],"land":[]},"res":{"p":["Ann"],"w":["Ann"],"t":5}},
+                  {"id":"h1600000000000","res":{"p":["Ann"],"w":["Ann"],"pts":{"Ann":null},"t":1}},
+                  {"id":"h1500000000000","res":{"p":["Ben"],"w":["Ben"],"t":1}}]}
+        """#
+        let file = try JSONDecoder().decode(BackupGames.self, from: Data(web.utf8))
+        #expect(file.games.map(\.id) == ["h1700000000000", "h1500000000000"])
+        var here = Game(kingdom: Kingdom(boxes: ["intrigue"], supply: ["Courtyard"], landscapes: []))
+        here.date = Date(timeIntervalSince1970: 1_700_000_000)
+        here.result = GameResult(p: ["Ben"], w: ["Ben"], t: 9)
+        var history = [here], people: [String] = []
+        file.merge(into: &history, people: &people)
+        #expect(history.first { $0.id == here.id }?.kingdom.supply == ["Courtyard"])
+        #expect(history.first { $0.id == here.id }?.result?.w == ["Ben"])
+        #expect(history.count == 2)
+    }
+
     @Test func restoredGamesReachTheModel() throws {
         let directory = temporary()
         defer { try? FileManager.default.removeItem(at: directory) }

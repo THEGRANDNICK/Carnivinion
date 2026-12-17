@@ -59,6 +59,7 @@ struct Medal: View {
             .grayscale(locked ? 1 : 0)
             .opacity(locked ? 0.55 : 1)
             .accessibilityLabel(t("b_\(id)"))
+            .accessibilityLabel(t("b_\(id)"))
     }
 }
 
@@ -296,7 +297,9 @@ struct PodiumStandings: View {
     private func stand(_ s: Podium.Standing?, place: Int, titles: [String: Podium.Player]) -> some View {
         VStack(spacing: 4) {
             if let s {
-                if place == 1 { Image(systemName: "crown.fill").foregroundStyle(Theme.gold).font(.system(size: 26)) }
+                if place == 1 {
+                    Image(systemName: "crown.fill").foregroundStyle(Theme.gold).font(.system(size: 26)).accessibilityHidden(true)
+                }
                 Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(0.6)
                 HStack(spacing: 2) { ForEach(shown(s.name, titles), id: \.self) { Medal(id: $0, size: 20) } }
                 Text("\(percent(s.score)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")

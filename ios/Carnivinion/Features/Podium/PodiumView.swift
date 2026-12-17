@@ -47,6 +47,7 @@ struct PodiumView: View {
             .padding(.bottom, 24)
             .contentShape(Rectangle())
             .onTapGesture { armed = nil }
+            .accessibilityAddTraits(.isButton)
         }
         .fairParallax()
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }

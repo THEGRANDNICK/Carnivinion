@@ -64,12 +64,11 @@ struct ShareCode {
             let mask = try r.read(24)
             var kingdom = Kingdom(boxes: boxes.enumerated().filter { $0.offset < 24 && mask & (1 << $0.offset) != 0 }.map(\.element),
                                   supply: [], landscapes: [])
-            for _ in 0..<(try r.read(4)) { if let c = try card(&r) { kingdom.supply.append(c) } }
-            for _ in 0..<(try r.read(3)) { if let c = try card(&r) { kingdom.landscapes.append(c) } }
-            var singles: [String?] = []
-            for _ in 0..<8 { singles.append(try r.read(1) == 1 ? try card(&r) : nil) }
-            kingdom.singles = singles
-            for _ in 0..<(try r.read(2)) { if let c = try card(&r) { kingdom.boons.append(c) } }
+            let cards = { (r: inout BitReader, bits: Int) -> [String] in try (0..<(r.read(bits))).compactMap { _ in try card(&r) } }
+            kingdom.supply = try cards(&r, 4)
+            kingdom.landscapes = try cards(&r, 3)
+            kingdom.singles = try (0..<8).map { _ in try r.read(1) == 1 ? card(&r) : nil }
+            kingdom.boons = try cards(&r, 2)
             for _ in 0..<(try r.read(2)) {
                 let trait = try card(&r), pile = try card(&r)
                 if let trait, let pile { kingdom.traits[trait] = pile }
@@ -170,7 +169,7 @@ private struct BitWriter {
         }
     }
 
-    var bytes: [UInt8] { count > 0 ? full + [UInt8(current << (8 - count))] : full }
+    var bytes: [UInt8] { count != 0 ? full + [UInt8(current << (8 - count))] : full }
 }
 
 private struct BitReader {

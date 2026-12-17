@@ -98,17 +98,21 @@ struct SyncLocal {
     var decode: (String) -> Kingdom?
     var encode: (Kingdom) -> String
 
+    /// Checks in at most twice a day, or when its name changed, so the list stays current without a commit on every start.
+    private mutating func checkIn() {
+        let me = state.devices[deviceID]
+        if me == nil || now - (me?.last ?? 0) > 12 * 3_600_000 || me?.name != deviceName || me?.removed != nil {
+            state.devices[deviceID] = .init(name: deviceName, last: now, kind: kind)
+        }
+    }
+
     /// Takes in what the file holds (web `syncMerge`).
     mutating func merge(_ remote: ScoreFile) {
         state.remoteGames = remote.games
         for (id, ts) in remote.del where ts > (state.del[id] ?? -1) { state.del[id] = ts }
         for (name, profile) in remote.profiles where profile.t > (profiles[name]?.t ?? -1) { profiles[name] = profile }
         for (id, device) in remote.devices where device.last > (state.devices[id]?.last ?? -1) { state.devices[id] = device }
-        // checks in at most twice a day, or when its name changed, so the list stays current without a commit on every start
-        let me = state.devices[deviceID]
-        if me == nil || now - (me?.last ?? 0) > 12 * 3_600_000 || me?.name != deviceName || me?.removed != nil {
-            state.devices[deviceID] = .init(name: deviceName, last: now, kind: kind)
-        }
+        checkIn()
         for name in remote.people where !people.contains(name) { people.append(name) }
         for entry in remote.games where !state.isDeleted(entry) {
             let index = history.firstIndex { $0.syncKey == entry.id }

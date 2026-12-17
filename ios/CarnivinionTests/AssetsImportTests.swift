@@ -27,3 +27,28 @@ final class AssetsImportTests: XCTestCase {
         XCTAssertNil(assets.image("Village"))
     }
 }
+
+/// Broken or hostile archives are refused instead of crashing the app or exhausting memory.
+final class ZipReaderTests: XCTestCase {
+    private func le(_ value: Int, _ bytes: Int) -> [UInt8] { (0..<bytes).map { UInt8((value >> (8 * $0)) & 0xFF) } }
+
+    /// An end record pointing at a central directory header that runs past the end of the file.
+    func testTruncatedDirectoryIsRefused() {
+        var bytes: [UInt8] = [0x50, 0x4B, 0x05, 0x06] + le(0, 4) + le(1, 2) + le(1, 2) + le(46, 4) + le(22, 4) + le(4, 2)
+        bytes += [0x50, 0x4B, 0x01, 0x02]
+        XCTAssertNil(ZipReader(data: Data(bytes)))
+    }
+
+    /// An entry that claims 4 GB is not unpacked.
+    func testHugeEntryIsRefused() {
+        let name = Array("Village.png".utf8)
+        let local: [UInt8] = [0x50, 0x4B, 0x03, 0x04] + le(20, 2) + le(0, 2) + le(8, 2) + le(0, 8) + le(10, 4) + le(0xFFFF_FFFF, 4)
+            + le(name.count, 2) + le(0, 2) + name + [UInt8](repeating: 0, count: 10)
+        let central: [UInt8] = [0x50, 0x4B, 0x01, 0x02] + le(20, 2) + le(20, 2) + le(0, 2) + le(8, 2) + le(0, 8) + le(10, 4)
+            + le(0xFFFF_FFFF, 4) + le(name.count, 2) + le(0, 6) + le(0, 2) + le(0, 4) + le(0, 4) + name
+        let end: [UInt8] = [0x50, 0x4B, 0x05, 0x06] + le(0, 4) + le(1, 2) + le(1, 2) + le(central.count, 4) + le(local.count, 4) + le(0, 2)
+        let zip = ZipReader(data: Data(local + central + end))
+        XCTAssertEqual(zip?.entries.first?.name, "Village.png")
+        XCTAssertNil(zip.flatMap { $0.contents(of: $0.entries[0]) })
+    }
+}

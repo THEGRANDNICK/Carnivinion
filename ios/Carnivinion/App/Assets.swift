@@ -57,9 +57,14 @@ final class Assets {
     // MARK: writing
 
     /// A picture taken or picked for one card.
-    func putPicture(_ data: Data, for key: String) -> Bool {
-        guard let jpeg = Self.shrink(data, max: 900) else { return false }
-        return write(jpeg, key)
+    func putPicture(_ data: Data, for key: String) async -> Bool {
+        let file = url(key), directory = directory
+        let saved = await Task.detached {
+            guard let jpeg = Self.shrink(data, max: 900) else { return false }
+            return Self.store(jpeg, at: file, in: directory)
+        }.value
+        if saved { stored(key) }
+        return saved
     }
 
     func remove(_ key: String) {
@@ -68,14 +73,17 @@ final class Assets {
         cache[key] = nil
     }
 
-    private func write(_ data: Data, _ key: String) -> Bool {
+    private nonisolated static func store(_ data: Data, at file: URL, in directory: URL) -> Bool {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try data.write(to: url(key), options: .atomic)
+            try data.write(to: file, options: .atomic)
         } catch { return false }
+        return true
+    }
+
+    private func stored(_ key: String) {
         keys.insert(key)
         cache[key] = nil
-        return true
     }
 
     /// Single files or .zip archives, like the web's "Import pictures & rules".
@@ -112,22 +120,25 @@ final class Assets {
             if case .skip(let reason) = names.classify(name) { report.skipped.append((name, reason)) }
             return
         }
-        let prepared: Data? = await Task.detached {
+        let files = keys.map(url), directory = directory
+        // reading, shrinking and writing happen off the main thread, so a big pack doesn't freeze the screen
+        let saved: [Bool]? = await Task.detached {
             guard let data = read() else { return nil }
-            if kind == .rule { return data.prefix(5) == Data("%PDF-".utf8) ? data : nil }
-            return Self.shrink(data, max: kind == .cover ? 1200 : 900)
+            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: kind == .cover ? 1200 : 900)
+            guard let prepared else { return nil }
+            return files.map { Self.store(prepared, at: $0, in: directory) }
         }.value
-        guard let prepared else {
+        guard let saved else {
             report.failed.append((name, "rCorrupt"))
             return
         }
-        for key in keys {
-            let had = self.keys.contains(key)
-            if write(prepared, key) {
-                if had { report.updated += 1 } else { report.new += 1 }
-            } else {
+        for (key, ok) in zip(keys, saved) {
+            if !ok {
                 report.failed.append((name, "rStorage"))
+                continue
             }
+            if self.keys.contains(key) { report.updated += 1 } else { report.new += 1 }
+            stored(key)
         }
     }
 

@@ -70,15 +70,26 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
+          # unit tests must fail when they fail: no retry
           xcodebuild test \
             -project ios/Carnivinion.xcodeproj \
             -scheme Carnivinion \
             -destination "$SIM" \
-            -resultBundlePath build/Tests.xcresult \
+            -only-testing:CarnivinionTests \
+            -resultBundlePath build/Unit.xcresult \
             -enableCodeCoverage YES \
-            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build/xcodebuild.log | xcbeautify --renderer github-actions
+          # UI tests get one retry: the simulator sometimes times out launching or closing the app
+          xcodebuild test \
+            -project ios/Carnivinion.xcodeproj \
+            -scheme Carnivinion \
+            -destination "$SIM" \
+            -only-testing:CarnivinionUITests \
+            -resultBundlePath build/Tests.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee -a build/xcodebuild.log | xcbeautify --renderer github-actions
 
       - name: Summary for Claude and the owner
         if: always() && steps.has.outputs.ios == 'yes'

@@ -32,9 +32,10 @@ struct ZipReader {
         var at = u32(end + 16)
         var entries: [Entry] = []
         for _ in 0..<u16(end + 10) {
-            guard u32(at) == 0x0201_4B50 else { return nil }
+            guard at + 46 <= data.count, u32(at) == 0x0201_4B50 else { return nil }
             let nameLength = u16(at + 28), extra = u16(at + 30), comment = u16(at + 32)
-            let nameData = data.subdata(in: data.startIndex + at + 46 ..< data.startIndex + min(data.count, at + 46 + nameLength))
+            guard at + 46 + nameLength <= data.count else { return nil }
+            let nameData = data.subdata(in: data.startIndex + at + 46 ..< data.startIndex + at + 46 + nameLength)
             let name = (u16(at + 8) & 0x800 != 0 ? String(data: nameData, encoding: .utf8) : nil)
                 ?? String(data: nameData, encoding: .utf8) ?? String(decoding: nameData, as: UTF8.self)
             entries.append(Entry(name: name, method: u16(at + 10), compressedSize: u32(at + 20), size: u32(at + 24), offset: u32(at + 42)))
@@ -43,10 +44,13 @@ struct ZipReader {
         self.entries = entries
     }
 
+    /// Larger entries are refused, so a crafted archive can't exhaust memory; rulebooks, the largest files, stay far below.
+    static let limit = 150 * 1_048_576
+
     /// The file's bytes, or nil when it can't be read.
     func contents(of entry: Entry) -> Data? {
         let at = entry.offset
-        guard at + 30 <= data.count else { return nil }
+        guard entry.size <= Self.limit, entry.compressedSize <= Self.limit, at + 30 <= data.count else { return nil }
         func u16(_ at: Int) -> Int { Int(data[data.startIndex + at]) | Int(data[data.startIndex + at + 1]) << 8 }
         let start = at + 30 + u16(at + 26) + u16(at + 28)
         guard start + entry.compressedSize <= data.count else { return nil }

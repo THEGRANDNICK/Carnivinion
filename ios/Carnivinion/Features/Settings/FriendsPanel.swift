@@ -65,7 +65,7 @@ struct FriendsPanel: View {
         defer { working = false }
         FriendsSync.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
         model.settings.syncRepo = link?.repo ?? repo.trimmingCharacters(in: .whitespacesAndNewlines)
-        if await sync.check(model) {
+        if await sync.reachable(model.settings.syncRepo), await sync.check(model) {
             token = ""
             repo = ""
             FairAudio.shared.fanfare()

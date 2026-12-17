@@ -284,7 +284,7 @@ struct CardSheet: View {
         .onChange(of: picked) {
             guard let picked else { return }
             Task {
-                if let data = try? await picked.loadTransferable(type: Data.self), !assets.putPicture(data, for: key) {
+                if let data = try? await picked.loadTransferable(type: Data.self), !(await assets.putPicture(data, for: key)) {
                     model.toast = t("rCorrupt")
                 }
                 self.picked = nil

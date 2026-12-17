@@ -28,6 +28,8 @@ final class AppModel {
         history = games
         currentGameID = games.first?.id
         Lang.chosen = settings.language
+        // the keychain outlives the app: a token left from an earlier install goes once its settings are gone
+        if settings.syncRepo.isEmpty { FriendsSync.token = nil }
     }
 
     // MARK: drawing

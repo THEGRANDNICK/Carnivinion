@@ -19,9 +19,9 @@ final class FriendsSync {
 
     // MARK: token
 
-    private static let account = "sync-token"
+    private nonisolated static let account = "sync-token"
 
-    static var token: String? {
+    nonisolated static var token: String? {
         get {
             var result: AnyObject?
             let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account, kSecReturnData: true]
@@ -44,6 +44,16 @@ final class FriendsSync {
         model.settings.syncRepo = ""
         model.settings.syncAssets = [:]
         todo = nil
+    }
+
+    /// Whether the repository exists and the token may read it (GitHub answers 404 for both a typo and no access).
+    func reachable(_ repo: String) async -> Bool {
+        guard let token = Self.token, let url = URL(string: "https://api.github.com/repos/\(repo)") else { return false }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let status = try? await (URLSession.shared.data(for: request).1 as? HTTPURLResponse)?.statusCode
+        return status == 200
     }
 
     // MARK: picture pack

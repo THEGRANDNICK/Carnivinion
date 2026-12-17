@@ -99,7 +99,7 @@ struct FairHeader: View {
                     Image("lute").resizable().frame(width: 24, height: 24)
                         .frame(width: 40, height: 40)
                         .background(Theme.surface)
-                        .overlay(alignment: .top) { Stripes(colours: [Theme.red, Color(hex: 0xF1E6C8)], width: 8).frame(height: 5) }
+                        .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
                                                           topTrailingRadius: 4))
                         .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,

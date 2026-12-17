@@ -32,5 +32,21 @@ final class AssetNamesTests: XCTestCase {
         XCTAssertEqual(names.classify("rule_monopoly.pdf"), .skip("rExp"))
         XCTAssertEqual(names.classify("Nobody Knows Me.jpg"), .skip("rCard"))
         XCTAssertEqual(names.classify("notes.txt"), .skip("rType"))
+        XCTAssertEqual(names.classify("setup_Unicorn.jpg"), .skip("rSetup"))
+    }
+
+    func testSetupPiecesTheTableKnows() {
+        XCTAssertEqual(names.classify("setup_tavermat.jpg"), .asset(.setup, keys: ["setup:tavermat"]))
+        XCTAssertEqual(names.classify("setup_Coin Tokens.png"), .asset(.setup, keys: ["setup:cointokens"]))
+        XCTAssertEqual(names.classify("setup_wooden_cubes.jpg"), .asset(.setup, keys: ["setup:woodencubes"]))
+    }
+
+    func testZipEntriesThatAreNoAssets() {
+        XCTAssertEqual(AssetNames.systemReason("pack/carnivinion-custom.json"), "")
+        XCTAssertEqual(AssetNames.systemReason("carnivinion-games.json"), "")
+        XCTAssertEqual(AssetNames.systemReason("__MACOSX/._Village.png"), "rSystem")
+        XCTAssertEqual(AssetNames.systemReason("pack/Thumbs.db"), "rSystem")
+        XCTAssertNil(AssetNames.systemReason("pack/carnivinion-Village.jpg"))
+        XCTAssertNil(AssetNames.systemReason("Village.jpg"))
     }
 }

@@ -9,7 +9,7 @@ struct AssetNames {
 
     enum Match: Equatable {
         case asset(Kind, keys: [String])
-        /// Not taken over; the reason is a string key (rType, rCard, rExp).
+        /// Not taken over; the reason is a string key (rType, rCard, rExp, rSetup).
         case skip(String)
     }
 
@@ -80,6 +80,14 @@ struct AssetNames {
         return (boxes, edition)
     }
 
+    /// Zip entries that are no asset (web import): system files give their reason, the web's own backup files go quietly ("").
+    static func systemReason(_ path: String) -> String? {
+        let base = String(path.split(separator: "/").last ?? "")
+        if ["carnivinion-custom.json", "carnivinion-games.json"].contains(base) { return "" }
+        if path.contains("__MACOSX") || base.hasPrefix(".") || ["thumbs.db", "desktop.ini"].contains(base.lowercased()) { return "rSystem" }
+        return nil
+    }
+
     func classify(_ path: String) -> Match {
         let base = String(path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last ?? "")
         let ext = (base.range(of: ".", options: .backwards).map { String(base[$0.upperBound...]) } ?? "").lowercased()
@@ -99,7 +107,13 @@ struct AssetNames {
             return .asset(kind, keys: exp.boxes.map { "\(kind == .icon ? "icon" : "cover"):\($0):\(combined)\(exp.edition)" })
         }
         if lower.hasPrefix("setup_") {
-            return .asset(.setup, keys: ["setup:" + Self.plain(String(stem.dropFirst(6)))])
+            let piece = Self.plain(String(stem.dropFirst(6)))
+            // a piece the table setup knows by name (web `setupTargets`, the bundle spells the tavern mat "tavermat")
+            let known = "taver|nativevillage|island|pirate|traderoute|exile|favor|debt|sun|journey|minuscard|minuscoin|minuscost|twocost|"
+                + "trashing|estatetoken|pluscard|cardtoken|plusaction|actiontoken|plusbuy|buytoken|pluscoin|cointoken|adventure|vp|victory|"
+                + "pointtoken|bane|blackmarket|trash|embargo|obelisk|coffer|villager|cubes"
+            guard piece.range(of: known, options: .regularExpression) != nil else { return .skip("rSetup") }
+            return .asset(.setup, keys: ["setup:" + piece])
         }
         // the web's own backup format: the storage key with ":" written as "~"
         if stem.contains("~") { return .asset(.card, keys: [stem.replacingOccurrences(of: "~", with: ":")]) }

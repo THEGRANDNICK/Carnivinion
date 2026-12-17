@@ -16,7 +16,12 @@ final class Assets {
 
     private(set) var keys: Set<String> = []
     private let directory: URL
-    @ObservationIgnored private var cache: [String: UIImage] = [:]
+    /// The pictures shown lately; the system empties it when memory runs short.
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 120
+        return cache
+    }()
 
     init(directory: URL = AppModel.defaultDirectory.appendingPathComponent("Assets", isDirectory: true)) {
         self.directory = directory
@@ -28,9 +33,9 @@ final class Assets {
 
     func image(_ key: String) -> UIImage? {
         guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
-        if let image = cache[key] { return image }
-        let image = UIImage(contentsOfFile: url(key).path)
-        cache[key] = image
+        if let image = cache.object(forKey: key as NSString) { return image }
+        guard let image = UIImage(contentsOfFile: url(key).path) else { return nil }
+        cache.setObject(image, forKey: key as NSString)
         return image
     }
 
@@ -70,7 +75,7 @@ final class Assets {
     func remove(_ key: String) {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
-        cache[key] = nil
+        cache.removeObject(forKey: key as NSString)
     }
 
     private nonisolated static func store(_ data: Data, at file: URL, in directory: URL) -> Bool {
@@ -83,7 +88,7 @@ final class Assets {
 
     private func stored(_ key: String) {
         keys.insert(key)
-        cache[key] = nil
+        cache.removeObject(forKey: key as NSString)
     }
 
     /// Single files or .zip archives, like the web's "Import pictures & rules".
@@ -98,12 +103,10 @@ final class Assets {
                     continue
                 }
                 for entry in zip.entries where !entry.name.hasSuffix("/") {
-                    let base = entry.name.split(separator: "/").last.map(String.init) ?? entry.name
                     if entry.name.hasPrefix("/") || entry.name.split(separator: "/").contains("..") {
                         report.failed.append((entry.name, "rUnsafe"))
-                    } else if entry.name.contains("__MACOSX") || base.hasPrefix(".") || base.hasPrefix("carnivinion-")
-                        || ["thumbs.db", "desktop.ini"].contains(base.lowercased()) {
-                        if !base.hasPrefix("carnivinion-") { report.skipped.append((entry.name, "rSystem")) }
+                    } else if let reason = AssetNames.systemReason(entry.name) {
+                        if !reason.isEmpty { report.skipped.append((entry.name, reason)) }
                     } else {
                         await take(entry.name, names: names, into: &report) { zip.contents(of: entry) }
                     }

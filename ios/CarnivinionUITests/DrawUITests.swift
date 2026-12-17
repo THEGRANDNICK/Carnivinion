@@ -16,8 +16,8 @@ final class DrawUITests: XCTestCase {
         keep("7-settings")
         app.buttons["tab-kingdom"].tap()
         let more = app.buttons["moreMenu"]   // a round starts with the boxes to tap; "Random" is in the "More" menu
-        if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
-            app.buttons["primaryAction"].tap()
+        if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table: the name leads home
+            app.buttons["Carnivinion"].tap()
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }
@@ -41,7 +41,7 @@ final class DrawUITests: XCTestCase {
         app.buttons["result"].tap()
         sleep(1)
         keep("4a-result-sheet")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.firstMatch.swipeDown()   // the ✕ reads as a pop-up button on iOS 26; a swipe closes the sheet
         app.swipeUp()
         keep("5-table-supply")
         app.swipeUp()
@@ -61,7 +61,7 @@ final class DrawUITests: XCTestCase {
         if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5))
         keep("8a-go-table")
-        app.buttons["primaryAction"].tap()   // "New kingdom": the box grid with the last boxes tapped
+        app.buttons["Carnivinion"].tap()   // the name at the top: the box grid with the last boxes tapped
         if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         XCTAssertTrue(more.waitForExistence(timeout: 5))
         keep("8b-boxes-remembered")
@@ -72,6 +72,27 @@ final class DrawUITests: XCTestCase {
         app.buttons["moreOpts"].tap()
         sleep(1)
         keep("10a-settings-more-options")
+        listView(app)
+    }
+
+    /// The list view: the playset scrolls its last line above the action bar and the Go; then back to the table.
+    private func listView(_ app: XCUIApplication) {
+        let view = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
+        app.buttons["group-app"].tap()
+        XCTAssertTrue(view(["Liste", "List"]).waitForExistence(timeout: 5))
+        view(["Liste", "List"]).tap()
+        app.buttons["tab-go"].tap()
+        let noResult = app.buttons["askResNo"]
+        if noResult.waitForExistence(timeout: 3) { noResult.tap() }
+        sleep(2)
+        keep("11-playset")
+        app.swipeUp()
+        app.swipeUp()
+        sleep(1)
+        keep("11a-playset-end")
+        app.buttons["tab-settings"].tap()
+        app.buttons["group-app"].tap()
+        view(["Tisch", "Table"]).tap()   // the other tests use the table
     }
 
     private func keep(_ name: String) {

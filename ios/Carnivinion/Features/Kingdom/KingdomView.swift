@@ -184,14 +184,12 @@ struct KingdomView: View {
             } else {
                 switch flow.stage {
                 case .boxes where flow.manual:
-                    let none = (flow.boxes ?? []).isEmpty
+                    // the round Go in the tab bar deals the cards of the tapped boxes
                     moreMenu("moreMenu") {
-                        Button(t("pickCards")) { flow.toPick() }.disabled(none)
+                        Button(t("pickCards")) { flow.toPick() }.disabled((flow.boxes ?? []).isEmpty)
                         Button(t("toWheel")) { flow.go(to: .wheel) }.accessibilityIdentifier("toWheel")
                         Button(t("toTable")) { flow.showCurrent() }.disabled(model.currentGame == nil)
                     }
-                    // the last kingdom's boxes are tapped already, so one tap deals the cards
-                    TentButton(title: t("go"), primary: true) { flow.dealCards() }.disabled(none).grayscale(none ? 1 : 0)
                 case .kingdom where flow.picking:
                     TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
                     TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
@@ -220,15 +218,13 @@ struct KingdomView: View {
                     }
                 case .kingdom:
                     TentButton(title: t("result"), id: "result") { resultFor = model.currentGameID.map { .result($0) } }
-                    TentButton(title: t("newRound"), primary: true) {
-                        if model.asksForResult { askResult = true } else { flow.newRound() }
-                    }
                     moreMenu("tableMore") { Button(t("share")) { sharing = true } }
                 }
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, sizeClass == .compact ? 4 : 10)   // a phone sideways keeps the room for the stage (#22)
+        .padding(.top, sizeClass == .compact ? 4 : 10)   // a phone sideways keeps the room for the stage (#22)
+        .padding(.bottom, sizeClass == .compact ? 10 : 24)   // above the Go, which stands out of the tab bar
         .frame(maxWidth: .infinity)
         .background(GeometryReader { Color.clear.preference(key: ActionBarHeight.self, value: $0.size.height) })
     }

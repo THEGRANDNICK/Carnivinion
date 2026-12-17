@@ -3,7 +3,7 @@ import Observation
 import WidgetKit
 
 enum AppTab: Hashable {
-    case kingdom, podium, settings
+    case kingdom, podium, history, settings
 }
 
 /// The app's state: card data, settings, seen rotation and history. Everything stays on the device.

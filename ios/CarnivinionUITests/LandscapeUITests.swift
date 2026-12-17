@@ -22,7 +22,7 @@ final class LandscapeUITests: XCTestCase {
         app.buttons["tab-kingdom"].tap()
         let more = app.buttons["moreMenu"]
         if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
-            app.buttons["primaryAction"].tap()
+            app.buttons["Carnivinion"].tap()   // the name leads home
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }
@@ -53,6 +53,9 @@ final class LandscapeUITests: XCTestCase {
         close.tap()
         app.buttons["tab-saved"].tap()
         keep("land-saved")
+        app.buttons["tab-history"].tap()
+        sleep(1)
+        keep("land-history")
         XCTAssertTrue(app.buttons["tab-go"].isHittable, "the Go button is not reachable sideways")
     }
 

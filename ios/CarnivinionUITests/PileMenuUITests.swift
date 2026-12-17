@@ -13,10 +13,10 @@ final class PileMenuUITests: XCTestCase {
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
         selectAll.tap()
         app.buttons["tab-kingdom"].tap()
-        // a table from an earlier run is used as it is; otherwise the primary button leads on until the cards lie
+        // a table from an earlier run is used as it is; otherwise the round Go deals the cards
         let piles = app.buttons.matching(identifier: "tablePile")
         for _ in 0..<5 where !piles.firstMatch.waitForExistence(timeout: 6) {
-            app.buttons["primaryAction"].tap()
+            app.buttons["tab-go"].tap()
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 2) { noResult.tap() }
         }

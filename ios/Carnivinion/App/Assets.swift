@@ -133,7 +133,8 @@ final class Assets {
         // reading, shrinking and writing happen off the main thread, so a big pack doesn't freeze the screen
         let saved: [Bool]? = await Task.detached {
             guard let data = read() else { return nil }
-            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: kind == .cover ? 1200 : kind == .icon ? 256 : 900, png: kind == .icon)
+            let size = kind == .cover ? 1200 : kind == .icon ? 256 : 900
+            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: size, png: kind == .icon)
             guard let prepared else { return nil }
             return files.map { Self.store(prepared, at: $0, in: directory) }
         }.value
@@ -158,6 +159,7 @@ final class Assets {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: max]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return png ? UIImage(cgImage: image).pngData() : UIImage(cgImage: image).jpegData(compressionQuality: 0.82)
+        let picture = UIImage(cgImage: image)
+        return png ? picture.pngData() : picture.jpegData(compressionQuality: 0.82)
     }
 }

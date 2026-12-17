@@ -105,6 +105,9 @@ if (!sails) throw new Error("index.html: windmill sails not found");
 sceneSvg = sceneSvg
   .replace(/<g class="cloud"[^>]*><g[^>]*>(?:<ellipse[^>]*\/>)+<\/g><\/g>/g, '')
   .replace(/<g class="bird".*?<\/g><\/g>/g, '')
+  // the app's header already hangs a garland: the scene's two sky garlands would show it twice on a tall phone
+  .replace(/<path d="M-20 [\d.]+Q720 [\d.]+ 1460 [\d.]+"[^>]*\/>/g, '')
+  .replace(/<path class="bunt"[^>]*\/>/g, '')
   .replace(sails, '');
 const plain = svg => svg.replace(/ (class|style|aria-hidden)="[^"]*"/g, '').replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ');
 const sized = (svg, w, h) => plain(svg).replace(/<svg ([^>]*)>/, (_, attrs) => `<svg ${attrs.replace(/ (width|height)="[^"]*"/g, '')} width="${w}" height="${h}">`);

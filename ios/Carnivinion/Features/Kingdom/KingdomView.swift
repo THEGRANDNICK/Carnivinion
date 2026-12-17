@@ -24,7 +24,7 @@ struct KingdomView: View {
             } else {
                 GeometryReader { geo in
                     ScrollView {
-                        stage(width: geo.size.width - 32)
+                        stage(width: geo.size.width - 32, height: geo.size.height)
                             .padding(.horizontal, 16)
                             .padding(.top, 26)
                             .padding(.bottom, 24)
@@ -39,6 +39,10 @@ struct KingdomView: View {
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id: awake || flow.stage == .kingdom) { await countTableTime() }
+        .onChange(of: model.goHome) {
+            // a game on the table that was played and has no result asks first, as on the website
+            if flow.stage == .kingdom, !flow.picking, model.asksForResult { askResult = true } else { flow.newRound() }
+        }
         .onChange(of: model.openedGame, initial: true) {
             guard model.openedGame != nil else { return }
             flow.showCurrent()
@@ -74,9 +78,9 @@ struct KingdomView: View {
     /// Keep the screen lit while the kingdom is on the table, if the setting is on.
     private var awake: Bool { model.settings.keepAwake && flow.stage == .kingdom && model.currentGame != nil }
 
-    @ViewBuilder private func stage(width: CGFloat) -> some View {
+    @ViewBuilder private func stage(width: CGFloat, height: CGFloat) -> some View {
         switch flow.stage {
-        case .wheel: WheelStage(flow: flow)
+        case .wheel: WheelStage(flow: flow, height: height)
         case .boxes: BoxStage(flow: flow)
         case .kingdom:
             if flow.picking {

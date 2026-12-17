@@ -98,12 +98,22 @@ struct FairHeader: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
-                Text("Carnivinion")
-                    .font(.fair(27, relativeTo: .title2))
-                    .foregroundStyle(Theme.red)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
+                // back to the wheel, like the website's name at the top (web `goHome`)
+                Button {
+                    model.tab = .kingdom
+                    model.goHome += 1
+                } label: {
+                    HStack(spacing: 10) {
+                        Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
+                        Text("Carnivinion")
+                            .font(.fair(27, relativeTo: .title2))
+                            .foregroundStyle(Theme.red)
+                            .lineLimit(1)
+                    }
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Carnivinion")
+                .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { musicOpen.toggle() } label: {
                     Image("lute").resizable().frame(width: 24, height: 24)

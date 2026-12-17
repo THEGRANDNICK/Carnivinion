@@ -4,6 +4,8 @@ import SwiftUI
 struct WheelStage: View {
     @Environment(AppModel.self) private var model
     @Bindable var flow: DrawFlow
+    /// The room above the action bar: the wheel shrinks so it is seen whole without scrolling.
+    var height: CGFloat = .infinity
 
     var body: some View {
         VStack(spacing: 8) {
@@ -31,7 +33,7 @@ struct WheelStage: View {
                     ZStack {
                         WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
                                   busy: flow.busy)
-                            .frame(maxWidth: 340)
+                            .frame(maxWidth: min(340, max(200, height - 500)))
                             .padding(.horizontal, 30)
                             .padding(.bottom, -6)
                         Confetti(trigger: flow.celebration)

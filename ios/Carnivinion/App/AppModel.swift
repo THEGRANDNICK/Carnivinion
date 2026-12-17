@@ -13,6 +13,8 @@ final class AppModel {
     var seen: SeenRotation
     var history: [Game]
     var currentGameID: UUID?
+    /// Counts taps on the name at the top: back to the wheel.
+    var goHome = 0
     var tab = AppTab.kingdom
     /// One short line for the toast; cleared by the view after a few seconds.
     var toast: String?

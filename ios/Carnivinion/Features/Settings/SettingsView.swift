@@ -10,7 +10,7 @@ struct SettingsView: View {
     /// Room for the header's garland, which hangs over the top of the page.
     static let garland: CGFloat = 64
 
-    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("app", "catApp")]
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("pics", "photos"), ("friends", "catFriends"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
@@ -22,7 +22,9 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
                         section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { PicturesPanel(); blocked }
+                        section("cards") { RulebooksPanel(); blocked }
+                        section("pics") { PicturesPanel() }
+                        section("friends") { FriendsPanel() }
                         section("app") { app }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
                             .font(.text(13.5))

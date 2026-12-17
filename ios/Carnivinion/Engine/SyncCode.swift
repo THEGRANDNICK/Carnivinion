@@ -1,0 +1,31 @@
+import Foundation
+
+/// The web app's friends sync: a GitHub repository with the results file and a folder "assets" for the picture pack.
+enum SyncCode {
+    /// Repository and token from a sync link (`…#y=<code>`) or the bare code: base64url of `{"r": repo, "t": token}`
+    /// (web `syncCodeSheet` / `syncJoin`).
+    static func parse(_ text: String) -> (repo: String, token: String)? {
+        var code = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let range = code.range(of: "[#&]y=", options: .regularExpression) {
+            code = String(code[range.upperBound...].prefix { $0 != "&" })
+        }
+        var base64 = code.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
+        guard let data = Data(base64Encoded: base64),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let repo = json["r"] as? String, let token = json["t"] as? String, !repo.isEmpty, !token.isEmpty
+        else { return nil }
+        return (repo, token)
+    }
+
+    /// Whether a file in "assets" is for this collection: `seaside.zip`, `seaside-2.zip` only with Seaside owned,
+    /// `cornucopia_guilds.zip` with either box, `promo.zip` with promos; anything else (common.zip, packs) always (web `assetWanted`).
+    static func wanted(_ name: String, owned: Set<String>, boxes: Set<String>, promos: Bool) -> Bool {
+        var base = name.range(of: ".", options: .backwards).map { String(name[..<$0.lowerBound]) } ?? name
+        if let dash = base.range(of: "-\\d+$", options: .regularExpression) { base.removeSubrange(dash) }
+        if base == "cornucopia_guilds" { return owned.contains("cornucopia") || owned.contains("guilds") }
+        if base == "promo" { return owned.contains("promo") || promos }
+        if boxes.contains(base) { return owned.contains(base) }
+        return true
+    }
+}

@@ -58,6 +58,10 @@ struct Settings: Codable, Equatable {
     var volume = 0.65
     /// "de" or "en" picked in the app; empty follows the phone's language.
     var language = ""
+    /// The friends sync repository "owner/name" (web `ST.sync.repo`); its token lives in the keychain.
+    var syncRepo = ""
+    /// Picture-pack files already loaded from the sync repository: path → git sha (web `ST.sync.assets`).
+    var syncAssets: [String: String] = [:]
 
     init() {}
 
@@ -90,6 +94,8 @@ struct Settings: Codable, Equatable {
         music = try c.decodeIfPresent(Bool.self, forKey: .music) ?? d.music
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? d.language
+        syncRepo = try c.decodeIfPresent(String.self, forKey: .syncRepo) ?? d.syncRepo
+        syncAssets = try c.decodeIfPresent([String: String].self, forKey: .syncAssets) ?? d.syncAssets
     }
 }
 

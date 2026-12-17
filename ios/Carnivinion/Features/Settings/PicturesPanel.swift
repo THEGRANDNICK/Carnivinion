@@ -2,8 +2,8 @@ import PDFKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Optionen → Bilder & Regeln and Regelhefte (web settings `photos` and `rulebooks`): how many cards have a picture,
-/// the import of pictures, covers and rulebook PDFs (single files or a .zip), and the rulebooks by box.
+/// Optionen → Bilder & Regeln (web settings `photos`): how many cards have a picture, and the import of pictures,
+/// covers and rulebook PDFs, single files or a .zip.
 struct PicturesPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
@@ -11,10 +11,8 @@ struct PicturesPanel: View {
     @State private var busy = false
     @State private var report: ImportReport?
     @State private var deleteArmed = false
-    @State private var rulebook: RulebookKey?
 
     var body: some View {
-        GroupTitle(title: t("photos"), small: true)
         Panel {
             PanelRow(title: pictureCount) { EmptyView() }
             PanelRow(title: t("importPhotos"), hint: t("importHint")) {
@@ -48,7 +46,21 @@ struct PicturesPanel: View {
             }
         }
         .sheet(item: $report) { ImportReportView(report: $0.report) }
+    }
 
+    private var pictureCount: String {
+        let cards = Set(model.playableBoxes.flatMap { model.data.cardKeys(inBox: $0) }).filter { model.data.cards[$0]?.k != "X" }
+        return t("imgCount", ["n": "\(cards.filter { assets.keys.contains($0) }.count)", "m": "\(cards.count)"])
+    }
+}
+
+/// Optionen → Karten → Regelhefte (web `rulebooks`): the imported rulebooks by box.
+struct RulebooksPanel: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
+    @State private var rulebook: RulebookKey?
+
+    var body: some View {
         GroupTitle(title: t("rulebooks"), small: true)
         Panel {
             let boxes = model.data.boxes.map(\.id).filter { !assets.rulebooks(box: $0).isEmpty }
@@ -60,11 +72,6 @@ struct PicturesPanel: View {
             }
         }
         .sheet(item: $rulebook) { RulebookView(key: $0.id) }
-    }
-
-    private var pictureCount: String {
-        let cards = Set(model.playableBoxes.flatMap { model.data.cardKeys(inBox: $0) }).filter { model.data.cards[$0]?.k != "X" }
-        return t("imgCount", ["n": "\(cards.filter { assets.keys.contains($0) }.count)", "m": "\(cards.count)"])
     }
 }
 

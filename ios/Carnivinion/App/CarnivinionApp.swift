@@ -28,6 +28,7 @@ struct CarnivinionApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
+    @State private var actionBar: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -39,6 +40,8 @@ struct RootView: View {
             case .settings: SettingsView()
             }
         }
+        .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
+        .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { FairTabBar() }
         .id(model.settings.language)   // every text is read again in the new language

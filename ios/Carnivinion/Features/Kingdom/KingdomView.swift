@@ -29,7 +29,6 @@ struct KingdomView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !model.playableBoxes.isEmpty { actionBar } }
         .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model).environment(assets) }
-        .overlay(alignment: .bottom) { ToastView() }
         .sensoryFeedback(.success, trigger: flow.celebration)
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -121,6 +120,7 @@ struct KingdomView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
+        .background(GeometryReader { Color.clear.preference(key: ActionBarHeight.self, value: $0.size.height) })
     }
 
     private func kingdomList(_ kingdom: Kingdom) -> some View {
@@ -254,6 +254,7 @@ struct CardSheet: View {
                 }
             }
         }
+        .overlay(alignment: .bottom) { ToastView(announce: false) }
         .presentationDetents([.medium, .large])
     }
 
@@ -313,22 +314,33 @@ struct CardSheet: View {
     }
 }
 
-/// Dark pill above the tab bar, one line, gone after a few seconds (docs/DESIGN.md section 12).
+/// How tall Königreich's action bar is, so the toast sits above it.
+struct ActionBarHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// A dark wooden sign above the tab bar, gone after a few seconds (docs/DESIGN.md section 12); VoiceOver reads it out.
 struct ToastView: View {
     @Environment(AppModel.self) private var model
+    var announce = true
 
     var body: some View {
         if let text = model.toast {
             Text(text)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
+                .font(.text(16, relativeTo: .subheadline).weight(.bold))
+                .foregroundStyle(Theme.cream)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(Capsule().fill(.black.opacity(0.85)))
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.woodDark))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.gold, lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.3), radius: 4, y: 3)
                 .padding(.horizontal, 18)
-                .padding(.bottom, 72)
+                .padding(.bottom, 12)
                 .transition(.opacity)
                 .task(id: text) {
+                    if announce { AccessibilityNotification.Announcement(text).post() }
                     try? await Task.sleep(for: .seconds(4))
                     if model.toast == text { model.toast = nil }
                 }

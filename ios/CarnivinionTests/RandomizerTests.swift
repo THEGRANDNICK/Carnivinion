@@ -201,4 +201,18 @@ final class RandomizerTests: XCTestCase {
         XCTAssertEqual(model.history.map(\.favorite), [true])
         try? FileManager.default.removeItem(at: dir)
     }
+
+    func testDeletingGamesWithoutResultKeepsTheKingdomOnTheTable() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let model = AppModel(data: data, directory: dir)
+        let kingdom = Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: [])
+        let table = Game(kingdom: kingdom)
+        model.history = [table, Game(kingdom: kingdom), Game(kingdom: kingdom, favorite: true)]
+        model.currentGameID = table.id
+        XCTAssertEqual(model.gamesWithoutResult.count, 1)
+        XCTAssertEqual(model.deleteGamesWithoutResult(), 1)
+        XCTAssertEqual(model.currentGame?.id, table.id)
+        XCTAssertEqual(model.history.count, 2)
+        try? FileManager.default.removeItem(at: dir)
+    }
 }

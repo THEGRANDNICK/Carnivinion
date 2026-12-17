@@ -107,15 +107,16 @@ final class AppModel {
     }
 
     /// Games the Podium can sweep away: on the web the favourites are a list of their own and outlive
-    /// both deletes, so here a favourite stays. Results come with the Podium (#7); until then no game has one.
-    var gamesWithoutResult: [Game] { history.filter { !$0.favorite } }
+    /// both deletes, so here a favourite stays, and so does the kingdom on the table.
+    /// Results come with the Podium (#7); until then no game has one.
+    var gamesWithoutResult: [Game] { history.filter { !$0.favorite && $0.id != currentGameID } }
 
     /// "Spiele ohne Ergebnis löschen" (web `delnores`) and, until results exist, "Ganzen Verlauf löschen"
     /// (web `clearhist`). Returns how many games went.
     @discardableResult
     func deleteGamesWithoutResult() -> Int {
         let before = history.count
-        history.removeAll { !$0.favorite }
+        history.removeAll { !$0.favorite && $0.id != currentGameID }
         return before - history.count
     }
 

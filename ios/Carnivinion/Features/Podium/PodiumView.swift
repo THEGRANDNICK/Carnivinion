@@ -5,12 +5,13 @@ import SwiftUI
 /// Results, the podium itself and achievements follow (milestone 4).
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var page = Page.history
     /// The delete button tapped once: it reads "Sicher?" and disarms after three seconds (web `clearhist`).
     @State private var armed: Sweep?
 
     enum Page: Hashable { case history, favorites, podium }
-    enum Sweep { case noResult, all }
+    enum Sweep: Hashable { case noResult, all, game(UUID) }
 
     var body: some View {
         ScrollView {
@@ -32,9 +33,9 @@ struct PodiumView: View {
                     .accessibilityAddTraits(page == .podium ? .isSelected : [])
                 }
                 switch page {
-                case .podium: empty(t("podiumEmpty") + "\n" + t("comingSoon"))
-                case .history: list(model.history, empty: t("noHistory"))
-                case .favorites: list(model.history.filter(\.favorite), empty: t("noFav"))
+                case .podium: EmptyState(icon: "crown", text: t("podiumEmpty") + "\n" + t("comingSoon"))
+                case .history: list(model.history, empty: EmptyState(icon: "clock.arrow.circlepath", text: t("noHistory")))
+                case .favorites: list(model.history.filter(\.favorite), empty: EmptyState(icon: "star", text: t("noFav")))
                 }
             }
             .padding(.horizontal, 14)
@@ -51,27 +52,17 @@ struct PodiumView: View {
         }
     }
 
-    private func empty(_ text: String) -> some View {
-        Text(text)
-            .font(.text(16).weight(.semibold))
-            .foregroundStyle(Theme.muted)
-            .multilineTextAlignment(.center)
-            .halo()
-            .padding(.vertical, 26)
-            .padding(.horizontal, 8)
-    }
-
     @ViewBuilder
-    private func list(_ games: [Game], empty text: String) -> some View {
+    private func list(_ games: [Game], empty: EmptyState) -> some View {
         if games.isEmpty {
-            empty(text)
+            empty
         } else {
             let open = model.gamesWithoutResult.count
             if page == .history, open > 0 {
                 sweepButton(.noResult, "\(t("delNoRes")) (\(open))").frame(maxWidth: .infinity)
             }
             ForEach(games) { gameCard($0) }
-            if page == .history {
+            if page == .history, open > 0 {
                 sweepButton(.all, t("clearAll"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
@@ -84,7 +75,11 @@ struct PodiumView: View {
         Button(armed == sweep ? t("sure") : title) {
             guard armed == sweep else { armed = sweep; return }
             armed = nil
-            model.deleteGamesWithoutResult()
+            if case .game(let id) = sweep {
+                model.history.removeAll { $0.id == id }
+            } else {
+                model.deleteGamesWithoutResult()
+            }
         }
         .buttonStyle(StallButtonStyle(danger: true))
     }
@@ -95,19 +90,25 @@ struct PodiumView: View {
             HStack(spacing: 6) {
                 ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
-            Text(game.date.formatted(date: .abbreviated, time: .shortened))
+            Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened))   // in the app's language
                 .font(.text(14).weight(.semibold))
                 .foregroundStyle(Theme.muted)
             Text(summary(game.kingdom))
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
-            HStack(spacing: 8) {
+            // side by side, or one under the other at the largest text sizes so nothing is cut
+            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 8))
+            buttons {
                 Button(t("open")) { model.open(game) }
                 if page == .history {
                     Button("\(game.favorite ? "★" : "☆") \(t("favorite"))") { toggleFavorite(game) }
+                        .accessibilityLabel(t("favorite"))
                         .accessibilityAddTraits(game.favorite ? .isSelected : [])
+                    sweepButton(.game(game.id), t("del"))
+                } else {
+                    Button(t("del")) { toggleFavorite(game) }.buttonStyle(StallButtonStyle(danger: true))
                 }
-                Button(t("del")) { delete(game) }.buttonStyle(StallButtonStyle(danger: true))
             }
             .buttonStyle(StallButtonStyle())
             .padding(.top, 6)
@@ -125,13 +126,9 @@ struct PodiumView: View {
         return kingdom.landscapes.isEmpty ? cards : cards + " | " + kingdom.landscapes.map(model.cardName).joined(separator: ", ")
     }
 
+    /// In the favourites "Löschen" only takes the star away; in the history the game goes (armed first).
     private func toggleFavorite(_ game: Game) {
         guard let i = model.history.firstIndex(where: { $0.id == game.id }) else { return }
         model.history[i].favorite.toggle()
-    }
-
-    /// In the history a game goes away; in the favourites it is only no longer kept.
-    private func delete(_ game: Game) {
-        if page == .favorites { toggleFavorite(game) } else { model.history.removeAll { $0.id == game.id } }
     }
 }

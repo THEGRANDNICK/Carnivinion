@@ -101,7 +101,7 @@ struct FairHeader: View {
                 // back to the wheel, like the website's name at the top (web `goHome`)
                 Button {
                     model.tab = .kingdom
-                    model.goHome += 1
+                    model.goHome = true
                 } label: {
                     HStack(spacing: 10) {
                         Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)

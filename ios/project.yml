@@ -43,6 +43,8 @@ targets:
       path: CarnivinionWidget/Info.plist   # written by xcodegen
       properties:
         CFBundleDisplayName: Carnivinion
+        CFBundleShortVersionString: $(MARKETING_VERSION)   # the same version as the app, or App Store Connect refuses it
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     sources:

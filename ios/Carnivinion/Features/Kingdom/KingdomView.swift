@@ -10,6 +10,8 @@ struct KingdomView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
     @State private var askChoice: AskResultSheet.Choice?
+    /// The question came from the name at the top: "no" goes to the wheel even in quick mode.
+    @State private var askHome = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
@@ -44,9 +46,18 @@ struct KingdomView: View {
         .onChange(of: model.currentGame == nil, initial: true) { _, gone in
             if gone, flow.stage == .kingdom, !flow.picking { flow.newRound(quick: false) }
         }
-        .onChange(of: model.goHome) {
+        // also when the name was tapped on another tab, which opens this one
+        .onChange(of: model.goHome, initial: true) {
+            guard model.goHome else { return }
+            model.goHome = false
+            guard !flow.busy else { return }
             // a game on the table that was played and has no result asks first, as on the website
-            if flow.stage == .kingdom, !flow.picking, model.asksForResult { askResult = true } else { flow.newRound(quick: false) }
+            if flow.stage == .kingdom, !flow.picking, model.asksForResult {
+                askHome = true
+                askResult = true
+            } else {
+                flow.newRound(quick: false)
+            }
         }
         .onChange(of: model.openedGame, initial: true) {
             guard model.openedGame != nil else { return }
@@ -57,10 +68,11 @@ struct KingdomView: View {
         .sheet(isPresented: $askResult, onDismiss: {
             switch askChoice {
             case .result: resultFor = model.currentGameID.map { .result($0) }
-            case .skip: flow.newRound()
+            case .skip: flow.newRound(quick: !askHome)
             case nil: break
             }
             askChoice = nil
+            askHome = false
         }, content: {
             AskResultSheet { askChoice = $0 }.environment(model)
         })

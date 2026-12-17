@@ -67,7 +67,7 @@ struct PodiumWidgetView: View {
     var body: some View {
         if snapshot.top.isEmpty {
             VStack(spacing: 6) {
-                Image(systemName: "crown.fill").font(.system(size: 30)).foregroundStyle(gold)
+                Image(systemName: "crown.fill").font(.system(size: 30)).foregroundStyle(gold).accessibilityHidden(true)
                 Text(snapshot.empty.isEmpty ? "Carnivinion" : snapshot.empty)
                     .font(.custom("Alegreya Sans", size: 14).bold()).foregroundStyle(muted).multilineTextAlignment(.center)
             }
@@ -80,7 +80,7 @@ struct PodiumWidgetView: View {
 
     private func leader(_ place: PodiumSnapshot.Place) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: "crown.fill").font(.system(size: 28)).foregroundStyle(gold)
+            Image(systemName: "crown.fill").font(.system(size: 28)).foregroundStyle(gold).accessibilityHidden(true)
             Text(place.name).font(.custom("Grenze Gotisch", size: 26).weight(.heavy)).foregroundStyle(ink)
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text("\(place.percent) % · \(place.wins) \(snapshot.winsWord)")
@@ -103,7 +103,7 @@ struct PodiumWidgetView: View {
 
     private func stand(_ place: PodiumSnapshot.Place, place number: Int) -> some View {
         VStack(spacing: 2) {
-            if number == 1 { Image(systemName: "crown.fill").font(.system(size: 16)).foregroundStyle(gold) }
+            if number == 1 { Image(systemName: "crown.fill").font(.system(size: 16)).foregroundStyle(gold).accessibilityHidden(true) }
             Text(place.name).font(.custom("Grenze Gotisch", size: 17).weight(.heavy)).foregroundStyle(ink)
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text("\(place.percent) %").font(.custom("Alegreya Sans", size: 11).bold()).foregroundStyle(muted)

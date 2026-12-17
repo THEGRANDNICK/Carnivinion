@@ -32,8 +32,7 @@ struct PodiumView: View {
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 24)
-            .contentShape(Rectangle())
-            .simultaneousGesture(TapGesture().onEnded { armed = nil })
+
         }
         .fairParallax()
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
@@ -132,6 +131,7 @@ struct PodiumView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture { model.open(game) }
+        .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: t("open")) { model.open(game) }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

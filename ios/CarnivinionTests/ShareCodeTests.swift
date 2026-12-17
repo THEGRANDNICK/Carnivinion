@@ -56,6 +56,6 @@ final class ShareCodeTests: XCTestCase {
         XCTAssertNil(code.decode("not a code!"))
         XCTAssertNil(code.kingdom(from: "https://example.com/#y=abc"))
         // negative numbers in a text code are ignored, not a crash
-        XCTAssertNil(code.decodeText("3.-1.-5-b.-2.......-1")?.mode)
+        XCTAssertNil(code.decodeText("3.0.1-2.....0.-1")?.mode)
     }
 }

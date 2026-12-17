@@ -78,6 +78,8 @@ final class FriendsSync {
         guard !syncing else { return false }
         // a sync already working stays as it was when the new one does not work (web keeps only the tombstones)
         let before = (token: Self.token, repo: model.settings.syncRepo, state: model.settings.sync, assets: model.settings.syncAssets)
+        // the merge goes in before the upload: if the upload is refused, the other group's games go out again
+        let kept = (history: model.history, people: model.settings.people, profiles: model.settings.profiles, fame: model.settings.fame)
         Self.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
         model.settings.syncRepo = name
         var fresh = SyncState()
@@ -86,6 +88,8 @@ final class FriendsSync {
         model.settings.sync = fresh
         if name != before.repo { model.settings.syncAssets = [:] }
         guard await reachable(name), await sync(model, joining: true) else {
+            if model.history != kept.history { model.history = kept.history }
+            (model.settings.people, model.settings.profiles, model.settings.fame) = (kept.people, kept.profiles, kept.fame)
             if before.repo.isEmpty {
                 disconnect(model)
             } else {
@@ -133,19 +137,7 @@ final class FriendsSync {
         let codes = ShareCode(data: model.data)
         for _ in 0..<2 {
             do {
-                let (data, response) = try await URLSession.shared.data(for: request(Self.file, repo: model.settings.syncRepo))
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                guard status == 200 || status == 404 else { throw URLError(.badServerResponse) }
-                var remote = ScoreFile(), sha: String?
-                if status == 200 {
-                    let item = try JSONDecoder().decode(Content.self, from: data)
-                    sha = item.sha
-                    // never read an unreadable file as empty: writing back would wipe the friends' results
-                    guard let bytes = Data(base64Encoded: item.content.filter { !$0.isWhitespace }) else {
-                        throw URLError(.cannotDecodeContentData)
-                    }
-                    remote = try JSONDecoder().decode(ScoreFile.self, from: bytes)
-                }
+                let (remote, sha) = try await fetch(model.settings.syncRepo)
                 let known = remote.devices.filter { $0.value.removed == nil && $0.key != Self.deviceID }
                     .map { (id: $0.key, device: $0.value) }
                     .sorted { $0.device.last > $1.device.last }
@@ -185,6 +177,18 @@ final class FriendsSync {
     }
 
     private struct Content: Decodable { let sha: String; let content: String }
+
+    /// The shared file and its sha; an empty file when there is none yet (404).
+    private func fetch(_ repo: String) async throws -> (ScoreFile, String?) {
+        let (data, response) = try await URLSession.shared.data(for: request(Self.file, repo: repo))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 404 { return (ScoreFile(), nil) }
+        guard status == 200 else { throw URLError(.badServerResponse) }
+        let item = try JSONDecoder().decode(Content.self, from: data)
+        // never read an unreadable file as empty: writing back would wipe the friends' results
+        guard let bytes = Data(base64Encoded: item.content.filter { !$0.isWhitespace }) else { throw URLError(.cannotDecodeContentData) }
+        return (try JSONDecoder().decode(ScoreFile.self, from: bytes), item.sha)
+    }
 
     private func local(_ model: AppModel, codes: ShareCode) -> SyncLocal {
         let name = model.settings.sync.name.isEmpty ? model.settings.lastPlayers.first ?? "" : model.settings.sync.name
@@ -285,7 +289,10 @@ final class FriendsSync {
             do {
                 let before = done
                 let watch = DownloadProgress { [weak self] part in
-                    Task { @MainActor in self?.progress = min(1, (before + part * Double(file.size)) / all) }
+                    Task { @MainActor in
+                        guard let self, self.progress != nil else { return }   // late news after the end is dropped
+                        self.progress = min(1, (before + part * Double(file.size)) / all)
+                    }
                 }
                 let (download, response) = try await URLSession.shared.download(
                     for: request(file.path, repo: model.settings.syncRepo, raw: true), delegate: watch)

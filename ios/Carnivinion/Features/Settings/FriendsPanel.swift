@@ -12,6 +12,7 @@ struct FriendsPanel: View {
     @State private var working = false
     @State private var armed: String?
     @State private var showCode = false
+    @State private var showHistory = false
     @FocusState private var field: Field?
 
     private enum Field { case repo, token, name }
@@ -90,6 +91,14 @@ struct FriendsPanel: View {
                     Text(t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
                 }
             }
+            Button { showHistory = true } label: {
+                PanelRow(title: t("syncHistT")) {
+                    Image(systemName: "chevron.right").foregroundStyle(Theme.muted).accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showHistory) { SyncHistorySheet() }
             PanelRow(title: "") {
                 Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
                 Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
@@ -245,6 +254,70 @@ struct SyncCodeSheet: View {
             }
             .frame(maxWidth: .infinity)
         }
+    }
+}
+
+/// "Frühere Stände" (web `syncHistory`): every version of the shared file on GitHub; one can be brought back for everyone.
+struct SyncHistorySheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var sync
+    @Environment(\.dismiss) private var dismiss
+    @State private var versions: [SyncCommit]?
+    @State private var failed = false
+    @State private var armed: String?
+    /// The version being brought back.
+    @State private var restoring: String?
+
+    var body: some View {
+        ParchmentSheet(title: t("syncHistT")) {
+            Text(t("syncHistHint")).font(.text(15)).foregroundStyle(Theme.muted)
+            if let versions {
+                Panel { ForEach(versions) { version in row(version) } }
+                    .padding(.horizontal, -10)
+            } else {
+                Text(failed ? t("syncFail") : t("syncLoading")).font(.text(16))
+            }
+        }
+        .task {
+            versions = await sync.versions(model)
+            failed = versions == nil
+        }
+        .task(id: armed) {
+            guard armed != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            armed = nil
+        }
+        .interactiveDismissDisabled(restoring != nil)
+    }
+
+    /// When and by whom; "Restore" asks once more with the usual second tap.
+    private func row(_ version: SyncCommit) -> some View {
+        let when = version.date?.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
+        return PanelRow(title: when ?? "?", hint: version.by) {
+            if restoring == version.sha {
+                ProgressView().tint(Theme.red)
+            } else {
+                Button(armed == version.sha ? t("sure") : t("syncRestore")) {
+                    guard armed == version.sha else { armed = version.sha; return }
+                    armed = nil
+                    Task { await restore(version.sha) }
+                }
+                .buttonStyle(StallButtonStyle())
+                .disabled(restoring != nil)
+            }
+        }
+    }
+
+    private func restore(_ sha: String) async {
+        restoring = sha
+        defer { restoring = nil }
+        guard let count = await sync.restore(sha, model: model) else {
+            model.toast = t("syncFail")
+            return
+        }
+        FairAudio.shared.fanfare()
+        model.toast = t("syncRestored", ["n": "\(count)"])
+        dismiss()
     }
 }
 

@@ -178,11 +178,37 @@ final class FriendsSync {
 
     private struct Content: Decodable { let sha: String; let content: String }
 
-    /// The shared file and its sha; an empty file when there is none yet (404).
-    private func fetch(_ repo: String) async throws -> (ScoreFile, String?) {
-        let (data, response) = try await URLSession.shared.data(for: request(Self.file, repo: repo))
+    /// The earlier versions of the shared file (web `syncHistory`), or nil when GitHub could not be reached.
+    func versions(_ model: AppModel) async -> [SyncCommit]? {
+        guard let token = Self.token, var url = URL(string: "https://api.github.com/repos/\(model.settings.syncRepo)/commits") else {
+            return nil
+        }
+        url.append(queryItems: [URLQueryItem(name: "path", value: Self.file), URLQueryItem(name: "per_page", value: "40")])
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        guard let answer = try? await URLSession.shared.data(for: request),
+              (answer.1 as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? SyncCommit.list(answer.0)
+    }
+
+    /// Brings back all results of an earlier version for everyone (web `syncRestore`). How many, or nil on failure.
+    func restore(_ sha: String, model: AppModel) async -> Int? {
+        guard let old = try? await fetch(model.settings.syncRepo, ref: sha).0 else { return nil }
+        var local = local(model, codes: ShareCode(data: model.data))
+        let count = local.restore(old)
+        apply(local, to: model)
+        await sync(model)
+        return count
+    }
+
+    /// The shared file and its sha; an empty file when there is none yet (404). With `ref`, the file as it was then.
+    private func fetch(_ repo: String, ref: String? = nil) async throws -> (ScoreFile, String?) {
+        var request = try request(Self.file, repo: repo)
+        if let ref { request.url?.append(queryItems: [URLQueryItem(name: "ref", value: ref)]) }
+        let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 404 { return (ScoreFile(), nil) }
+        if status == 404, ref == nil { return (ScoreFile(), nil) }
         guard status == 200 else { throw URLError(.badServerResponse) }
         let item = try JSONDecoder().decode(Content.self, from: data)
         // never read an unreadable file as empty: writing back would wipe the friends' results

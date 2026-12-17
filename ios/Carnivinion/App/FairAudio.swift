@@ -19,9 +19,25 @@ final class FairAudio {
         didSet { if volume != oldValue { updateMusic() } }
     }
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private var source: AVAudioSourceNode?
     private let shared = OSAllocatedUnfairLock(initialState: AudioShared())
+    private var idleCheck: Task<Void, Never>?
+
+    /// Starts again after a call or Siri, a new headphone route, or a reset of the media services.
+    private init() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
+            let ended = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.ended.rawValue
+            MainActor.assumeIsolated { if ended { FairAudio.shared.resume() } }
+        }
+        center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { FairAudio.shared.resume() }
+        }
+        center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { FairAudio.shared.rebuild() }
+        }
+    }
 
     // MARK: sounds
 
@@ -64,6 +80,17 @@ final class FairAudio {
     private func add(_ voice: Voice, delay: Double = 0) {
         guard start() else { return }
         shared.withLock { $0.pending.append((voice, delay)) }
+        pauseWhenQuiet(after: delay + voice.length)
+    }
+
+    /// Pauses the engine once nothing sounds and the music is off, to save the battery; the next sound starts it again.
+    private func pauseWhenQuiet(after seconds: Double) {
+        idleCheck?.cancel()
+        idleCheck = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds + 1))
+            guard let self, !Task.isCancelled, !musicOn, shared.withLock({ $0.idle && $0.pending.isEmpty }) else { return }
+            engine.pause()
+        }
     }
 
     // MARK: music
@@ -72,6 +99,19 @@ final class FairAudio {
         if musicOn && !start() { return }
         let target = musicOn ? Float(0.5 * volume) : 0
         shared.withLock { $0.musicTarget = target }
+        if !musicOn { pauseWhenQuiet(after: 1) }
+    }
+
+    /// After an interruption or a route change the engine has stopped; the music plays on, sounds start it themselves.
+    private func resume() {
+        if musicOn { updateMusic() }
+    }
+
+    /// The media services restarted: every engine and node is gone, so both are made anew.
+    private func rebuild() {
+        engine = AVAudioEngine()
+        source = nil
+        resume()
     }
 
     /// The app went to the background (false) or came back (true).
@@ -114,6 +154,8 @@ final class FairAudio {
 private struct AudioShared {
     var pending: [(Voice, delay: Double)] = []
     var musicTarget: Float = 0
+    /// Nothing sounded in the last render.
+    var idle = true
 }
 
 // MARK: - render thread
@@ -197,6 +239,7 @@ private final class Renderer: @unchecked Sendable {
 
     func render(frames: Int, into buffers: UnsafeMutablePointer<AudioBufferList>, silence: UnsafeMutablePointer<ObjCBool>) -> OSStatus {
         shared.withLock { state in
+            state.idle = voices.isEmpty && state.pending.isEmpty
             swap(&incoming, &state.pending)
             musicTarget = state.musicTarget
         }

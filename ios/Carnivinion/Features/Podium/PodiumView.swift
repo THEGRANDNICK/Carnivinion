@@ -43,6 +43,7 @@ struct PodiumView: View {
             .contentShape(Rectangle())
             .onTapGesture { armed = nil }
         }
+        .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
         .onChange(of: page) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {

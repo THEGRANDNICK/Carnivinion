@@ -1,0 +1,13 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Why the app asks for the camera (Scannen tab).",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Carnivinion liest mit der Kamera QR-Codes und die Kartennamen auf dem Tisch." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Carnivinion uses the camera to read QR codes and the card names on the table." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

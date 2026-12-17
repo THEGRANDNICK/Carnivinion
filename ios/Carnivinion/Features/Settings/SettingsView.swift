@@ -24,10 +24,10 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
                         section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { RulebooksPanel(); blocked }
+                        section("cards") { CatalogPanel(); RulebooksPanel(); blocked }
                         section("pics") { PicturesPanel() }
                         section("friends") { FriendsPanel() }
-                        section("app") { app }
+                        section("app") { app; BackupPanel() }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
                             .font(.text(13.5))
                             .foregroundStyle(Theme.muted)
@@ -41,6 +41,7 @@ struct SettingsView: View {
                         Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
                     })
                 }
+                .fairParallax()
                 .scrollDismissesKeyboard(.interactively)
                 .coordinateSpace(.named("panels"))
                 .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["height": $0.size.height]) })
@@ -97,7 +98,6 @@ struct SettingsView: View {
 
     @ViewBuilder private var collection: some View {
         @Bindable var model = model
-        GroupTitle(title: t("collection"), small: true)
         Panel {
             PanelRow(title: "") {
                 Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
@@ -114,6 +114,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .boxSheets()
         PanelHint(text: t("collectionHint"))
     }
 
@@ -186,6 +187,11 @@ struct SettingsView: View {
                        range: model.settings.minBoxes...max(model.settings.minBoxes, model.data.boxes.count))
             SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
             StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
+            SwitchRow(title: t("fast"), hint: t("fastHint"), isOn: $model.settings.fast)
+            SwitchRow(title: t("startPick"), hint: t("startPickHint"), isOn: $model.settings.startPick)
+            SwitchRow(title: t("pickToggle"), isOn: $model.settings.pickManual)
+            SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
+            StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
         }
     }
 
@@ -255,7 +261,7 @@ struct SettingsView: View {
             PanelRow(title: t("sheltersS")) { WoodSegment(selection: $model.settings.shelters, options: choices) }
             SwitchRow(title: t("noAttacks"), isOn: $model.settings.noAttacks)
             SwitchRow(title: t("reactPair"), isOn: $model.settings.reactionWithAttack)
-            SwitchRow(title: t("noRepeat"), isOn: $model.settings.noRepeat)
+            SeenRows()
         }
     }
 
@@ -304,6 +310,7 @@ struct SettingsView: View {
             PanelRow(title: t("language")) {
                 LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
             }
+            PanelRow(title: t("tutAgain")) { Button(t("tutTitle")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()) }
             SwitchRow(title: t("sound"), isOn: $model.settings.sound)
             SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
             PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }

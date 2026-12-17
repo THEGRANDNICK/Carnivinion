@@ -1,16 +1,48 @@
 import SwiftUI
 
-/// A box's round coat of arms, exported from the web app (`Emblems.xcassets`).
+/// A box's round coat of arms: the player's own picture for the box, else the box icon from the imported pictures,
+/// else the emblem exported from the web app (`Emblems.xcassets`), like the web's `emblem()`.
+/// Under `.boxSheets()` it is a button that opens the box sheet.
 struct Emblem: View {
     let box: String
     var size: CGFloat = 40
+    @Environment(Assets.self) private var assets: Assets?
+    @Environment(AppModel.self) private var model: AppModel?
+    @Environment(\.openBox) private var openBox
 
     var body: some View {
-        Image("emblem-\(box)")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        if let openBox {
+            Button { openBox(box) } label: { picture }
+                .buttonStyle(.plain)
+                .accessibilityLabel(model?.boxName(box) ?? box)
+        } else {
+            picture
+        }
+    }
+
+    private var picture: some View {
+        Group {
+            if let photo = assets?.image("box:\(box)") {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size * 0.9, height: size * 0.9)
+                    .clipShape(Circle())
+                    .overlay(Circle().stroke(Theme.gold, lineWidth: size / 16))
+            } else if let icon = assets?.icon(box: box) {
+                // the box icon on a cream disc, as on the website
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.175)
+                    .background(Circle().fill(Color(hex: 0xFBF6E9)))
+                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: max(1, size / 20)))
+            } else {
+                Image("emblem-\(box)").resizable().scaledToFit()
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

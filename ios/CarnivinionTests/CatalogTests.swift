@@ -1,0 +1,126 @@
+import XCTest
+@testable import Carnivinion
+
+/// The card catalog, choosing a replacement, the rulebooks' kingdoms and own cards (web `renderCards`, `pickerSheet`,
+/// `officialFits`, `registerCustom`).
+final class CatalogTests: XCTestCase {
+    var data: CardData { RandomizerTests.data }
+
+    func engine(_ data: CardData? = nil, _ change: (inout Settings) -> Void = { _ in }) -> Randomizer<SeededGenerator> {
+        var settings = Settings()
+        change(&settings)
+        return Randomizer(data: data ?? self.data, settings: settings, rng: SeededGenerator(state: 3))
+    }
+
+    // MARK: catalog
+
+    func testCatalogSplitsSortsAndSearches() {
+        let engine = self.engine { $0.owned = ["dominion", "adventures"] }
+        let owned = engine.catalog("owned", query: "", name: { $0 })
+        XCTAssertTrue(owned.kingdom.contains("Village"))
+        XCTAssertTrue(owned.landscapes.contains { data.cards[$0]?.k == "L" })
+        XCTAssertFalse(owned.all.contains("Lighthouse"))
+        let costs = owned.kingdom.compactMap { data.cards[$0]?.costKey }
+        XCTAssertEqual(costs, costs.sorted())
+        XCTAssertEqual(Set(owned.all).count, owned.all.count)
+
+        XCTAssertTrue(engine.catalog("all", query: "", name: { $0 }).all.contains("Lighthouse"))
+        XCTAssertEqual(engine.catalog("seaside", query: "", name: { $0 }).kingdom.isEmpty, false)
+        XCTAssertFalse(engine.catalog("seaside", query: "", name: { $0 }).all.contains("Village"))
+        // the German name finds it too
+        XCTAssertEqual(engine.catalog("owned", query: "dorf", name: { $0 }).kingdom, ["Village"])
+        XCTAssertTrue(engine.catalog("owned", query: "zzzz", name: { $0 }).all.isEmpty)
+    }
+
+    // MARK: replace with a chosen card
+
+    func testChoicesAreTheCandidatesNotOnTheTable() throws {
+        var engine = self.engine { $0.owned = ["dominion"] }
+        let (kingdom, _) = try engine.deal(boxes: ["dominion"])
+        let old = kingdom.supply[0]
+        let choices = engine.choices(replacing: old, in: kingdom, name: { $0 })
+        XCTAssertFalse(choices.isEmpty)
+        XCTAssertTrue(choices.allSatisfy { !kingdom.supply.contains($0) && data.cards[$0]?.k == "K" })
+        XCTAssertTrue(engine.choices(replacing: "Lighthouse", in: kingdom, name: { $0 }).isEmpty)
+        let chosen = try XCTUnwrap(choices.last)
+        let new = try XCTUnwrap(engine.replace(old, with: chosen, in: kingdom))
+        XCTAssertTrue(new.supply.contains(chosen))
+        XCTAssertFalse(new.supply.contains(old))
+    }
+
+    // MARK: rulebook kingdoms
+
+    func testRecommendedKingdomsFitTheCollection() {
+        let base = engine { $0.owned = ["dominion"] }.recommendedForCollection()
+        XCTAssertTrue(base.contains { $0.n == "First Game" })
+        let dominion = data.cardKeys(inBox: "dominion")
+        XCTAssertTrue(base.allSatisfy { $0.s.allSatisfy(dominion.contains) })
+        let blocked = engine {
+            $0.owned = ["dominion"]
+            $0.blocked = ["Cellar"]
+        }.recommendedForCollection()
+        XCTAssertFalse(blocked.contains { $0.n == "First Game" })
+        XCTAssertGreaterThan(engine { $0.owned = Set(data.boxes.map(\.id)) }.recommendedForCollection().count, base.count)
+    }
+
+    // MARK: own cards
+
+    func testCustomCardsBecomeTheirOwnBox() {
+        let custom = [CustomCard(id: "a", n: "Brunnen", c: "4", t: ["Action", "Attack"], d: "+2 Karten"),
+                      CustomCard(id: "b", n: "Fest", c: "2", t: ["Event"], d: ""),
+                      CustomCard(id: "c", n: "Leer", c: "3", t: [], d: "")]
+        let mine = data.adding(custom, boxName: ["My cards", "Eigene Karten"])
+        XCTAssertEqual(mine.cards["custom:a"]?.k, "K")
+        XCTAssertEqual(mine.cards["custom:a"]?.coins, 4)
+        XCTAssertEqual(mine.cards["custom:b"]?.k, "L")
+        XCTAssertEqual(mine.cards["custom:c"]?.t, ["Action"])
+        XCTAssertEqual(mine.boxes.last?.id, "custom")
+        XCTAssertEqual(mine.cardKeys(inBox: "custom"), ["custom:a", "custom:b", "custom:c"])
+        XCTAssertEqual(mine.boxes.count, data.boxes.count + 1)
+        // added again (after a change) the box is replaced, not doubled
+        XCTAssertEqual(mine.adding(custom, boxName: []).boxes.count, data.boxes.count + 1)
+
+        let engine = self.engine(mine) { $0.owned = ["dominion", "custom"] }
+        XCTAssertTrue(engine.ownedBoxes().contains("custom"))
+        XCTAssertTrue(engine.ownedPool().kingdom.contains("custom:a"))
+        XCTAssertTrue(engine.ownedPool().landscapes.contains("custom:b"))
+        XCTAssertEqual(engine.box(of: "custom:a"), "custom")
+    }
+
+    func testCustomCardsReadTheWebFile() throws {
+        let web = #"[{"id":"c1","n":"Brunnen","c":5,"t":["Action"],"d":"Text"},{"id":"c2","n":"Hof","c":"3","t":["Victory"],"d":""}]"#
+        let cards = try JSONDecoder().decode([CustomCard].self, from: Data(web.utf8))
+        XCTAssertEqual(cards.map(\.c), ["5", "3"])
+        let again = try JSONSerialization.jsonObject(with: JSONEncoder().encode(cards)) as? [[String: Any]]
+        XCTAssertEqual(again?.first?.keys.sorted(), ["c", "d", "id", "n", "t"])
+        XCTAssertTrue(CustomCard.newID().hasPrefix("c"))
+    }
+
+    func testSavingAnOwnCardDealsIt() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        model.saveCustom(CustomCard(id: "x1", n: "Brunnen", c: "4", t: ["Action"], d: ""))
+        XCTAssertNotNil(model.data.cards["custom:x1"])
+        XCTAssertTrue(model.settings.owned.contains("custom"))
+        XCTAssertTrue(model.engine().ownedPool().kingdom.contains("custom:x1"))
+        model.save()
+        let again = AppModel(data: data, directory: dir)
+        XCTAssertEqual(again.cardName("custom:x1"), "Brunnen")
+        again.deleteCustom("x1")
+        XCTAssertNil(again.data.cards["custom:x1"])
+    }
+
+    func testPlayingARecommendedKingdomPutsItOnTheTable() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        let first = try XCTUnwrap(data.official.first { $0.n == "First Game" })
+        model.playRecommended(first)
+        XCTAssertEqual(model.currentGame?.kingdom.recommended, "First Game")
+        XCTAssertEqual(Set(model.currentGame?.kingdom.supply ?? []), Set(first.s))
+        XCTAssertEqual(model.tab, .kingdom)
+        XCTAssertNotNil(model.seen.lastGame["Cellar"])
+        XCTAssertFalse(model.currentGame?.kingdom.shared ?? true, "a rulebook kingdom did not come from a link")
+    }
+}

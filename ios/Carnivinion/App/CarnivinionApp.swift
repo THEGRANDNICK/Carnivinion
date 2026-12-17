@@ -5,6 +5,7 @@ struct CarnivinionApp: App {
     @State private var model: AppModel
     @State private var flow: DrawFlow
     @State private var assets = Assets()
+    @State private var friends = FriendsSync()
 
     init() {
         Theme.registerFonts()
@@ -19,6 +20,7 @@ struct CarnivinionApp: App {
                 .environment(model)
                 .environment(flow)
                 .environment(assets)
+                .environment(friends)
         }
     }
 }
@@ -27,14 +29,19 @@ struct CarnivinionApp: App {
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var friends
+    @Environment(Assets.self) private var assets
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
+    @State private var depth: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
     @State private var keyboard = false
+    /// A sync or results link from outside, waiting for "yes".
+    @State private var askedLink: String?
 
     var body: some View {
         ZStack {
-            FairBackground()
+            FairBackground(depth: depth)
             switch model.tab {
             case .kingdom: KingdomView()
             case .podium: PodiumView()
@@ -43,6 +50,7 @@ struct RootView: View {
             }
         }
         .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
+        .environment(\.scrollDepth) { depth = $0 }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }
@@ -58,6 +66,46 @@ struct RootView: View {
         .onChange(of: model.seen) { model.save() }
         .onChange(of: model.settings, initial: true) { syncAudio() }
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
+        // joining a sync or merging results from outside asks first: any app or page can open such a link
+        .onOpenURL { url in
+            let text = url.absoluteString
+            let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
+            if asks { askedLink = text } else { Task { await openLink(text) } }
+        }
+        .confirmationDialog(t("openLinkAsk"), isPresented: Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }),
+                            titleVisibility: .visible) {
+            Button(t("openLinkYes")) { if let text = askedLink { Task { await openLink(text) } } }
+            Button(t("cancel"), role: .cancel) {}
+        }
+        // the friends' results: shortly after start, and a moment after each change so several go in one write
+        .task(id: model.syncWanted) {
+            try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
+            if !Task.isCancelled { await friends.sync(model) }
+        }
+        .sheet(isPresented: Binding(get: { !friends.claimable.isEmpty }, set: { if !$0 { friends.claimable = [] } })) {
+            ClaimSheet().environment(model).environment(friends)
+        }
+        // the picture offer waits until "Which device is this?" is answered
+        .sheet(isPresented: Binding(get: { friends.offer && friends.claimable.isEmpty }, set: { if !$0 { friends.offer = false } })) {
+            AssetOfferSheet().environment(model).environment(friends).environment(assets)
+        }
+        // the first-run tour; UI tests start with "-noTour"
+        .fullScreenCover(isPresented: Binding(get: { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") },
+                                              set: { if !$0 { model.settings.tutSeen = true; model.tourAgain = false } })) { TourView() }
+    }
+
+    /// A website link or `carnivinion://…` opened from outside, read like the website reads its address at start:
+    /// `#y=` joins the friends sync, `#s=` merges results, `#c=` / `#q=` put a kingdom on the table.
+    private func openLink(_ text: String) async {
+        if ShareCode.value(of: "y", in: text) != nil {
+            if await friends.join(text, model: model) { model.tab = .settings }
+        } else if let code = ShareCode.value(of: "s", in: text) {
+            if model.mergeScores(code) != nil { model.tab = .podium } else { model.toast = t("scanFail") }
+        } else if let kingdom = ShareCode(data: model.data).kingdom(from: text) {
+            model.play(kingdom)
+        } else {
+            model.toast = t("scanFail")
+        }
     }
 
     private func syncAudio() {

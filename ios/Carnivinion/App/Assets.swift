@@ -12,6 +12,8 @@ final class Assets {
         var new = 0, updated = 0
         /// File name and the string key of the reason.
         var skipped: [(String, String)] = [], failed: [(String, String)] = []
+        /// The backup's `carnivinion-games.json` and `carnivinion-custom.json`, by name, for the app model to take in.
+        var backup: [String: Data] = [:]
     }
 
     private(set) var keys: Set<String> = []
@@ -53,6 +55,12 @@ final class Assets {
     static func editions(owned: Set<String>?) -> [String] {
         let own = ["2", "1"].filter { owned?.contains($0) ?? false }
         return own + ["2", "u", "1"].filter { !own.contains($0) }
+    }
+
+    /// The box icon from the asset bundle, newest edition first, a combined one last (web `assetFor('icon', …)`).
+    func icon(box: String) -> UIImage? {
+        let eds = Self.editions(owned: nil)
+        return (eds.map { "icon:\(box):\($0)" } + eds.map { "icon:\(box):c\($0)" }).lazy.compactMap(image).first
     }
 
     func rulebooks(box: String) -> [String] {
@@ -106,7 +114,9 @@ final class Assets {
                     if entry.name.hasPrefix("/") || entry.name.split(separator: "/").contains("..") {
                         report.failed.append((entry.name, "rUnsafe"))
                     } else if let reason = AssetNames.systemReason(entry.name) {
-                        if !reason.isEmpty { report.skipped.append((entry.name, reason)) }
+                        if !reason.isEmpty { report.skipped.append((entry.name, reason)) } else {
+                            report.backup[String(entry.name.split(separator: "/").last ?? "")] = zip.contents(of: entry)
+                        }
                     } else {
                         await take(entry.name, names: names, into: &report) { zip.contents(of: entry) }
                     }
@@ -118,6 +128,31 @@ final class Assets {
         return report
     }
 
+    /// Everything in one .zip like the web's "Save backup" (`exportPhotos`): pictures and rulebooks named by their key with ":"
+    /// written as "~", and the given json files. Nil when it could not be written.
+    func backup(_ files: [String: Data]) async -> URL? {
+        let pictures = keys.sorted().map { key in
+            (key.replacingOccurrences(of: ":", with: "~").replacingOccurrences(of: "[/\\\\*?\"<>|]", with: "-", options: .regularExpression)
+                + (key.hasPrefix("rule:") ? ".pdf" : ".jpg"), url(key))
+        }
+        return await Task.detached {
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent("carnivinion-kartenfotos.zip")
+            guard FileManager.default.createFile(atPath: out.path, contents: nil),
+                  let handle = try? FileHandle(forWritingTo: out) else { return nil }
+            defer { try? handle.close() }
+            var failed = false
+            var zip = ZipWriter { data in
+                do { try handle.write(contentsOf: data) } catch { failed = true }
+            }
+            for (name, file) in pictures {
+                if let data = try? Data(contentsOf: file) { zip.add(name, data) }
+            }
+            for (name, data) in files.sorted(by: { $0.key < $1.key }) { zip.add(name, data) }
+            zip.finish()
+            return failed ? nil : out
+        }.value
+    }
+
     private func take(_ name: String, names: AssetNames, into report: inout Report, read: @escaping @Sendable () -> Data?) async {
         guard case .asset(let kind, let keys) = names.classify(name) else {
             if case .skip(let reason) = names.classify(name) { report.skipped.append((name, reason)) }
@@ -127,7 +162,9 @@ final class Assets {
         // reading, shrinking and writing happen off the main thread, so a big pack doesn't freeze the screen
         let saved: [Bool]? = await Task.detached {
             guard let data = read() else { return nil }
-            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: kind == .cover ? 1200 : 900)
+            let size = kind == .cover ? 1200 : kind == .icon ? 256 : 900
+            let pdf = data.prefix(5) == Data("%PDF-".utf8) ? data : nil
+            let prepared = kind == .rule ? pdf : Self.shrink(data, max: size, png: kind == .icon)
             guard let prepared else { return nil }
             return files.map { Self.store(prepared, at: $0, in: directory) }
         }.value
@@ -145,12 +182,15 @@ final class Assets {
         }
     }
 
-    /// Scales a picture down to `max` pixels on its long side, upright, as JPEG (web `shrink`).
-    nonisolated static func shrink(_ data: Data, max: Int) -> Data? {
+    /// Scales a picture down to `max` pixels on its long side, upright, as JPEG (web `shrink`);
+    /// as PNG for box icons, so their see-through background stays see-through.
+    nonisolated static func shrink(_ data: Data, max: Int, png: Bool = false) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: max]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return UIImage(cgImage: image).jpegData(compressionQuality: 0.82)
+        let picture = UIImage(cgImage: image)
+        return png ? picture.pngData() : picture.jpegData(compressionQuality: 0.82)
     }
 }

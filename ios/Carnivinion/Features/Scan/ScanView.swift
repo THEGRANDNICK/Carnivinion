@@ -1,20 +1,237 @@
+import AVFoundation
 import SwiftUI
+import UniformTypeIdentifiers
+import VisionKit
 
-/// Scannen: read a shared kingdom (QR) or the cards on the table.
-/// Camera, QR and Vision text recognition follow (milestone 5); until then a panel says what is coming.
+/// Scannen (web `openScanner`): one camera for both, like the website. A QR code or link opens a kingdom, joins the
+/// friends sync or brings in a friend's results (also as a file); card names on the table are collected until "Königreich übernehmen".
 struct ScanView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var friends
+    @State private var found: [String] = []
+    @State private var fresh: String?
+    @State private var running = false
+    @State private var allowed = false
+    @State private var denied = false
+    @State private var seen: Set<String> = []
+    /// The parts of a results code in several QR codes seen so far (web `SCANPARTS`).
+    @State private var parts: Set<Int> = []
+    @State private var partNote: String?
+    @State private var importing = false
+
+    /// Built once: every card name folded and sorted.
+    @State private var scan: TableScan?
+    private var supported: Bool { DataScannerViewController.isSupported }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                StageTitle(title: t("scan"), lead: t("scanAll")).padding(.bottom, 18)
-                Panel {
-                    PanelRow(title: t("comingSoon")) {
-                        Image("tab-scan").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
-                    }
+            VStack(spacing: 14) {
+                StageTitle(title: t("scan"), lead: t("scanAll"))
+                camera
+                PasteButton(payloadType: String.self) { texts in
+                    if let text = texts.first { Task { @MainActor in await handle(code: text) } }
+                }
+                .buttonBorderShape(.capsule)
+                .tint(Theme.red)
+                Button { importing = true } label: { Label(t("scanOpenFile"), systemImage: "doc") }
+                    .buttonStyle(StallButtonStyle())
+                if !found.isEmpty { foundList }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, SettingsView.garland - 34)
+            .padding(.bottom, 20)
+        }
+        .fairParallax()
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            openFile(url)
+        }
+        .task {
+            if scan == nil { scan = TableScan(data: model.data) }
+            // the scanner only starts once the camera may be used, so ask first
+            if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video) }
+            denied = AVCaptureDevice.authorizationStatus(for: .video) != .authorized
+            allowed = !denied
+        }
+    }
+
+    @ViewBuilder private var camera: some View {
+        if !supported || denied {
+            Panel {
+                PanelRow(title: t(denied ? "scanDeniedApp" : "scanNoCamera")) {
+                    Image("tab-scan").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
+                }
+                if denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                    PanelRow(title: "") { Link(t("openSettings"), destination: url).font(.text(15).weight(.semibold)) }
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.top, SettingsView.garland - 34)
+            .padding(.horizontal, -10)
+        } else {
+            ZStack(alignment: .bottom) {
+                Scanner(running: running && allowed) { item in Task { @MainActor in await take(item) } }
+                    .frame(height: 360)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.gold, lineWidth: 3))
+                Text(fresh.map { "+ \(model.cardName($0)) \(t("liveAdded"))" } ?? t("liveLooking"))
+                    .font(.text(14).weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Capsule().fill(.black.opacity(0.55)))
+                    .padding(10)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            .onAppear { running = true }
+            .onDisappear { running = false }
+            if let partNote { Text(partNote).font(.text(15).weight(.semibold)).foregroundStyle(Theme.text).halo() }
+            Text(t("liveHint")).font(.text(14)).foregroundStyle(Theme.muted).halo()
+        }
+    }
+
+    private var foundList: some View {
+        let kingdomCards = found.filter { model.data.cards[$0]?.k == "K" }.count
+        return VStack(spacing: 10) {
+            Text("\(kingdomCards) \(t("tsCount", ["l": "\(found.count - kingdomCards)"]))").font(.text(16).weight(.bold))
+            FlowRow(items: found) { key in
+                Button { found.removeAll { $0 == key }; seen.remove(key) } label: {
+                    HStack(spacing: 6) {
+                        if let box = model.boxOf(key) { Emblem(box: box, size: 20) }
+                        Text(model.cardName(key))
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(StallButtonStyle())
+                .accessibilityHint(t("del"))
+            }
+            Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle(current: true))
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))
+    }
+
+    private func take(_ item: RecognizedItem) async {
+        switch item {
+        case .barcode(let code):
+            if let text = code.payloadStringValue, !seen.contains(text) {
+                seen.insert(text)
+                await handle(code: text)
+            }
+        case .text(let text):
+            guard let scan else { return }
+            let new = scan.cards(in: text.transcript).filter { !found.contains($0) }
+            guard !new.isEmpty else { return }
+            found = scan.sorted(found + new)
+            fresh = new.last
+            FairAudio.shared.play(.tin)
+        @unknown default:
+            break
+        }
+    }
+
+    /// A scanned or pasted code (web `handleScanned`): the sync link joins, results are merged, a kingdom link goes on the table.
+    private func handle(code text: String) async {
+        if SyncCode.parse(text) != nil, text.contains("y=") || !text.contains("#") {
+            running = false
+            if await friends.join(text, model: model) { model.tab = .settings } else { running = true }
+            return
+        }
+        if let code = ShareCode.value(of: "s", in: text) {
+            mergeScores(code)
+            return
+        }
+        guard let kingdom = ShareCode(data: model.data).kingdom(from: text) else {
+            model.toast = t("scanFail")
+            return
+        }
+        running = false
+        model.play(kingdom)
+        FairAudio.shared.fanfare()
+        model.toast = t("scanned")
+    }
+
+    /// Results from a code: merged at once; with more parts to come the camera keeps looking.
+    private func mergeScores(_ code: String) {
+        guard let shared = model.mergeScores(code) else {
+            model.toast = t("scanFail")
+            return
+        }
+        if shared.total > 1 {
+            parts.insert(shared.part)
+            if parts.count < shared.total {
+                partNote = t("codePart", ["i": "\(parts.count)", "n": "\(shared.total)"])
+                FairAudio.shared.play(.tin)
+                return
+            }
+        }
+        parts = []
+        partNote = nil
+        running = false
+        model.tab = .podium
+        FairAudio.shared.fanfare()
+    }
+
+    /// "Datei öffnen": the website's results file `carnivinion-….json` (web `data-scorefile`).
+    private func openFile(_ url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), let code = ScoreShare.code(inFile: data), model.mergeScores(code) != nil else {
+            model.toast = t("fileBad")
+            return
+        }
+        model.tab = .podium
+        FairAudio.shared.fanfare()
+    }
+
+    private func finish() {
+        guard let kingdom = scan?.kingdom(found) else {
+            model.toast = t("tsNeedK")
+            return
+        }
+        running = false
+        model.play(kingdom, scanned: true)
+        found = []
+        seen = []
+        model.toast = t("tsTaken")
+    }
+}
+
+/// VisionKit's live scanner for QR codes and text (iOS 16+), reporting each item once it is recognized.
+private struct Scanner: UIViewControllerRepresentable {
+    let running: Bool
+    let found: (RecognizedItem) -> Void
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr]), .text(languages: ["de", "en"])],
+                                                qualityLevel: .balanced, recognizesMultipleItems: true,
+                                                isHighFrameRateTrackingEnabled: false, isHighlightingEnabled: true)
+        scanner.delegate = context.coordinator
+        return scanner
+    }
+
+    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
+        context.coordinator.found = found
+        if running, !scanner.isScanning, DataScannerViewController.isAvailable {
+            try? scanner.startScanning()
+        } else if !running, scanner.isScanning {
+            scanner.stopScanning()
+        }
+    }
+
+    static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+        scanner.stopScanning()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        var found: (RecognizedItem) -> Void
+        init(found: @escaping (RecognizedItem) -> Void) { self.found = found }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            addedItems.forEach(found)
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didUpdate updatedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            updatedItems.forEach(found)
         }
     }
 }

@@ -17,21 +17,62 @@ targets:
     platform: iOS
     sources:
       - Carnivinion
+    dependencies:
+      - target: CarnivinionWidget   # the podium on the home screen
+    info:
+      path: Carnivinion/Info.plist   # written by xcodegen; merged with the INFOPLIST_KEY_ settings below
+      properties:
+        CFBundleDisplayName: Carnivinion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:   # carnivinion://…#c=… opens a kingdom, #s= results, #y= the friends sync
+          - CFBundleURLName: de.nicolasvogt.carnivinion
+            CFBundleURLSchemes: [carnivinion]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.nicolasvogt.carnivinion
+        CODE_SIGN_ENTITLEMENTS: Carnivinion/Carnivinion.entitlements   # app group shared with the widget
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Carnivinion
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.board-games
+        INFOPLIST_KEY_NSCameraUsageDescription: "Carnivinion liest mit der Kamera QR-Codes und die Kartennamen auf dem Tisch."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait   # upright on iPhone (#22); iPad turns
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
         CODE_SIGN_STYLE: Automatic
+  CarnivinionWidget:
+    type: app-extension
+    platform: iOS
+    info:
+      path: CarnivinionWidget/Info.plist   # written by xcodegen
+      properties:
+        CFBundleDisplayName: Carnivinion
+        CFBundleShortVersionString: $(MARKETING_VERSION)   # the same version as the app, or App Store Connect refuses it
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - CarnivinionWidget
+      - Carnivinion/Engine/PodiumSnapshot.swift
+      - Carnivinion/Engine/Podium.swift
+      - path: Carnivinion/Resources/Fonts/GrenzeGotisch.ttf
+        buildPhase: resources
+      - path: Carnivinion/Resources/Fonts/AlegreyaSans-Bold.ttf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.nicolasvogt.carnivinion.widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Carnivinion
+        CODE_SIGN_ENTITLEMENTS: CarnivinionWidget/CarnivinionWidget.entitlements
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
   CarnivinionTests:
     type: bundle.unit-test
     platform: iOS

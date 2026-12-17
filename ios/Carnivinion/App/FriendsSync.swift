@@ -1,10 +1,11 @@
 import Foundation
 import Observation
 import Security
+import UIKit
 
-/// The connection to the friends sync repository on GitHub (web `ST.sync`), for now its picture pack:
-/// the files in the folder "assets" are listed, the ones for the owned boxes downloaded and imported like a .zip.
-/// The token stays in the keychain, never in settings.json.
+/// The connection to the friends sync repository on GitHub (web `ST.sync`): the shared results file
+/// `carnivinion-scores.json` and the picture pack in the folder "assets".
+/// The token and this device's id stay in the keychain, never in settings.json.
 @MainActor
 @Observable
 final class FriendsSync {
@@ -16,34 +17,209 @@ final class FriendsSync {
     private(set) var todo: [File]?
     private(set) var anyAssets = false
     private(set) var busy: String?
+    /// How much of the picture pack is loaded, 0 to 1, while it loads.
+    private(set) var progress: Double?
+    /// "Load the group's pictures now?" right after connecting, as on the website.
+    var offer = false
 
     // MARK: token
 
-    private nonisolated static let account = "sync-token"
-
     nonisolated static var token: String? {
+        get { keychain("sync-token") }
+        set { setKeychain("sync-token", newValue) }
+    }
+
+    /// This device in the shared list (web `ST.deviceId`). In the keychain it survives updates and a new install (#14).
+    nonisolated static var deviceID: String {
         get {
-            var result: AnyObject?
-            let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account, kSecReturnData: true]
-            guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-            return String(data: data, encoding: .utf8)
+            if let id = keychain("device-id") { return id }
+            let id = "d" + String(UUID().uuidString.lowercased().filter(\.isLetter).prefix(8))
+            setKeychain("device-id", id)
+            return id
         }
-        set {
-            let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account]
-            SecItemDelete(query as CFDictionary)
-            guard let newValue, let data = newValue.data(using: .utf8) else { return }
-            var add = query
-            add[kSecValueData] = data
-            add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
-            SecItemAdd(add as CFDictionary, nil)
-        }
+        set { setKeychain("device-id", newValue) }
+    }
+
+    private nonisolated static func keychain(_ account: String) -> String? {
+        var result: AnyObject?
+        let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account, kSecReturnData: true]
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private nonisolated static func setKeychain(_ account: String, _ value: String?) {
+        let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account]
+        SecItemDelete(query as CFDictionary)
+        guard let value, let data = value.data(using: .utf8) else { return }
+        var add = query
+        add[kSecValueData] = data
+        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(add as CFDictionary, nil)
     }
 
     func disconnect(_ model: AppModel) {
         Self.token = nil
         model.settings.syncRepo = ""
         model.settings.syncAssets = [:]
+        model.settings.sync = SyncState()
+        claimable = []
+        offer = false
         todo = nil
+    }
+
+    /// Connects with a repository and token, or with the website's sync link (`#y=`, also from a QR code), shares the
+    /// results and looks for the picture pack. False, with a toast, when it did not work.
+    func join(_ text: String, token: String = "", model: AppModel) async -> Bool {
+        let link = SyncCode.parse(text)
+        guard let name = SyncCode.repo(link?.repo ?? text) else {
+            model.toast = t("syncNeed")
+            return false
+        }
+        guard !syncing else { return false }
+        // a sync already working stays as it was when the new one does not work (web keeps only the tombstones)
+        let before = (token: Self.token, repo: model.settings.syncRepo, state: model.settings.sync, assets: model.settings.syncAssets)
+        // the merge goes in before the upload: if the upload is refused, the other group's games go out again
+        let kept = (history: model.history, people: model.settings.people, profiles: model.settings.profiles, fame: model.settings.fame)
+        Self.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
+        model.settings.syncRepo = name
+        var fresh = SyncState()
+        fresh.del = before.state.del
+        fresh.name = before.state.name
+        model.settings.sync = fresh
+        if name != before.repo { model.settings.syncAssets = [:] }
+        guard await reachable(name), await sync(model, joining: true) else {
+            if model.history != kept.history { model.history = kept.history }
+            (model.settings.people, model.settings.profiles, model.settings.fame) = (kept.people, kept.profiles, kept.fame)
+            if before.repo.isEmpty {
+                disconnect(model)
+            } else {
+                Self.token = before.token
+                (model.settings.syncRepo, model.settings.sync, model.settings.syncAssets) = (before.repo, before.state, before.assets)
+            }
+            model.toast = t("syncFail")
+            return false
+        }
+        model.toast = t("syncJoined")
+        FairAudio.shared.fanfare()
+        await check(model)
+        offer = todo?.isEmpty == false
+        return true
+    }
+
+    // MARK: results
+
+    private static let file = "carnivinion-scores.json"
+    private(set) var syncing = false
+    /// A change came in while a sync was running: one more round afterwards.
+    private var again = false
+    /// Devices in the file when this device connected and is not among them yet: "Which device is this?" (#14).
+    var claimable: [(id: String, device: ScoreFile.Device)] = []
+
+    /// "iPhone · App" or "iPad · App", shown under the name in the device list (#14).
+    static var kind: String { "\(UIDevice.current.model) · App" }
+
+    /// Reads the shared file, takes in what is new, writes back what changed (web `syncNow`). Tries twice when another
+    /// device wrote in between. Returns false when GitHub could not be reached.
+    @discardableResult func sync(_ model: AppModel, joining: Bool = false) async -> Bool {
+        guard !model.settings.syncRepo.isEmpty else { return false }
+        guard !syncing else {
+            again = true
+            return false
+        }
+        syncing = true
+        defer {
+            syncing = false
+            if again {
+                again = false
+                Task { await sync(model) }
+            }
+        }
+        let codes = ShareCode(data: model.data)
+        for _ in 0..<2 {
+            do {
+                let (remote, sha) = try await fetch(model.settings.syncRepo)
+                let known = remote.devices.filter { $0.value.removed == nil && $0.key != Self.deviceID }
+                    .map { (id: $0.key, device: $0.value) }
+                    .sorted { $0.device.last > $1.device.last }
+                var local = local(model, codes: codes)
+                local.merge(remote)
+                // taken in at once, so nothing done here while the upload runs is overwritten afterwards
+                apply(local, to: model)
+                let out = local.payload
+                if out.normalized != remote.normalized {
+                    let written = try await write(out, sha: sha, repo: model.settings.syncRepo, name: local.deviceName)
+                    if !written { continue }
+                }
+                if joining, remote.devices[Self.deviceID] == nil { claimable = known }
+                model.settings.sync.last = local.now
+                model.settings.sync.error = nil
+                return true
+            } catch {
+                model.settings.sync.error = "offline"
+                return false
+            }
+        }
+        model.settings.sync.error = "conflict"
+        return false
+    }
+
+    /// Picking a known device in "Which device is this?": this device takes over its id, so no double is written (#14).
+    func claim(_ id: String?, model: AppModel) async {
+        claimable = []
+        guard let id else { return }
+        let old = Self.deviceID
+        Self.deviceID = id
+        var local = local(model, codes: ShareCode(data: model.data))
+        local.state.remove(device: old, now: local.now)   // the entry written while connecting
+        local.claim(id)
+        apply(local, to: model)
+        await sync(model)
+    }
+
+    private struct Content: Decodable { let sha: String; let content: String }
+
+    /// The shared file and its sha; an empty file when there is none yet (404).
+    private func fetch(_ repo: String) async throws -> (ScoreFile, String?) {
+        let (data, response) = try await URLSession.shared.data(for: request(Self.file, repo: repo))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 404 { return (ScoreFile(), nil) }
+        guard status == 200 else { throw URLError(.badServerResponse) }
+        let item = try JSONDecoder().decode(Content.self, from: data)
+        // never read an unreadable file as empty: writing back would wipe the friends' results
+        guard let bytes = Data(base64Encoded: item.content.filter { !$0.isWhitespace }) else { throw URLError(.cannotDecodeContentData) }
+        return (try JSONDecoder().decode(ScoreFile.self, from: bytes), item.sha)
+    }
+
+    private func local(_ model: AppModel, codes: ShareCode) -> SyncLocal {
+        let name = model.settings.sync.name.isEmpty ? model.settings.lastPlayers.first ?? "" : model.settings.sync.name
+        return SyncLocal(state: model.settings.sync, history: model.history, people: model.settings.people,
+                         profiles: model.settings.profiles,
+                         deviceID: Self.deviceID, deviceName: name, kind: Self.kind, now: (Date().timeIntervalSince1970 * 1000).rounded(),
+                         decode: codes.decode, encode: codes.encode)
+    }
+
+    private func apply(_ local: SyncLocal, to model: AppModel) {
+        model.settings.sync = local.state
+        model.settings.people = local.people
+        model.settings.profiles = local.profiles
+        if local.history != model.history { model.history = local.history }
+        model.celebrate()
+    }
+
+    /// False when another device wrote in between (409/422): read again and merge once more.
+    private func write(_ file: ScoreFile, sha: String?, repo: String, name: String) async throws -> Bool {
+        var request = try request(Self.file, repo: repo)
+        request.httpMethod = "PUT"
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        struct Put: Encodable { let message: String; let content: String; let sha: String? }
+        let body = Put(message: "Carnivinion – " + (name.isEmpty ? Self.deviceID : name),
+                       content: try encoder.encode(file).base64EncodedString(), sha: sha)
+        request.httpBody = try JSONEncoder().encode(body)
+        let status = (try await URLSession.shared.data(for: request).1 as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 409 || status == 422 { return false }
+        guard (200..<300).contains(status) else { throw URLError(.badServerResponse) }
+        return true
     }
 
     /// Whether the repository exists and the token may read it (GitHub answers 404 for both a typo and no access).
@@ -103,11 +279,25 @@ final class FriendsSync {
     /// Downloads and imports each file (web `assetDownload`). Returns new and updated counts, or nil on failure.
     func load(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int)? {
         var total = (new: 0, updated: 0)
-        for file in todo ?? [] {
+        let files = todo ?? [], all = Double(max(1, files.reduce(0) { $0 + $1.size }))
+        var done = 0.0
+        progress = 0
+        defer { progress = nil }
+        for file in files {
             busy = t("assetsDl", ["f": file.name])
             defer { busy = nil }
             do {
-                let (download, response) = try await URLSession.shared.download(for: request(file.path, repo: model.settings.syncRepo, raw: true))
+                let before = done
+                let watch = DownloadProgress { [weak self] part in
+                    Task { @MainActor in
+                        guard let self, self.progress != nil else { return }   // late news after the end is dropped
+                        self.progress = min(1, (before + part * Double(file.size)) / all)
+                    }
+                }
+                let (download, response) = try await URLSession.shared.download(
+                    for: request(file.path, repo: model.settings.syncRepo, raw: true), delegate: watch)
+                done += Double(file.size)
+                progress = done / all
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
                 let local = FileManager.default.temporaryDirectory.appendingPathComponent(file.name)
                 try? FileManager.default.removeItem(at: local)
@@ -125,3 +315,16 @@ final class FriendsSync {
         return total
     }
 }
+
+/// Reports how far one download has come (the task's own progress, watched while it runs).
+private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let report: (Double) -> Void
+    private var watching: NSKeyValueObservation?
+
+    init(report: @escaping (Double) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        watching = task.progress.observe(\.fractionCompleted) { [report] progress, _ in report(progress.fractionCompleted) }
+    }
+}
+

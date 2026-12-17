@@ -4,6 +4,7 @@ import XCTest
 final class DrawUITests: XCTestCase {
     func testDrawAKingdom() {
         let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
         app.launch()
         let settings = app.buttons["tab-settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
@@ -14,6 +15,15 @@ final class DrawUITests: XCTestCase {
         selectAll.tap()
         keep("7-settings")
         app.buttons["tab-kingdom"].tap()
+        let toWheel = app.buttons["toWheel"]   // a round starts with the boxes to tap; "Random" leads to the wheel
+        if !toWheel.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
+            app.buttons["primaryAction"].tap()
+            let noResult = app.buttons["askResNo"]
+            if noResult.waitForExistence(timeout: 3) { noResult.tap() }
+        }
+        XCTAssertTrue(toWheel.waitForExistence(timeout: 5))
+        keep("1a-pick-boxes")
+        toWheel.tap()
         let primary = app.buttons["primaryAction"]
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
         keep("1-wheel")

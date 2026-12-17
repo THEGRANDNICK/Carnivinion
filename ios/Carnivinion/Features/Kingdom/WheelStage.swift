@@ -4,40 +4,72 @@ import SwiftUI
 struct WheelStage: View {
     @Environment(AppModel.self) private var model
     @Bindable var flow: DrawFlow
+    /// The room above the action bar: the wheel shrinks so it is seen whole without scrolling.
+    var height: CGFloat = .infinity
+    var width: CGFloat = 0
+
+    /// A wide, low screen (iPad across, the open iPhone Duo): question on the left, wheel on the right, both seen whole.
+    private var wide: Bool { width > 700 && height < 800 }
+    /// A short screen (the closed iPhone Duo): the step bar already asks "how many", so no title and no mode text,
+    /// and the wheel stays in sight.
+    private var short: Bool { !wide && height < 450 }
 
     var body: some View {
-        VStack(spacing: 8) {
-            StageTitle(title: t("q1"), lead: t("q1l"))
-            ModeMenu()
-            if !flow.busy {
-                Toggle(t("pickToggle"), isOn: $flow.pickCount)
-                    .toggleStyle(WoodToggleStyle())
-                    .padding(.top, 6)
+        if wide {
+            HStack(alignment: .center, spacing: 28) {
+                VStack(spacing: 8) { question; count }.frame(maxWidth: 420)
+                wheelOrDrum(room: height - 220)
             }
-            if flow.pickCount && !flow.busy {
-                drum
-            } else {
-                Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
-                    .font(.fair(32))
-                    .foregroundStyle(Theme.red)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
-                    .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
-                    .contentTransition(.numericText())
-                    .frame(minHeight: 50)
-                    .accessibilityAddTraits(.updatesFrequently)
-                Booth(sign: t("wheelSign")) {
-                    ZStack {
-                        WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
-                                  busy: flow.busy)
-                            .frame(maxWidth: 340)
-                            .padding(.horizontal, 30)
-                            .padding(.bottom, -6)
-                        Confetti(trigger: flow.celebration)
-                    }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12)
+        } else {
+            VStack(spacing: 8) {
+                question
+                count
+                // the face must be seen whole; its stand and the counter may stand behind the buttons
+                wheelOrDrum(room: height - (short ? 190 : 340))
+            }
+            .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
+        }
+    }
+
+    @ViewBuilder private var question: some View {
+        // on a phone the "Spin!" button says what the lead says, and the wheel gets the line
+        if !short { StageTitle(title: t("q1"), lead: wide ? t("q1l") : "") }
+        // after the spin the count takes the place of the mode's description, so neither needs a line of its own
+        ModeMenu(explains: !short && flow.count == nil).padding(.top, short ? 16 : 0)   // clear of the garland
+    }
+
+    @ViewBuilder private var count: some View {
+        if !(flow.pickCount && !flow.busy), flow.count != nil {
+            Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
+                .font(.fair(32))
+                .foregroundStyle(Theme.red)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
+                .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
+                .contentTransition(.numericText())
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    /// The wheel in its booth, as big as the room allows; or the number drum when the count is picked by hand.
+    @ViewBuilder private func wheelOrDrum(room: CGFloat) -> some View {
+        if flow.pickCount && !flow.busy {
+            drum
+        } else {
+            Booth(sign: t("wheelSign")) {
+                ZStack {
+                    WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
+                              busy: flow.busy)
+                        .frame(maxWidth: min(340, max(130, room)))   // the closed iPhone Duo is short: a smaller wheel, still whole
+                        .padding(.horizontal, 30)
+                        .padding(.bottom, -6)
+                    Confetti(trigger: flow.celebration)
                 }
             }
+            .frame(maxWidth: 460)
         }
     }
 
@@ -87,7 +119,9 @@ struct WheelView: View {
                     Text(t("spin").replacingOccurrences(of: "!", with: ""))
                         .font(.fair(21, relativeTo: .headline))
                         .foregroundStyle(Theme.paper)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .padding(12 * k)   // the word stays off the hub's gold ring
                         .frame(width: 92 * k, height: 92 * k)
                         .background(Circle().fill(Theme.wood))
                         .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 5))
@@ -192,6 +226,7 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
+    var explains = true
 
     var body: some View {
         @Bindable var model = model
@@ -214,6 +249,27 @@ struct ModeMenu: View {
             .rotationEffect(.degrees(-1.5))
         }
         .padding(.vertical, 4)
+        // what the mode does, and the box it still needs (web `modeGrid`)
+        if explains {
+            Text(description)
+                .lineLimit(2)
+                .font(.text(14.5))
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .halo()
+                .padding(.horizontal, 20)
+                .frame(minHeight: 44, alignment: .top)   // as tall as the count that replaces it after the spin
+        }
+    }
+
+    private var description: String {
+        let mode = model.settings.mode
+        let need: String? = switch model.engine().modeNeed(mode) {
+        case .box(let box): model.boxName(box)
+        case .landscapes: t("landscapes")
+        case nil: nil
+        }
+        return t("mode.\(mode).d") + (need.map { " – " + t("modeNeeds", ["x": $0]) } ?? "")
     }
 }
 

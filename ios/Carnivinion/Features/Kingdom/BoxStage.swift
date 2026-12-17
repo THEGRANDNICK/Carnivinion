@@ -9,7 +9,57 @@ struct BoxStage: View {
     var body: some View {
         VStack(spacing: 8) {
             StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
-            if !flow.busy { ModeMenu() }
+            if flow.manual {
+                boxGrid
+            } else {
+                toss
+            }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in new > old }   // each box hit
+    }
+
+    /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
+    private var boxGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 10)], spacing: 10) {
+            ForEach(model.playableBoxes, id: \.self) { id in
+                let chosen = flow.hit.contains(id)
+                Button { flow.toggleBox(id) } label: {
+                    HStack(spacing: 10) {
+                        Emblem(box: id, size: 40)
+                        Text(model.boxName(id))
+                            .font(.text(16).weight(.heavy))
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface.opacity(chosen ? 1 : 0.75)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? Theme.gold : Theme.wood.opacity(0.4),
+                                                                              lineWidth: chosen ? 3 : 1))
+                    .overlay(alignment: .topTrailing) {
+                        if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Theme.green).padding(6) }
+                    }
+                    .shadow(color: Theme.woodDark.opacity(chosen ? 0.25 : 0.1), radius: 6, y: 4)
+                    .opacity(chosen || flow.hit.isEmpty ? 1 : 0.8)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+                .sensoryFeedback(.selection, trigger: chosen)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 8)
+        .padding(.bottom, 40)
+        .frame(maxWidth: 760)
+        .boxSheets()
+    }
+
+    /// The box toss: the drawn boxes so far, and the cans in their booth.
+    private var toss: some View {
+        VStack(spacing: 8) {
             picked
             Booth(sign: t("canSign")) {
                 ZStack {
@@ -29,7 +79,6 @@ struct BoxStage: View {
                 }
             }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in new > old }   // each box hit
     }
 
     /// The drawn boxes so far (web `.pickedbox`).
@@ -48,6 +97,7 @@ struct BoxStage: View {
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 12)
+        .boxSheets()
     }
 
     /// Groups of six owned boxes as top, middle and bottom tier (web `pyramids`).

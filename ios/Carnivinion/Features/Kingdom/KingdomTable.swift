@@ -13,14 +13,16 @@ struct KingdomTable: View {
 
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
-    private var kingdomWidth: CGFloat { min(190, (inner - 8 - gap) / 2) }
+    /// Two piles a row on a phone; as many as fit (up to five, the web's wide grid) on an iPad or the open iPhone Duo.
+    private var columns: Int { min(5, max(2, Int((inner - 8 + gap) / (190 + gap)))) }
+    private var kingdomWidth: CGFloat { min(190, (inner - 8 - gap * Double(columns - 1)) / Double(columns)) }
     private var smallWidth: CGFloat { min(128, (inner - 3 * gap) / 4) }
 
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
         VStack(alignment: .leading, spacing: 30) {
             section(t("kingdomT")) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: 2), spacing: 26) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: columns), spacing: 26) {
                     ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
                         PileCard(pile: pile, marks: marks(pile.card), lock: lockState(pile.card), width: kingdomWidth) { open(pile.card) }
                     }

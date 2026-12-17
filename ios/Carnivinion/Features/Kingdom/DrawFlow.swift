@@ -21,8 +21,15 @@ final class DrawFlow {
     var lit: String?
     var hit: [String] = []
     var busy = false
-    var pickCount = false
-    var pickedCount = 2
+    /// Kept in the settings, so the choice outlives the app (web `ST.pickManual`, `ST.pickN`).
+    var pickCount: Bool {
+        get { model.settings.pickManual }
+        set { model.settings.pickManual = newValue }
+    }
+    var pickedCount: Int {
+        get { model.settings.pickN }
+        set { model.settings.pickN = newValue }
+    }
     /// Changes when a moment ends with a win: confetti and haptics follow it.
     var celebration = 0
 
@@ -47,6 +54,8 @@ final class DrawFlow {
         if let kingdom = model.currentGame?.kingdom {
             count = kingdom.boxes.count
             boxes = kingdom.boxes
+        } else if model.settings.startPick {
+            startManual()
         }
     }
 
@@ -58,7 +67,11 @@ final class DrawFlow {
         guard !busy, canReach(target) else { return }
         next = nil
         pending = false
-        if target == .wheel { manual = false }
+        if target == .wheel, manual {   // from the boxes tapped by hand to the wheel: a fresh draw
+            manual = false
+            boxes = nil
+            hit = []
+        }
         picking = manual && target == .kingdom && model.currentGame?.kingdom.boxes != boxes
         stage = target
     }
@@ -71,7 +84,20 @@ final class DrawFlow {
         }
     }
 
-    func newRound() {
+    /// Shows the table of the game opened from elsewhere, whatever step was on screen.
+    func showCurrent() {
+        guard !busy, let kingdom = model.currentGame?.kingdom else { return }
+        next = nil
+        pending = false
+        manual = false
+        picking = false
+        count = kingdom.boxes.count
+        boxes = kingdom.boxes
+        stage = .kingdom
+    }
+
+    /// `quick` false: never quick mode, as the name at the top does; the round starts on the wheel or the boxes to tap.
+    func newRound(quick: Bool = true) {
         next = nil
         pending = false
         manual = false
@@ -80,6 +106,21 @@ final class DrawFlow {
         boxes = nil
         hit = []
         stage = .wheel
+        if quick, model.settings.fast {
+            dealAtOnce()
+        } else if model.settings.startPick {
+            startManual()
+        }
+    }
+
+    /// Quick mode: the number, the boxes and the cards in one go; the steps above still lead back (web `ST.fast`).
+    private func dealAtOnce() {
+        guard let number = pickCount ? min(max(1, pickedCount), model.playableBoxes.count) : segments.randomElement() else { return }
+        var engine = model.engine()
+        count = number
+        boxes = engine.drawBoxes(number)
+        hit = boxes ?? []
+        dealCards()
     }
 
     func skipMoment() { skip = true }

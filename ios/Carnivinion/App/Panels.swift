@@ -187,7 +187,7 @@ struct StallButtonStyle: ButtonStyle {
         configuration.label
             .font(.text(15, relativeTo: .subheadline).weight(.bold))
             .lineLimit(1)
-            .foregroundStyle(current ? Color.white : danger ? Theme.red : Theme.text)
+            .foregroundStyle(current ? Color.white : danger ? Theme.redText : Theme.text)
             .padding(.horizontal, 14)
             .padding(.top, 12)
             .padding(.bottom, 7)

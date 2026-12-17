@@ -494,6 +494,23 @@
         }
       }
     },
+    "assetsAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmal laden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load again"
+          }
+        }
+      }
+    },
     "assetsAsk": {
       "extractionState": "manual",
       "localizations": {
@@ -1378,6 +1395,23 @@
         }
       }
     },
+    "backupHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder, Regelhefte, eigene Karten und die gespielten Partien in einer .zip – für ein anderes Handy oder für deine Freunde."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures, rulebooks, your own cards and the finished games in one .zip – to move them to another phone or give them to friends."
+          }
+        }
+      }
+    },
     "badgesT": {
       "extractionState": "manual",
       "localizations": {
@@ -1544,6 +1578,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Box Toss"
+          }
+        }
+      }
+    },
+    "cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
           }
         }
       }
@@ -6172,6 +6223,40 @@
         }
       }
     },
+    "openLinkAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Link übernehmen? Er verbindet einen Freunde-Sync oder fügt Ergebnisse hinzu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take in this link? It joins a friends sync or adds results."
+          }
+        }
+      }
+    },
+    "openLinkYes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take it in"
+          }
+        }
+      }
+    },
     "openOfficial": {
       "extractionState": "manual",
       "localizations": {
@@ -6202,6 +6287,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in new tab"
+          }
+        }
+      }
+    },
+    "openSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
           }
         }
       }
@@ -7464,6 +7566,23 @@
         }
       }
     },
+    "restoreBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherung laden (.zip)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load backup (.zip)"
+          }
+        }
+      }
+    },
     "result": {
       "extractionState": "manual",
       "localizations": {
@@ -7838,6 +7957,23 @@
         }
       }
     },
+    "scanDeniedApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kamerazugriff ist aus. Erlaube ihn in Einstellungen → Carnivinion → Kamera, oder füge unten einen Link ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access is off. Allow it in Settings → Carnivinion → Camera, or paste a link below."
+          }
+        }
+      }
+    },
     "scanFail": {
       "extractionState": "manual",
       "localizations": {
@@ -7919,6 +8055,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "The camera isn't available here. Use a photo of the QR code instead, or scan it with your phone's camera app."
+          }
+        }
+      }
+    },
+    "scanNoCamera": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät kann mit der Kamera nicht scannen. Füge stattdessen unten einen Link ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device cannot scan with its camera. Paste a link below instead."
           }
         }
       }
@@ -8637,6 +8790,40 @@
         }
       }
     },
+    "startPick": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit der Boxen-Auswahl beginnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start by choosing the boxes"
+          }
+        }
+      }
+    },
+    "startPickHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus: Jede Runde beginnt mit dem Glücksrad."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: every round starts with the wheel of fortune."
+          }
+        }
+      }
+    },
     "startShel": {
       "extractionState": "manual",
       "localizations": {
@@ -8994,6 +9181,23 @@
         }
       }
     },
+    "syncNewDevice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein neues Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new device"
+          }
+        }
+      }
+    },
     "syncNow": {
       "extractionState": "manual",
       "localizations": {
@@ -9041,6 +9245,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync only works in the website version."
+          }
+        }
+      }
+    },
+    "syncRemoveDev": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
           }
         }
       }
@@ -9194,6 +9415,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create a token on GitHub ↗"
+          }
+        }
+      }
+    },
+    "syncWhichD": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Sync kennt schon diese Geräte. Ist eins davon dieses Gerät, wähle es, damit es nicht doppelt erscheint."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This sync already knows these devices. If one of them is this device, pick it so it does not appear twice."
+          }
+        }
+      }
+    },
+    "syncWhichT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welches Gerät ist das?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which device is this?"
           }
         }
       }
@@ -9568,6 +9823,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deal cards"
+          }
+        }
+      }
+    },
+    "toWheel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufall"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random"
+          }
+        }
+      }
+    },
+    "tour.podium.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Spiel auf „Ergebnis“ tippen, Mitspieler wählen, Gewinner krönen. Das Podium zeigt, wer am häufigsten gewinnt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the game tap “Result”, pick the players and crown the winner. The Podium shows who wins most."
+          }
+        }
+      }
+    },
+    "tour.podium.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 · Wer hat gewonnen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 · Who won?"
+          }
+        }
+      }
+    },
+    "tour.table.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Königreich, Vorrat, Startdeck und alle Extras liegen bereit. Tippe eine Karte für den Text, sperre Karten, die bleiben sollen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kingdom, supply, starting deck and all extras lie ready. Tap a card for its text, lock cards you want to keep."
+          }
+        }
+      }
+    },
+    "tour.table.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 · Der Spieltisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 · The table"
+          }
+        }
+      }
+    },
+    "tour.welcome.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion stellt euch ein Dominion-Königreich zusammen – mit Glücksrad, Dosenwerfen und echtem Spieltisch. Hier eine kurze Tour."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion deals you a Dominion kingdom – with a wheel of fortune, a can toss and a real table. Here is a quick tour."
+          }
+        }
+      }
+    },
+    "tour.welcome.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen auf dem Jahrmarkt!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to the fair!"
+          }
+        }
+      }
+    },
+    "tour.wheel.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Rad entscheidet, wie viele Boxen ihr spielt, dann fallen die gezogenen Boxen vom Regal. Keine Zeit? Schalte in den Optionen den Schnellmodus ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wheel decides how many boxes you play, then the lucky boxes are knocked off the shelf. In a hurry? Switch on quick mode in the options."
+          }
+        }
+      }
+    },
+    "tour.wheel.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 · Glücksrad und Boxenwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 · Wheel and box toss"
           }
         }
       }

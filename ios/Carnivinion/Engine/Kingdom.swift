@@ -30,6 +30,8 @@ struct Kingdom: Codable, Equatable {
     var shelters = false
     /// "curse" (start with 3 Curses) or "silver" (an extra Silver).
     var start: String?
+    /// Came from a link or QR code (web `k.shared`): the table says so.
+    var shared = false
 
     init(boxes: [String], supply: [String], landscapes: [String]) {
         self.boxes = boxes
@@ -65,6 +67,7 @@ struct Kingdom: Codable, Equatable {
         colony = try c.decodeIfPresent(Bool.self, forKey: .colony) ?? false
         shelters = try c.decodeIfPresent(Bool.self, forKey: .shelters) ?? false
         start = try c.decodeIfPresent(String.self, forKey: .start)
+        shared = try c.decodeIfPresent(Bool.self, forKey: .shared) ?? false
     }
 }
 
@@ -120,4 +123,23 @@ struct GameMode {
         "shelter": GameMode(id: "shelter", shelters: true),
         "official": GameMode(id: "official")
     ]
+}
+
+/// What a game mode needs that the collection lacks (web `modeNeed`).
+enum ModeNeed: Equatable {
+    case box(String), landscapes
+}
+
+extension Randomizer {
+    func modeNeed(_ mode: String) -> ModeNeed? {
+        let owned = Set(ownedBoxes())
+        let nightCards = { ownedPool().kingdom.contains { has($0, "Night") || has($0, "Duration") } }
+        switch mode {
+        case "colony" where !owned.contains("prosperity"): return .box("prosperity")
+        case "shelter" where !owned.contains("darkAges"): return .box("darkAges")
+        case "landscape" where ownedPool().landscapes.isEmpty: return .landscapes
+        case "night" where !owned.contains("nocturne") && !nightCards(): return .box("nocturne")
+        default: return nil
+        }
+    }
 }

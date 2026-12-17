@@ -68,13 +68,14 @@ final class ResultsTests: XCTestCase {
         XCTAssertEqual(Podium.standings(model.playedGames).first { $0.name == "Ann" }?.games, 2)
     }
 
-    func testDeletingAPlayerDeletesTheirGames() {
+    func testDeletingAPlayerDeletesTheirResults() {
         let one = Game(kingdom: kingdom), two = Game(kingdom: kingdom), open = Game(kingdom: kingdom)
         model.history = [one, two, open]
         model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: one.id)
         model.saveResult(GameResult(p: ["Ben", "Cid"], w: ["Cid"]), for: two.id)
         XCTAssertEqual(model.deletePlayer("Ann"), 1)
-        XCTAssertEqual(model.history.map(\.id), [two.id, open.id])
+        XCTAssertEqual(model.history.map(\.id), [one.id, two.id, open.id], "the kingdoms stay, like on the website")
+        XCTAssertEqual(model.history.map { $0.result != nil }, [false, true, false])
         XCTAssertFalse(model.settings.people.contains("Ann"))
     }
 
@@ -85,5 +86,36 @@ final class ResultsTests: XCTestCase {
         model.removeResult(for: game.id)
         XCTAssertNil(model.history[0].result)
         XCTAssertEqual(model.gamesWithoutResult.count, 1)
+    }
+
+    func testAKingdomOnTheTableForThreeMinutesAsksForTheWinner() {
+        let game = Game(kingdom: kingdom)
+        model.history = [game]
+        model.currentGameID = game.id
+        for _ in 0..<11 { model.tablePassed(seconds: 15) }
+        XCTAssertFalse(model.asksForResult, "2:45 at the table is not yet a game")
+        model.tablePassed(seconds: 15)
+        XCTAssertTrue(model.asksForResult)
+        model.settings.askRes = false
+        XCTAssertFalse(model.asksForResult)
+        model.settings.askRes = true
+        model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: game.id)
+        XCTAssertFalse(model.asksForResult, "a result is already there")
+    }
+}
+
+/// The home-screen widget's top three (#7).
+final class PodiumSnapshotTests: XCTestCase {
+    func testTheTopThreeRankedPlayers() {
+        let date = Date(timeIntervalSince1970: 0)
+        func game(_ w: String) -> PlayedGame {
+            PlayedGame(result: GameResult(p: ["Ann", "Ben", "Cid", "Dan"], w: [w]), date: date, boxes: [], mode: nil)
+        }
+        let games = [game("Ann"), game("Ann"), game("Ben"), game("Cid"), game("Ann")]
+        let snap = PodiumSnapshot(games: games, title: "Podium", empty: "", winsWord: "Siege")
+        XCTAssertEqual(snap.top.map(\.name), ["Ann", "Ben", "Cid"])
+        XCTAssertEqual(snap.top.first?.wins, 3)
+        XCTAssertTrue(PodiumSnapshot(games: Array(games.prefix(2)), title: "", empty: "", winsWord: "").top.isEmpty,
+                      "nobody is ranked before three games")
     }
 }

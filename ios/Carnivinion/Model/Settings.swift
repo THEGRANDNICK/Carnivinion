@@ -24,7 +24,8 @@ enum RuleChoice: String, Codable, CaseIterable {
 /// Stored as settings.json. Add fields, never rename or remove them; every field has a default,
 /// so an older file still loads. Mirrors the web app's `ST.s`, `ST.owned`, `ST.promos`, `ST.blocked`.
 struct Settings: Codable, Equatable {
-    var owned: Set<String> = []
+    /// A new player owns the base game, so the wheel works at once (web `DEF.owned`).
+    var owned: Set<String> = ["dominion"]
     var players = 3
     var minBoxes = 1
     var maxBoxes = 3
@@ -68,6 +69,24 @@ struct Settings: Codable, Equatable {
     var profiles: [String: Profile] = [:]
     /// The leader and titles known last time, to celebrate what changed (web `ST.fame`).
     var fame: Podium.Fame?
+    /// Ask for the winner before a new round when the last kingdom was played (web `ST.askRes`, `s.playMin`).
+    var askRes = true
+    var playMin = 3
+    /// "New kingdom" deals at once, without wheel and box toss (web `ST.fast`).
+    var fast = false
+    /// The number of boxes from the drum instead of the wheel (web `ST.pickManual`, `ST.pickN`).
+    var pickManual = false
+    var pickN = 2
+    /// A new round starts with the boxes to tap; the wheel is one button away (iOS only).
+    var startPick = true
+    /// The first-run tour was shown (web `ST.tutSeen`).
+    var tutSeen = false
+    /// The friends sync of results (web `ST.sync`); repository and token are kept apart.
+    var sync = SyncState()
+    /// Kingdoms kept by name, apart from the history (web `ST.favorites`).
+    var favorites: [Favorite] = []
+    /// The players' own cards (web `ST.custom`), dealt as the box "custom".
+    var custom: [CustomCard] = []
 
     init() {}
 
@@ -106,6 +125,16 @@ struct Settings: Codable, Equatable {
         lastPlayers = try c.decodeIfPresent([String].self, forKey: .lastPlayers) ?? d.lastPlayers
         profiles = try c.decodeIfPresent([String: Profile].self, forKey: .profiles) ?? d.profiles
         fame = try c.decodeIfPresent(Podium.Fame.self, forKey: .fame) ?? d.fame
+        askRes = try c.decodeIfPresent(Bool.self, forKey: .askRes) ?? d.askRes
+        playMin = try c.decodeIfPresent(Int.self, forKey: .playMin) ?? d.playMin
+        fast = try c.decodeIfPresent(Bool.self, forKey: .fast) ?? d.fast
+        pickManual = try c.decodeIfPresent(Bool.self, forKey: .pickManual) ?? d.pickManual
+        pickN = try c.decodeIfPresent(Int.self, forKey: .pickN) ?? d.pickN
+        tutSeen = try c.decodeIfPresent(Bool.self, forKey: .tutSeen) ?? d.tutSeen
+        startPick = try c.decodeIfPresent(Bool.self, forKey: .startPick) ?? d.startPick
+        sync = try c.decodeIfPresent(SyncState.self, forKey: .sync) ?? d.sync
+        favorites = try c.decodeIfPresent([Favorite].self, forKey: .favorites) ?? d.favorites
+        custom = try c.decodeIfPresent([CustomCard].self, forKey: .custom) ?? d.custom
     }
 }
 
@@ -124,12 +153,27 @@ struct Game: Codable, Equatable, Identifiable {
     var favorite = false
     /// Who played and who won (web `e.res`); nil until entered.
     var result: GameResult?
+    /// Time on screen at the table, and when that made it count as played (web `e.shownMs`, `e.started`, ms).
+    var shownMs: Double?
+    var started: Double?
+    /// The web's id of a game that came in through the friends sync.
+    var syncID: String?
+
+    /// The id in the shared results file: the web's `'h' + ms` when the game was drawn, or the id it came with.
+    var syncKey: String { syncID ?? "h\(Int64((date.timeIntervalSince1970 * 1000).rounded()))" }
 
     /// The Podium's view of it, if it has a result: played when the result was entered, else when drawn.
     var played: PlayedGame? {
         result.map { PlayedGame(result: $0, date: $0.t > 0 ? Date(timeIntervalSince1970: $0.t / 1000) : date, boxes: kingdom.boxes,
                                 mode: kingdom.mode) }
     }
+}
+
+/// A kingdom saved by name (web `ST.favorites` entry `{id, name, k}`).
+struct Favorite: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name: String
+    var kingdom: Kingdom
 }
 
 /// The titles a player shows on the podium, chosen in the profile (web `ST.profiles[name]`).

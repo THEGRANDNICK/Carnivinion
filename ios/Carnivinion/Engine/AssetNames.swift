@@ -100,6 +100,7 @@ struct AssetNames {
             guard let exp = expansion(String(stem.dropFirst(5))) else { return .skip("rExp") }
             return .asset(.rule, keys: exp.boxes.map { "rule:\($0):\(exp.edition)" })
         }
+        if let backup = Self.backup(stem, isImage: isImage, isPDF: isPDF) { return backup }
         guard isImage else { return .skip("rType") }
         for (prefix, kind) in [("icon_", Kind.icon), ("cover_", Kind.cover)] where lower.hasPrefix(prefix) {
             guard let exp = expansion(String(stem.dropFirst(prefix.count))) else { return .skip("rExp") }
@@ -115,11 +116,18 @@ struct AssetNames {
             guard piece.range(of: known, options: .regularExpression) != nil else { return .skip("rSetup") }
             return .asset(.setup, keys: ["setup:" + piece])
         }
-        // the web's own backup format: the storage key with ":" written as "~"
-        if stem.contains("~") { return .asset(.card, keys: [stem.replacingOccurrences(of: "~", with: ":")]) }
         if let key = english[Self.plain(stem)] ?? (data.cards[stem] != nil ? stem : nil) ?? names[Self.german(stem)] ?? names[Self.plain(stem)] {
             return .asset(.card, keys: [key])
         }
         return .skip("rCard")
+    }
+
+    /// The backup's own format (web `exportPhotos`): the storage key with ":" written as "~", rulebooks as PDF, the rest as pictures.
+    private static func backup(_ stem: String, isImage: Bool, isPDF: Bool) -> Match? {
+        guard stem.contains("~") else { return nil }
+        let key = stem.replacingOccurrences(of: "~", with: ":")
+        let kinds = [("rule:", Kind.rule), ("icon:", .icon), ("cover:", .cover), ("setup:", .setup)]
+        let kind = kinds.first { key.hasPrefix($0.0) }?.1 ?? .card
+        return (kind == .rule ? isPDF : isImage) ? .asset(kind, keys: [key]) : .skip("rType")
     }
 }

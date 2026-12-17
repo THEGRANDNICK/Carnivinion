@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetKit
 
 enum AppTab: Hashable {
     case kingdom, podium, scan, settings
@@ -8,11 +9,17 @@ enum AppTab: Hashable {
 /// The app's state: card data, settings, seen rotation and history. Everything stays on the device.
 @Observable
 final class AppModel {
-    let data: CardData
-    var settings: Settings
+    /// The card data with the players' own cards added (web `registerCustom`).
+    private(set) var data: CardData
+    @ObservationIgnored private let baseData: CardData
+    var settings: Settings {
+        didSet { if settings.custom != oldValue.custom { data = baseData.adding(settings.custom, boxName: Self.customBoxName) } }
+    }
     var seen: SeenRotation
     var history: [Game]
     var currentGameID: UUID?
+    /// The name at the top was tapped: back to the wheel once the table is on screen.
+    var goHome = false
     var tab = AppTab.kingdom
     /// One short line for the toast; cleared by the view after a few seconds.
     var toast: String?
@@ -20,13 +27,16 @@ final class AppModel {
     private let directory: URL
 
     init(data: CardData = .load(), directory: URL = AppModel.defaultDirectory) {
-        self.data = data
+        baseData = data
         self.directory = directory
-        settings = Self.read(Settings.self, from: directory.appendingPathComponent("settings.json")) ?? Settings()
+        let settings = Self.read(Settings.self, from: directory.appendingPathComponent("settings.json")) ?? Settings()
+        self.settings = settings
+        self.data = data.adding(settings.custom, boxName: Self.customBoxName)
         seen = Self.read(SeenRotation.self, from: directory.appendingPathComponent("seen.json")) ?? SeenRotation()
         let games = Self.read([Game].self, from: directory.appendingPathComponent("history.json")) ?? []
         history = games
-        currentGameID = games.first?.id
+        // the table shows this device's last kingdom, not a newer one a friend played
+        currentGameID = (games.first { $0.syncID == nil } ?? games.first)?.id
         Lang.chosen = settings.language
         // the keychain outlives the app: a token left from an earlier install goes once its settings are gone
         if settings.syncRepo.isEmpty { FriendsSync.token = nil }
@@ -108,7 +118,88 @@ final class AppModel {
 
     func open(_ game: Game) {
         currentGameID = game.id
+        openedGame = game.id
         tab = .kingdom
+    }
+
+    /// A game opened from elsewhere (history, a code, a scan); the Königreich tab shows its table once.
+    var openedGame: UUID?
+
+    /// A kingdom from a link, QR code or the table scan goes on the table like a drawn one (web `loadShared`, `playKingdom`).
+    /// What it needs but does not say (a Bane, an Ally …) is filled in from the owned boxes.
+    func play(_ shared: Kingdom, scanned: Bool = false, fromCode: Bool = true) {
+        var engine = self.engine()
+        var kingdom = shared
+        kingdom.shared = fromCode && !scanned
+        engine.resolve(&kingdom, pool: engine.pool(kingdom.boxes.isEmpty ? engine.ownedBoxes() : kingdom.boxes), fresh: false)
+        if scanned {
+            kingdom.players = settings.players
+            engine.markSeen(kingdom.supply + kingdom.landscapes)
+            seen = engine.seen
+        } else if kingdom.players != settings.players {
+            settings.players = kingdom.players
+            toast = t("playersFrom", ["n": "\(kingdom.players)"])
+        }
+        let game = Game(kingdom: kingdom)
+        history.insert(game, at: 0)
+        trimHistory()
+        open(game)
+    }
+
+    /// "Play this" on a rulebook kingdom (web `data-playoff`): on the table, its cards count as seen.
+    func playRecommended(_ recommended: RecommendedKingdom) {
+        var engine = self.engine()
+        let kingdom = engine.kingdom(from: recommended, boxes: nil)
+        engine.markSeen(kingdom.supply + kingdom.landscapes)
+        seen = engine.seen
+        play(kingdom, fromCode: false)
+    }
+
+    // MARK: own cards
+
+    /// Adds or changes an own card; its box counts as owned from then on (web `savecustom`).
+    func saveCustom(_ card: CustomCard) {
+        if let index = settings.custom.firstIndex(where: { $0.id == card.id }) {
+            settings.custom[index] = card
+        } else {
+            settings.custom.append(card)
+        }
+        settings.owned.insert("custom")
+    }
+
+    func deleteCustom(_ id: String) { settings.custom.removeAll { $0.id == id } }
+
+    /// "My cards" in English and German, for the box of the own cards.
+    private static var customBoxName: [String?] {
+        ["en", "de"].map { code in
+            Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:))?
+                .localizedString(forKey: "customBox", value: nil, table: nil)
+        }
+    }
+
+    /// A friend's results from a `#s=` code or file (web `mergeAny`): merged, with "3 games added · 2 already there".
+    /// Nil if it is no results code.
+    func mergeScores(_ code: String) -> ScoreShare.Unpacked? {
+        guard let shared = ScoreShare.unpack(code.removingPercentEncoding ?? code, codes: ShareCode(data: data)) else { return nil }
+        let (added, known) = ScoreShare.merge(shared, into: &history, people: &settings.people)
+        // the friend's games are not news to celebrate at the next result here
+        settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
+        toast = "\(added) \(t("scoresMerged"))" + (known > 0 ? " · \(known) \(t("scoresKnown"))" : "")
+        return shared
+    }
+
+    /// Keeps a kingdom by name in the favourites, without playing it (web `savefav`).
+    func saveFavorite(_ kingdom: Kingdom, name: String) {
+        settings.favorites.insert(Favorite(name: name.trimmingCharacters(in: .whitespaces), kingdom: kingdom), at: 0)
+        toast = t("saved")
+    }
+
+    /// A favourite goes on the table as a new game (web `data-open` on a favourite).
+    func open(_ favorite: Favorite) {
+        let game = Game(kingdom: favorite.kingdom)
+        history.insert(game, at: 0)
+        trimHistory()
+        open(game)
     }
 
     /// Games the Podium can sweep away: on the web the favourites are a list of their own and outlive
@@ -125,9 +216,58 @@ final class AppModel {
     }
 
     /// "Ganzen Verlauf löschen" (web `clearhist`): every game, results too, but favourites and the kingdom on the table stay.
+    /// With the friends sync only this device forgets: the results stay in the shared file and are not loaded here again.
     func clearHistory() {
+        if !settings.syncRepo.isEmpty { settings.sync.hideBefore = now }
         history.removeAll { !$0.favorite && $0.id != currentGameID }
     }
+
+    /// One game out of the history; its result also leaves the friends' file (web `delgame`).
+    func deleteGame(_ id: UUID) {
+        tomb(id)
+        history.removeAll { $0.id == id }
+        syncLater()
+    }
+
+    // MARK: backup
+
+    /// The json files of the backup .zip, as the website writes them (`exportPhotos`): own cards, and the games with a result.
+    var backupFiles: [String: Data] {
+        let encoder = JSONEncoder()
+        return ["carnivinion-custom.json": (try? encoder.encode(settings.custom)) ?? Data("[]".utf8),
+                "carnivinion-games.json": (try? encoder.encode(BackupGames(people: settings.people, history: history))) ?? Data("{}".utf8)]
+    }
+
+    /// Takes in a backup's json files like the web's import: own cards and games with the same id are replaced, the rest added.
+    func restore(_ files: [String: Data]) {
+        let decoder = JSONDecoder()
+        if let json = files["carnivinion-custom.json"], let cards = try? decoder.decode([CustomCard].self, from: json) {
+            cards.forEach(saveCustom)
+        }
+        if let json = files["carnivinion-games.json"], let games = try? decoder.decode(BackupGames.self, from: json) {
+            games.merge(into: &history, people: &settings.people)
+            settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
+        }
+    }
+
+    /// The tour on the first start (web `tutSeen`), not for someone who played before the app had it; or asked for again.
+    var showsTour: Bool { tourAgain || (!settings.tutSeen && history.isEmpty) }
+    var tourAgain = false
+
+    // MARK: friends sync
+
+    /// Raised to ask for a sync soon; the app waits a moment so several changes go in one write (web `syncLater`).
+    var syncWanted = 0
+
+    func syncLater() { if !settings.syncRepo.isEmpty { syncWanted += 1 } }
+
+    /// Marks a result as deleted for the other devices (web `syncTomb`).
+    private func tomb(_ id: UUID) {
+        guard !settings.syncRepo.isEmpty, let game = history.first(where: { $0.id == id }), game.result != nil else { return }
+        settings.sync.del[game.syncKey] = now
+    }
+
+    private var now: Double { (Date().timeIntervalSince1970 * 1000).rounded() }
 
     private func update(_ id: UUID, _ change: (inout Game) -> Void) {
         guard let index = history.firstIndex(where: { $0.id == id }) else { return }
@@ -146,6 +286,19 @@ final class AppModel {
 
     // MARK: results
 
+    /// Counts time the kingdom is on screen at the table; after `playMin` minutes it counts as played (web, every 15 s).
+    func tablePassed(seconds: Double) {
+        guard let id = currentGameID, let game = currentGame, game.result == nil, game.started == nil else { return }
+        let shown = (game.shownMs ?? 0) + seconds * 1000
+        update(id) {
+            $0.shownMs = shown
+            if shown >= Double(settings.playMin) * 60_000 { $0.started = (Date().timeIntervalSince1970 * 1000).rounded() }
+        }
+    }
+
+    /// "Who won the last game?" before a new round: the kingdom was played and has no result yet.
+    var asksForResult: Bool { settings.askRes && currentGame.map { $0.result == nil && $0.started != nil } == true }
+
     var playedGames: [PlayedGame] { history.compactMap(\.played) }
 
     /// What the last result changed: a new leader and titles gained (web `celebrateChanges`); shown once, then cleared.
@@ -162,15 +315,20 @@ final class AppModel {
         settings.lastPlayers = result.p
         settings.players = max(2, min(6, result.p.count))
         celebrate()
+        syncLater()
     }
 
     func removeResult(for id: UUID) {
+        tomb(id)
         update(id) { $0.result = nil }
         settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
+        syncLater()
     }
 
-    /// Compares with what was known before and keeps the news for the fame sheet.
-    private func celebrate() {
+    var hasFameNews: Bool { fameNews != nil }
+
+    /// Compares with what was known before and keeps the news for the fame sheet (also after a sync).
+    func celebrate() {
         let now = Podium.fame(playedGames, owned: engine().ownedBoxes())
         let news = Podium.news(from: settings.fame, to: now)
         settings.fame = now
@@ -192,20 +350,26 @@ final class AppModel {
         if let profile = settings.profiles.removeValue(forKey: from) { settings.profiles[to] = Profile(show: profile.show, t: now) }
         settings.people = unique(settings.people.map(swap))
         settings.lastPlayers = unique(settings.lastPlayers.map(swap))
+        syncLater()
     }
 
-    /// Deletes every game the player took part in (web `delplayer`). Returns how many went.
+    /// Deletes the result of every game the player took part in; the kingdoms stay (web `delplayer`). Returns how many.
     @discardableResult
     func deletePlayer(_ name: String) -> Int {
-        let before = history.count
-        history.removeAll { $0.result?.played.contains(name) ?? false }
+        let ids = history.filter { $0.result?.played.contains(name) ?? false }.map(\.id)
+        for id in ids {
+            tomb(id)
+            update(id) { $0.result = nil }
+        }
         settings.people.removeAll { $0 == name }
-        return before - history.count
+        syncLater()
+        return ids.count
     }
 
     /// Up to three titles shown on the podium (web `setShown`).
     func setShown(_ name: String, _ ids: [String]) {
-        settings.profiles[name] = Profile(show: Array(ids.prefix(3)), t: (Date().timeIntervalSince1970 * 1000).rounded())
+        settings.profiles[name] = Profile(show: Array(ids.prefix(3)), t: now)
+        syncLater()
     }
 
     private func unique(_ names: [String]) -> [String] {
@@ -254,6 +418,18 @@ final class AppModel {
         try? encoder.encode(settings).write(to: directory.appendingPathComponent("settings.json"), options: .atomic)
         try? encoder.encode(seen).write(to: directory.appendingPathComponent("seen.json"), options: .atomic)
         try? encoder.encode(history).write(to: directory.appendingPathComponent("history.json"), options: .atomic)
+        updateWidget()
+    }
+
+    @ObservationIgnored private var widgetShown: PodiumSnapshot?
+
+    /// The home-screen widget shows the podium's top three; it is told only when they change.
+    private func updateWidget() {
+        let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
+        guard now != widgetShown, let url = PodiumSnapshot.url else { return }
+        widgetShown = now
+        guard (try? JSONEncoder().encode(now).write(to: url, options: .atomic)) != nil else { return }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private static func read<T: Decodable>(_ type: T.Type, from url: URL) -> T? {

@@ -3,10 +3,14 @@ import SwiftUI
 /// The sky and the fairground behind every screen (web `body` gradient and `buildScene`): hills, windmill, castle,
 /// tents and garlands from `Art.xcassets`, with drifting clouds, birds and turning sails drawn here.
 struct FairBackground: View {
+    /// How far the page in front is scrolled: the scene rises at a seventh of that, at most 40 points (#20).
+    var depth: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    private var rise: CGFloat { reduceMotion || lowPower ? 0 : min(40, max(0, depth / 7)) }
 
     var body: some View {
         ZStack {
@@ -27,12 +31,13 @@ struct FairBackground: View {
                     }
                     .frame(width: 1440, height: 1000, alignment: .topLeading)
                     .scaleEffect(scale, anchor: .topLeading)
-                    .offset(x: (geo.size.width - 1440 * scale) / 2, y: geo.size.height - 1000 * scale)
+                    .offset(x: (geo.size.width - 1440 * scale) / 2, y: geo.size.height - 1000 * scale - rise)
                 }
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
         }
         .ignoresSafeArea()
+        .animation(.easeOut(duration: 0.12), value: rise)
         .accessibilityHidden(true)
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -93,12 +98,23 @@ struct FairHeader: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
-                Text("Carnivinion")
-                    .font(.fair(27, relativeTo: .title2))
-                    .foregroundStyle(Theme.red)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
+                // back to the wheel, like the website's name at the top (web `goHome`)
+                Button {
+                    model.tab = .kingdom
+                    model.goHome = true
+                } label: {
+                    HStack(spacing: 10) {
+                        Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
+                        Text("Carnivinion")
+                            .font(.fair(27, relativeTo: .title2))
+                            .foregroundStyle(Theme.redText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Carnivinion")
+                .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { musicOpen.toggle() } label: {
                     Image("lute").resizable().frame(width: 24, height: 24)
@@ -116,14 +132,15 @@ struct FairHeader: View {
                 .popover(isPresented: $musicOpen) {
                     MusicPanel().presentationCompactAdaptation(.popover).presentationBackground(Theme.surface)
                 }
-                LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip() }
+                LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip().frame(minHeight: 44).contentShape(Rectangle()) }
             }
             if model.tab == .kingdom && !model.playableBoxes.isEmpty { StepBar(flow: flow) }
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(Theme.sky1.ignoresSafeArea(edges: .top))
+        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
+        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
         .overlay(alignment: .bottom) {
             ZStack(alignment: .top) {
                 Garland().frame(height: 26).offset(y: 27)
@@ -131,6 +148,7 @@ struct FairHeader: View {
             }
             .frame(height: 14)
             .offset(y: 13)
+            .ignoresSafeArea(edges: .horizontal)
             .allowsHitTesting(false)
         }
         .zIndex(1)
@@ -274,8 +292,10 @@ struct FairTabBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Theme.surface.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.wood).frame(height: 3) }
+        // the bar runs under a side status bar too (iPhone Duo open), like the awning at the top
+        .background(alignment: .top) {
+            Theme.surface.overlay(alignment: .top) { Theme.wood.frame(height: 3) }.ignoresSafeArea(edges: [.bottom, .horizontal])
+        }
         .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
     }
@@ -312,6 +332,8 @@ struct StageTitle: View {
 struct TentButton: View {
     let title: String
     var primary = false
+    /// For UI tests; the primary button is always "primaryAction".
+    var id = ""
     let action: () -> Void
 
     var body: some View {
@@ -337,7 +359,7 @@ struct TentButton: View {
         }
         .buttonStyle(PressStyle())
         .padding(.top, primary ? 44 : 34)
-        .accessibilityIdentifier(primary ? "primaryAction" : "")
+        .accessibilityIdentifier(primary ? "primaryAction" : id)
     }
 
     private struct TentBody: View {
@@ -468,4 +490,37 @@ struct WoodSegment<Value: Hashable>: View {
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.black.opacity(0.35), lineWidth: 1))
         .animation(.spring(duration: 0.2), value: selection)
     }
+}
+
+/// How far the page in front is scrolled, for the background's depth (#20).
+private struct ScrollDepthKey: EnvironmentKey {
+    static let defaultValue: (CGFloat) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    var scrollDepth: (CGFloat) -> Void {
+        get { self[ScrollDepthKey.self] }
+        set { self[ScrollDepthKey.self] = newValue }
+    }
+}
+
+private struct FairParallax: ViewModifier {
+    @Environment(\.scrollDepth) private var report
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, depth in
+                    report(depth)
+                }
+                .onDisappear { report(0) }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// The fairground behind moves a little with this scroll view (iOS 18 and later).
+    func fairParallax() -> some View { modifier(FairParallax()) }
 }

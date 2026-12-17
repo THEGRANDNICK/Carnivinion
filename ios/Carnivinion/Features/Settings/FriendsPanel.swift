@@ -1,17 +1,20 @@
 import SwiftUI
 
 /// Optionen → Freunde (web `syncPanel`): connect to the group's GitHub repository with a token or the website's sync link,
-/// then load the shared picture pack. Results follow once the Podium records them.
+/// then share results with the friends, see the devices in the sync and load the shared picture pack.
 struct FriendsPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
-    @State private var sync = FriendsSync()
+    @Environment(FriendsSync.self) private var sync
     @State private var repo = ""
     @State private var token = ""
+    @State private var name = ""
     @State private var working = false
+    @State private var armed: String?
+    @State private var showCode = false
     @FocusState private var field: Field?
 
-    private enum Field { case repo, token }
+    private enum Field { case repo, token, name }
 
     var body: some View {
         GroupTitle(title: t("syncT"), small: true)
@@ -47,22 +50,98 @@ struct FriendsPanel: View {
 
     private var connected: some View {
         Group {
-            PanelRow(title: t("syncConnected", ["r": model.settings.syncRepo])) {
-                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
+            PanelRow(title: t("syncConnected", ["r": model.settings.syncRepo]), hint: lastSync) {
+                Button(t("syncNow")) { Task { await syncNow() } }.buttonStyle(StallButtonStyle()).disabled(working || sync.syncing)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(t("syncMyName")).font(.text(15).weight(.semibold))
+                // kept as soon as the field is left, no extra button
+                TextField(model.settings.lastPlayers.first ?? "Nico", text: $name)
+                    .focused($field, equals: .name).submitLabel(.done).onSubmit(saveName)
+                    .onChange(of: field) { old, _ in if old == .name { saveName() } }
+                    .fairField()
+                Text(t("syncGuard")).font(.text(14)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(14)
+            .overlay(alignment: .bottom) { DashedLine() }
+            .onAppear { name = model.settings.sync.name }
+            let devices = model.settings.sync.shownDevices
+            if !devices.isEmpty {
+                PanelRow(title: "\(t("syncDevices")) · \(devices.count)") { EmptyView() }
+                ForEach(devices, id: \.id) { entry in device(entry.id, entry.device) }
             }
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
-                ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"]) : t("assetsHint"))) {
+                ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"])
+                : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsHint"))) {
                 if working {
-                    ProgressView().tint(Theme.red)
-                } else if sync.todo == nil {
-                    Button(t("assetsCheck")) { Task { await check() } }.buttonStyle(StallButtonStyle())
-                } else if sync.todo?.isEmpty == false {
-                    Button(t("assetsLoad")) { Task { await load() } }.buttonStyle(StallButtonStyle())
+                    loading
+                } else if sync.todo?.isEmpty != true {
+                    // one tap: look for new pictures and load them
+                    Button(t("assetsLoad")) { Task { await checkAndLoad() } }.buttonStyle(StallButtonStyle())
+                } else if sync.anyAssets {
+                    // up to date, but the group's pictures can be loaded once more by hand
+                    Button(t("assetsAgain")) {
+                        model.settings.syncAssets = [:]
+                        Task { await checkAndLoad() }
+                    }
+                    .buttonStyle(StallButtonStyle())
                 } else {
-                    Text(sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
+                    Text(t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
                 }
             }
+            PanelRow(title: "") {
+                Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
+                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
+            }
+            .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
         }
+        .task(id: armed) {
+            guard armed != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            armed = nil
+        }
+    }
+
+    private var lastSync: String {
+        let when = model.settings.sync.last.map {
+            t("syncLast", ["t": Date(timeIntervalSince1970: $0 / 1000)
+                .formatted(Date.FormatStyle(date: .numeric, time: .shortened, locale: Locale(identifier: Lang.code)))])
+        } ?? ""
+        return [when, model.settings.sync.error == nil ? "" : t("syncFail")].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// One device of the sync: name, kind, last seen; others can be removed with the usual second tap (#14).
+    private func device(_ id: String, _ device: ScoreFile.Device) -> some View {
+        let this = id == FriendsSync.deviceID
+        let seen = Date(timeIntervalSince1970: device.last / 1000)
+            .formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: Lang.code)))
+        return PanelRow(title: (device.name.isEmpty ? "?" : device.name) + (this ? " (\(t("syncThis")))" : ""),
+                        hint: [device.kind, seen].compactMap { $0 }.joined(separator: " · ")) {
+            if !this {
+                Button(armed == id ? t("sure") : t("syncRemoveDev")) {
+                    guard armed == id else { armed = id; return }
+                    armed = nil
+                    model.settings.sync.remove(device: id, now: (Date().timeIntervalSince1970 * 1000).rounded())
+                    model.syncLater()
+                }
+                .buttonStyle(StallButtonStyle(danger: true))
+            }
+        }
+    }
+
+    private func saveName() {
+        field = nil
+        let new = String(name.trimmingCharacters(in: .whitespaces).prefix(24))
+        guard new != model.settings.sync.name else { return }
+        model.settings.sync.name = new
+        Task { await syncNow() }
+    }
+
+    private func syncNow() async {
+        working = true
+        defer { working = false }
+        model.toast = await sync.sync(model) ? t("syncDone") : t("syncFail")
     }
 
     private var canJoin: Bool { !working && !repo.isEmpty && (!token.isEmpty || SyncCode.parse(repo) != nil) }
@@ -70,23 +149,25 @@ struct FriendsPanel: View {
     /// Repository and token typed in, or the website's sync link pasted into the repository field.
     private func join() async {
         field = nil
-        let link = SyncCode.parse(repo)
-        guard let name = SyncCode.repo(link?.repo ?? repo) else {
-            model.toast = t("syncNeed")
-            return
-        }
         working = true
         defer { working = false }
-        FriendsSync.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
-        model.settings.syncRepo = name
-        if await sync.reachable(model.settings.syncRepo), await sync.check(model) {
+        if await sync.join(repo, token: token, model: model) {
             token = ""
             repo = ""
-            FairAudio.shared.fanfare()
-        } else {
-            sync.disconnect(model)
-            model.toast = t("syncFail")
         }
+    }
+
+    @ViewBuilder private var loading: some View {
+        if let part = sync.progress {
+            ProgressView(value: part).tint(Theme.red).frame(width: 110)
+        } else {
+            ProgressView().tint(Theme.red)
+        }
+    }
+
+    private func checkAndLoad() async {
+        if sync.todo == nil || sync.todo?.isEmpty == true { await check() }
+        if sync.todo?.isEmpty == false { await load() }
     }
 
     private func check() async {
@@ -115,5 +196,93 @@ extension View {
             .padding(.vertical, 9)
             .background(RoundedRectangle(cornerRadius: 8).fill(Theme.sunk))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1))
+    }
+}
+
+/// "Which device is this?" right after connecting, when the sync already knows devices (#14). Nothing is preselected.
+struct ClaimSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var sync
+
+    var body: some View {
+        ParchmentSheet(title: t("syncWhichT")) {
+            Text(t("syncWhichD")).font(.text(15)).foregroundStyle(Theme.muted)
+            Panel {
+                ForEach(sync.claimable, id: \.id) { entry in
+                    Button { Task { await sync.claim(entry.id, model: model) } } label: {
+                        PanelRow(title: entry.device.name.isEmpty ? "?" : entry.device.name,
+                                 hint: [entry.device.kind, Date(timeIntervalSince1970: entry.device.last / 1000)
+                                    .formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: Lang.code)))]
+                                    .compactMap { $0 }.joined(separator: " · ")) {
+                            Image(systemName: "chevron.right").foregroundStyle(Theme.muted).accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, -10)
+            Button(t("syncNewDevice")) { Task { await sync.claim(nil, model: model) } }
+                .buttonStyle(StallButtonStyle())
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// "Sync-Code für Freunde" (web `syncCodeSheet`): friends scan it once and are in the same sync.
+struct SyncCodeSheet: View {
+    let repo: String
+
+    var body: some View {
+        ParchmentSheet(title: t("syncCode")) {
+            VStack(spacing: 12) {
+                Text("🔄 " + repo).font(.fair(18))
+                if let token = FriendsSync.token,
+                   let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys]) {
+                    QRCodeView(text: websiteURL + "#y=" + ShareCode.base64URL([UInt8](json))).frame(width: 260, height: 260)
+                }
+                Text(t("syncCodeHint")).font(.text(15)).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// After connecting, like the website's `assetOffer`: the group's picture pack, load now or later.
+struct AssetOfferSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var sync
+    @Environment(Assets.self) private var assets
+    @Environment(\.dismiss) private var dismiss
+    @State private var working = false
+
+    var body: some View {
+        ParchmentSheet(title: t("assetsT")) {
+            Text(sync.busy ?? t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                if working {
+                    ProgressView(value: sync.progress ?? 0).tint(Theme.red).frame(maxWidth: 240)
+                } else {
+                    Button(t("assetsLoad")) { Task { await load() } }
+                    Button(t("later")) { dismiss() }
+                }
+            }
+            .buttonStyle(StallButtonStyle())
+            .frame(maxWidth: .infinity)
+        }
+        .interactiveDismissDisabled(working)
+    }
+
+    private func load() async {
+        working = true
+        defer { working = false }
+        if let done = await sync.load(model, assets: assets) {
+            FairAudio.shared.fanfare()
+            model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
+            dismiss()
+        } else {
+            model.toast = t("syncFail")
+        }
     }
 }

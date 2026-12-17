@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The Black Market deck to build from the boxes: fifteen unused kingdom cards, drawn anew on each open (not stored).
+/// The Black Market deck to build from the boxes: fifteen unused kingdom cards, kept for the kingdom on the table by the view
+/// that shows this sheet (not stored), drawn anew only by the button.
 struct BlackMarketSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     let kingdom: Kingdom
-    @State private var deck: [String] = []
+    @Binding var deck: [String]
     @State private var shown: CardKey?
 
     var body: some View {

@@ -15,6 +15,20 @@ final class DrawUITests: XCTestCase {
         selectAll.tap()
         keep("7-settings")
         app.buttons["tab-kingdom"].tap()
+        spinToTable(app)
+        scanAndGo(app)
+        app.buttons["tab-settings"].tap()
+        app.buttons["group-game"].tap()
+        sleep(1)
+        keep("10-settings-game")
+        app.buttons["moreOpts"].tap()
+        sleep(1)
+        keep("10a-settings-more-options")
+        listView(app)
+    }
+
+    /// From the box grid through "More" to the wheel, then spin, box toss and the table with its result sheet.
+    private func spinToTable(_ app: XCUIApplication) {
         let more = app.buttons["moreMenu"]   // a round starts with the boxes to tap; "Random" is in the "More" menu
         if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table: the name leads home
             app.buttons["Carnivinion"].tap()
@@ -41,11 +55,18 @@ final class DrawUITests: XCTestCase {
         app.buttons["result"].tap()
         sleep(1)
         keep("4a-result-sheet")
-        app.navigationBars.firstMatch.swipeDown()   // the ✕ reads as a pop-up button on iOS 26; a swipe closes the sheet
+        // the ✕ reads as a pop-up button on iOS 26; a drag from the sheet's top edge closes it
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5) && app.buttons["tableMore"].isHittable)
         app.swipeUp()
         keep("5-table-supply")
         app.swipeUp()
         keep("6-table-start-deck")
+    }
+
+    /// The scanner from the table's "More", the podium, the Go from another tab, and home to the remembered boxes.
+    private func scanAndGo(_ app: XCUIApplication) {
         app.buttons["tableMore"].tap()   // the scanner left the tab bar for the "More" menu
         let scan = app.buttons["scanItem"]
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
@@ -61,18 +82,12 @@ final class DrawUITests: XCTestCase {
         if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5))
         keep("8a-go-table")
-        app.buttons["Carnivinion"].tap()   // the name at the top: the box grid with the last boxes tapped
-        if noResult.waitForExistence(timeout: 3) { noResult.tap() }
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        app.buttons["tableMore"].tap()   // the table's "More" leads back to the box grid with the last boxes tapped
+        let toBoxes = app.buttons["toBoxes"]
+        XCTAssertTrue(toBoxes.waitForExistence(timeout: 5))
+        toBoxes.tap()
+        XCTAssertTrue(app.buttons["moreMenu"].waitForExistence(timeout: 5))
         keep("8b-boxes-remembered")
-        app.buttons["tab-settings"].tap()
-        app.buttons["group-game"].tap()
-        sleep(1)
-        keep("10-settings-game")
-        app.buttons["moreOpts"].tap()
-        sleep(1)
-        keep("10a-settings-more-options")
-        listView(app)
     }
 
     /// The list view: the playset scrolls its last line above the action bar and the Go; then back to the table.

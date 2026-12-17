@@ -9,6 +9,8 @@ struct Playset: View {
     let order: ([String]) -> [String]
     let open: (String) -> Void
     @State private var blackMarket = false
+    /// The Black Market deck of this kingdom, kept while the kingdom stays on the table.
+    @State private var blackMarketDeck: [String] = []
 
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
@@ -36,7 +38,10 @@ struct Playset: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface.opacity(0.92)))
         }
-        .sheet(isPresented: $blackMarket) { BlackMarketSheet(kingdom: kingdom).environment(model).environment(assets) }
+        .sheet(isPresented: $blackMarket) {
+            BlackMarketSheet(kingdom: kingdom, deck: $blackMarketDeck).environment(model).environment(assets)
+        }
+        .onChange(of: kingdom.inGame) { blackMarketDeck = [] }   // a new kingdom, a new deck
     }
 
     /// A kingdom card cut to its title strip and art; its name on the type colours while it has no picture.
@@ -48,7 +53,7 @@ struct Playset: View {
                 .aspectRatio(1.2, contentMode: .fit)
                 .overlay(alignment: .top) {
                     if let photo = picture(key, card) {
-                        Image(uiImage: photo).resizable().scaledToFill()
+                        Image(uiImage: photo).resizable().scaledToFill().accessibilityHidden(true)   // the button says the name
                     } else {
                         VStack(spacing: 0) {
                             Text(model.cardName(key))
@@ -86,7 +91,7 @@ struct Playset: View {
                 .frame(height: 52)
                 .overlay(alignment: .top) {
                     if let photo = picture(key, card) {
-                        Image(uiImage: photo).resizable().scaledToFill()
+                        Image(uiImage: photo).resizable().scaledToFill().accessibilityHidden(true)   // the button says the name
                     } else {
                         HStack(spacing: 8) {
                             if let card { CostCoin(card: card, size: 24) }
@@ -112,9 +117,10 @@ struct Playset: View {
 
     private func locked(_ key: String) -> Bool { kingdom.locked.contains(key) }
 
-    /// The card's own picture, else one of its pile's (web `photoFor`).
+    /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
     private func picture(_ key: String, _ card: Card?) -> UIImage? {
         assets.image(key) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
+            ?? model.data.pileMembers(key).lazy.compactMap { assets.image($0) }.first
     }
 
     private func bands(_ card: Card?) -> some View {

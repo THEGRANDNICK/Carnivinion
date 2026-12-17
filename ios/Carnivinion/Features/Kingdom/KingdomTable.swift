@@ -14,6 +14,8 @@ struct KingdomTable: View {
 
     @Environment(\.verticalSizeClass) private var sizeClass
     @State private var blackMarket = false
+    /// The Black Market deck of this kingdom, kept while the kingdom stays on the table.
+    @State private var blackMarketDeck: [String] = []
 
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
@@ -63,7 +65,10 @@ struct KingdomTable: View {
         .overlay(alignment: .top) { StallRoof() }
         .overlay(alignment: .topTrailing) { refill }
         .padding(.top, 22)
-        .sheet(isPresented: $blackMarket) { BlackMarketSheet(kingdom: kingdom).environment(model).environment(assets) }
+        .sheet(isPresented: $blackMarket) {
+            BlackMarketSheet(kingdom: kingdom, deck: $blackMarketDeck).environment(model).environment(assets)
+        }
+        .onChange(of: kingdom.inGame) { blackMarketDeck = [] }   // a new kingdom, a new deck
     }
 
     /// The tent-topped reshuffle button on the roof (web `.refill`).

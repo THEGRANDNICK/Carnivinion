@@ -8382,6 +8382,23 @@
         }
       }
     },
+    "scoreNotCounted": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlösser, Dame Josephine, Territorium und Landmarken zählt das nicht: ihre Punkte als Siegpunktmarker eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Castles, Dame Josephine, Territory and landmarks are not counted: add their points as victory tokens."
+          }
+        }
+      }
+    },
     "scorePad": {
       "extractionState": "manual",
       "localizations": {
@@ -10156,13 +10173,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion stellt euch ein Dominion-Königreich zusammen – mit Glücksrad, Dosenwerfen und echtem Spieltisch. Hier eine kurze Tour."
+            "value": "Carnivinion stellt euch ein Dominion-Königreich aus euren Boxen auf einen echten Spieltisch – mit Glücksrad und Dosenwerfen zum Spaß. Hier eine kurze Tour."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion deals you a Dominion kingdom – with a wheel of fortune, a can toss and a real table. Here is a quick tour."
+            "value": "Carnivinion deals you a Dominion kingdom from your boxes onto a real table – with a wheel of fortune and a can toss for fun. Here is a quick tour."
           }
         }
       }
@@ -10190,13 +10207,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Rad entscheidet, wie viele Boxen ihr spielt, dann fallen die gezogenen Boxen vom Regal. Keine Zeit? Schalte in den Optionen den Schnellmodus ein."
+            "value": "Tippe die Boxen an, die ihr spielen wollt, und drücke den runden Los-Knopf – sofort liegen die Karten auf dem Tisch. Beim nächsten Mal sind deine Boxen noch gewählt. Zum Spaß stecken Glücksrad und Boxenwerfen unter „Mehr“."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The wheel decides how many boxes you play, then the lucky boxes are knocked off the shelf. In a hurry? Switch on quick mode in the options."
+            "value": "Tap the boxes you want to play and press the round Go button – the cards lie on the table at once. Next time your boxes are still chosen. For fun, the wheel of fortune and the box toss are under “More”."
           }
         }
       }
@@ -10207,13 +10224,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 · Glücksrad und Boxenwerfen"
+            "value": "1 · Boxen wählen, Los drücken"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 · Wheel and box toss"
+            "value": "1 · Pick boxes, press Go"
           }
         }
       }

@@ -1,0 +1,236 @@
+import PhotosUI
+import SwiftUI
+
+/// One card in detail: its picture, cost, types, box and text, the wiki and the box's rulebook.
+struct CardSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
+    @Environment(\.dismiss) private var dismiss
+    let key: String
+    @State private var picked: PhotosPickerItem?
+    @State private var rulebook: RulebookKey?
+    /// A member of the card's group, tapped under "Part of".
+    @State private var member: CardKey?
+    @State private var choosing = false
+    @State private var chosen: String?
+    /// The pile's picture swiped to; the photo buttons are for it.
+    @State private var shown: String?
+    @State private var camera = false
+    @State private var picking = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    gallery
+                    if let card = model.data.cards[key] {
+                        HStack(spacing: 12) {
+                            CostBadge(card: card)
+                            Text(card.t.map(model.typeName).joined(separator: " · "))
+                                .foregroundStyle(Palette.textSecondary)
+                        }
+                        // the box and the name in the other language (web `.sub`)
+                        let other: String? = card.n.count > 1 ? card.n[1 - Lang.index] : nil
+                        let named: [String] = [model.data.boxID(of: key).map(model.boxName),
+                                               other.flatMap { $0 == model.cardName(key) ? nil : "(\($0))" }].compactMap { $0 }
+                        if !named.isEmpty {
+                            Text(named.joined(separator: " "))
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.textSecondary)
+                        }
+                        Text(Lang.plain(Lang.pick(card.d)))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        extras(card)
+                        links(card)
+                    }
+                    photoButtons
+                    if let kingdom = model.currentGame?.kingdom, model.engine().slot(of: key, in: kingdom) != nil {
+                        actions
+                    }
+                }
+                .padding(18)
+                .padding(.bottom, 64)   // room for the page dots
+            }
+            .navigationTitle(model.cardName(key))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }
+                        .accessibilityLabel(t("closeS"))
+                }
+            }
+        }
+        .overlay(alignment: .bottom) { ToastView(announce: false) }
+    }
+
+    /// The extra rules folded away, and the other cards of its group (web `details`, `partOf`).
+    @ViewBuilder private func extras(_ card: Card) -> some View {
+        let rules = card.x ?? []
+        let localized = Lang.index < rules.count ? rules[Lang.index] : nil
+        if let extra = [localized, rules.first ?? nil].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
+            DisclosureGroup(t("details")) {
+                Text(Lang.plain(extra)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+            }
+            .tint(Theme.text)
+        }
+        let members = card.g.flatMap { model.data.groups[$0] }?.filter { $0 != key && model.data.cards[$0] != nil } ?? []
+        if !members.isEmpty {
+            Text(t("partOf") + ":").font(.text(15).weight(.bold)).padding(.top, 4)
+            WrapLayout(spacing: 8, lineSpacing: 8, leading: true) {
+                ForEach(members, id: \.self) { other in
+                    Button(model.cardName(other)) { member = CardKey(id: other) }.woodChip()
+                }
+            }
+            .sheet(item: $member) { CardPager(start: $0.id, keys: []).environment(model).environment(assets) }
+        }
+    }
+
+    /// The Dominion Strategy wiki page and, when imported, the box's rulebook (owned edition first).
+    @ViewBuilder private func links(_ card: Card) -> some View {
+        let english = (card.n.first ?? nil) ?? key
+        if let url = URL(string: "https://wiki.dominionstrategy.com/index.php/"
+            + (english.replacingOccurrences(of: " ", with: "_").addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")) {
+            Link(t("wiki"), destination: url).font(.text(15).weight(.semibold))
+        }
+        if let box = model.data.boxID(of: key),
+           let edition = Assets.editions(owned: model.settings.editions[box]).first(where: { assets.keys.contains("rule:\(box):\($0)") }) {
+            Button("\(t("rulebook")) \(model.boxName(box))") { rulebook = RulebookKey(id: "rule:\(box):\(edition)") }
+                .font(.text(15).weight(.semibold))
+                .sheet(item: $rulebook) { RulebookView(key: $0.id) }
+        }
+    }
+
+    /// A pile's cards (web `photoItems`): the card itself, or the pile's own picture and its cards.
+    private var items: [String] { model.data.photoItems(key, hasPicture: assets.keys.contains) }
+    private var target: String {
+        let items = items
+        return shown.flatMap { items.contains($0) ? $0 : nil } ?? items.first ?? key
+    }
+
+    /// "Knights#Dame Anna" is shown as "Dame Anna" (web `itemName`).
+    private func name(_ item: String) -> String {
+        item.contains("#") ? String(item.split(separator: "#").last ?? "") : model.cardName(item)
+    }
+
+    /// The card's picture, or a pile's pictures to swipe through with the shown one's text (web `.pgal`).
+    @ViewBuilder private var gallery: some View {
+        let items = items, target = target
+        if items.count > 1 {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(items, id: \.self) { picture($0).containerRelativeFrame(.horizontal) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $shown)
+            .scrollIndicators(.hidden)
+            .frame(height: 360)
+            Text(verbatim: "\(name(target)) · \((items.firstIndex(of: target) ?? 0) + 1) / \(items.count)")
+                .font(.subheadline)
+                .foregroundStyle(Palette.textSecondary)
+                .frame(maxWidth: .infinity)
+            if target != key, let card = model.data.cards[target] {
+                Text(Lang.plain(Lang.pick(card.d))).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else if let photo = assets.image(key) {
+            Image(uiImage: photo).resizable().scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, maxHeight: 420)
+                .accessibilityLabel(model.cardName(key))
+        }
+    }
+
+    /// One picture of a pile; a camera sign and the name while it has none (web `.nophoto`).
+    @ViewBuilder private func picture(_ item: String) -> some View {
+        if let photo = assets.image(item) {
+            Image(uiImage: photo).resizable().scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityLabel(name(item))
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: "camera").font(.largeTitle).accessibilityHidden(true)
+                Text(name(item)).font(.text(17).weight(.bold))
+            }
+            .foregroundStyle(Palette.textSecondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.softFill, in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    /// Take or pick a picture for the card (or the pile's card swiped to), or remove it, in one menu
+    /// (web `addPhoto`, `replacePhoto`, `fromGallery`, `removePhoto`).
+    private var photoButtons: some View {
+        let target = target, has = assets.keys.contains(target)
+        return Menu {
+            if CameraPicker.available {
+                Button(t(has ? "replacePhoto" : "addPhoto") + (items.count > 1 ? " – " + name(target) : ""), systemImage: "camera") {
+                    camera = true
+                }
+            }
+            Button(t("fromGallery"), systemImage: "photo.on.rectangle") { picking = true }
+            if has {
+                Button(t("removePhoto"), systemImage: "trash", role: .destructive) { assets.remove(target) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(t("photoMenu"))
+                Image(systemName: "chevron.down").accessibilityHidden(true)
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(StallButtonStyle())
+        .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
+        .camera(isPresented: $camera) { save($0, for: target) }
+        .onChange(of: picked) {
+            guard let picked else { return }
+            Task {
+                if let data = try? await picked.loadTransferable(type: Data.self) { save(data, for: target) }
+                self.picked = nil
+            }
+        }
+    }
+
+    private func save(_ data: Data, for item: String) {
+        Task {
+            if !(await assets.putPicture(data, for: item)) { model.toast = t("rCorrupt") }
+        }
+    }
+
+    /// Replace, and in "…" choose the replacement, keep it or block it (web card sheet); keeping a card is the lock on its pile.
+    private var actions: some View {
+        let kept = model.currentGame?.kingdom.locked.contains(key) ?? false
+        return HStack(spacing: 8) {
+            Button(t("replace")) {
+                model.replace(key)
+                dismiss()
+            }
+            Menu {
+                Button(t("replaceWith"), systemImage: "list.bullet") { choosing = true }
+                Button(t(kept ? "unkeep" : "keep"), systemImage: kept ? "lock.open" : "lock") {
+                    FairAudio.shared.play(.wood(on: !kept))
+                    model.toggleLock(key)
+                }
+                Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), systemImage: "nosign", role: .destructive) {
+                    model.toggleBlock(key)
+                    dismiss()
+                }
+            } label: {
+                Image(systemName: "ellipsis").accessibilityHidden(true)
+            }
+            .accessibilityLabel(t("more"))
+        }
+        .menuStyle(.button)
+        .buttonStyle(StallButtonStyle())
+        .sheet(isPresented: $choosing, onDismiss: {
+            guard let chosen else { return }
+            self.chosen = nil
+            model.replace(key, with: chosen)
+            dismiss()
+        }, content: {
+            ReplacePicker(key: key) { chosen = $0 }.environment(model).environment(assets)
+        })
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
+    }
+}

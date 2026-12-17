@@ -13,5 +13,16 @@ struct Tilt {
         return (clamp(-(roll - base.roll) * 40), clamp(-(pitch - base.pitch) * 40))
     }
 
+    /// Roll and pitch as the screen sees them: held sideways, the phone's axes swap. `turn` is the screen's quarter turns
+    /// from portrait: 1 landscape with the home side right, -1 with it left, 2 upside down.
+    static func screen(roll: Double, pitch: Double, turn: Int) -> (roll: Double, pitch: Double) {
+        switch turn {
+        case 1: return (pitch, -roll)
+        case -1: return (-pitch, roll)
+        case 2: return (-roll, -pitch)
+        default: return (roll, pitch)
+        }
+    }
+
     private func clamp(_ value: Double) -> Double { min(limit, max(-limit, value)) }
 }

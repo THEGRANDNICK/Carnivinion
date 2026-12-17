@@ -10,8 +10,10 @@ struct FairBackground: View {
     /// In Low Power Mode the sky stands still.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @Environment(\.scenePhase) private var phase
-    /// A few points of depth when the phone is tilted (#20), only while the app is in front.
-    @State private var tilt = FairTilt()
+    /// A few points of depth when the phone is tilted (#20), only while the app is in front; off for a second scene
+    /// in a sheet, which the one behind already moves.
+    var tilts = true
+    private var tilt: CGSize { tilts ? FairTilt.shared.shift : .zero }
 
     private var rise: CGFloat { reduceMotion || lowPower ? 0 : min(40, max(0, depth / 7)) }
 
@@ -34,8 +36,8 @@ struct FairBackground: View {
                     }
                     .frame(width: 1440, height: 1000, alignment: .topLeading)
                     .scaleEffect(scale, anchor: .topLeading)
-                    .offset(x: (geo.size.width - 1440 * scale) / 2 + tilt.shift.width,
-                            y: geo.size.height - 1000 * scale - rise + tilt.shift.height)
+                    .offset(x: (geo.size.width - 1440 * scale) / 2 + tilt.width,
+                            y: geo.size.height - 1000 * scale - rise + tilt.height)
                 }
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
@@ -46,8 +48,10 @@ struct FairBackground: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-        .onChange(of: !reduceMotion && !lowPower && phase == .active, initial: true) { _, moving in tilt.run(moving) }
-        .onDisappear { tilt.run(false) }
+        .onChange(of: tilts && !reduceMotion && !lowPower && phase == .active, initial: true) { _, moving in
+            if tilts { FairTilt.shared.run(moving) }
+        }
+        .onDisappear { if tilts { FairTilt.shared.run(false) } }
     }
 
     /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
@@ -304,7 +308,7 @@ struct FairTabBar: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.red))
                 .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 3))
-                .shadow(color: Color(hex: 0x1E1208).opacity(0.45), radius: 4, y: 4)
+                .shadow(color: Theme.shade.opacity(0.45), radius: 4, y: 4)
         }
         .buttonStyle(PressStyle())
         .frame(maxWidth: 180)
@@ -381,7 +385,7 @@ struct TentFace: View {
             }
             .overlay(alignment: .top) { Scallops(colour: primary ? Theme.gold : Theme.blue).padding(.horizontal, primary ? -11 : -9) }
             .compositingGroup()
-            .shadow(color: Color(hex: 0x1E1208).opacity(0.5), radius: 4, y: 6)
+            .shadow(color: Theme.shade.opacity(0.5), radius: 4, y: 6)
             .padding(.top, roof)
     }
 

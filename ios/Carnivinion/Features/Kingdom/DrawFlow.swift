@@ -96,8 +96,8 @@ final class DrawFlow {
         stage = .kingdom
     }
 
-    /// `quick` false: never quick mode, as the name at the top does; the round starts on the wheel or the boxes to tap.
-    func newRound(quick: Bool = true) {
+    /// A new round starts on the boxes to tap, or on the wheel when the settings ask for it.
+    func newRound() {
         next = nil
         pending = false
         manual = false
@@ -106,21 +106,7 @@ final class DrawFlow {
         boxes = nil
         hit = []
         stage = .wheel
-        if quick, model.settings.fast {
-            dealAtOnce()
-        } else if model.settings.startPick {
-            startManual()
-        }
-    }
-
-    /// Quick mode: the number, the boxes and the cards in one go; the steps above still lead back (web `ST.fast`).
-    private func dealAtOnce() {
-        guard let number = pickCount ? min(max(1, pickedCount), model.playableBoxes.count) : segments.randomElement() else { return }
-        var engine = model.engine()
-        count = number
-        boxes = engine.drawBoxes(number)
-        hit = boxes ?? []
-        dealCards()
+        if model.settings.startPick { startManual() }
     }
 
     func skipMoment() { skip = true }
@@ -248,16 +234,22 @@ final class DrawFlow {
         picking = false
         count = nil
         let owned = model.playableBoxes
-        boxes = ((model.currentGame ?? model.history.first)?.kingdom.boxes ?? []).filter(owned.contains)
+        let last = model.currentGame ?? model.history.first { $0.syncID == nil }   // not a friend's game
+        boxes = (last?.kingdom.boxes ?? []).filter(owned.contains)
         hit = boxes ?? []
         picks = []
         pickedLandscapes = []
         stage = .boxes
     }
 
-    /// The big "Go" in the tab bar: new cards from the boxes on the grid, else from the last kingdom's boxes.
+    /// The big "Go" in the tab bar: new cards from the boxes on the grid, else from the last kingdom's boxes;
+    /// in the card picker it deals the picked cards and the rest at random, like "Fill the rest".
     func dealNow() {
         guard !busy else { return }
+        if picking {
+            finishPick(fill: true)
+            return
+        }
         if stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {
             model.toast = t("pickBoxFirst")

@@ -39,6 +39,7 @@ struct ScorePadSheet: View {
                 }
             }
             .padding(.horizontal, -10)
+            Text(t("scoreNotCounted")).font(.text(14)).foregroundStyle(Theme.muted)
             HStack {
                 Text("\(total) \(t("ptsShort"))").font(.fair(24)).contentTransition(.numericText())
                 Spacer()
@@ -53,6 +54,7 @@ struct ScorePadSheet: View {
         case .cardsTotal: return t("cardsTotal")
         case .actionCards: return t("actionCards")
         case .silvers: return model.cardName("Silver")
+        case .golds: return model.cardName("Gold")
         case .differentCards: return t("differentCards")
         case .vpTokens: return t("mat.vp")
         }

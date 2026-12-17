@@ -62,9 +62,10 @@ struct PileCard: View {
             .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
     }
 
-    /// The card's own picture, else one of its pile's (web `photoFor`).
+    /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
     private func picture(_ card: Card?) -> UIImage? {
         assets.image(pile.card) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
+            ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
     }
 
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }

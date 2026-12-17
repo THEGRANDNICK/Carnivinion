@@ -9,7 +9,6 @@ struct DrawFlowTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let model = AppModel(data: RandomizerTests.data, directory: dir)
         model.settings.owned = ["dominion"]
-        model.settings.fast = false
         model.settings.startPick = startPick
         return (model, dir)
     }
@@ -19,7 +18,7 @@ struct DrawFlowTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let flow = DrawFlow(model: model)
         #expect(flow.stage == .boxes && flow.manual)
-        flow.newRound(quick: false)
+        flow.newRound()
         #expect(flow.stage == .boxes && flow.manual)
     }
 
@@ -47,7 +46,7 @@ struct DrawFlowTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(model.deal(boxes: ["dominion"]))
         let flow = DrawFlow(model: model)
-        flow.newRound(quick: false)
+        flow.newRound()
         #expect(flow.stage == .boxes && flow.manual)
         #expect(flow.boxes == ["dominion"] && flow.hit == ["dominion"])
     }
@@ -71,6 +70,51 @@ struct DrawFlowTests {
         let flow = DrawFlow(model: model)
         flow.dealNow()
         #expect(flow.stage == .boxes && model.history.isEmpty && model.toast != nil)
+    }
+
+    @Test func goDealsTheBoxesTappedOnTheGrid() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        flow.toggleBox("dominion")
+        flow.toggleBox("intrigue")
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
+    }
+
+    @Test func goInThePickerKeepsTheTappedBoxesAndThePicks() throws {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        flow.toggleBox("dominion")
+        flow.toggleBox("intrigue")
+        flow.toPick()
+        let card = try #require(flow.pickPool.kingdom.first)
+        flow.togglePick(card, landscape: false)
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && !flow.picking)
+        #expect(model.currentGame?.kingdom.boxes == ["intrigue"])
+        #expect(model.currentGame?.kingdom.supply.contains(card) == true)
+        #expect(model.currentGame?.kingdom.supply.count == 10)
+    }
+
+    @Test func goIgnoresAFriendsGameForTheLastBoxes() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion"]))
+        #expect(model.deal(boxes: ["intrigue"]))
+        model.history[0].syncID = "friend"
+        model.currentGameID = nil
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        #expect(flow.boxes == ["dominion"])
     }
 
     @Test func oldSettingsStartWithTheBoxes() throws {

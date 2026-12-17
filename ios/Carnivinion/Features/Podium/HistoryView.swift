@@ -32,7 +32,12 @@ struct HistoryView: View {
             }
         })
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
-            if let news = model.fameNews { FameSheet(leader: news.leader, gained: news.gained) { model.tab = .podium } }
+            if let news = model.fameNews {
+                FameSheet(leader: news.leader, gained: news.gained) {
+                    model.fameNews = nil   // read here: the Podium tab would show the news a second time
+                    model.tab = .podium
+                }
+            }
         })
         .alert(t("favName"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
                presenting: renaming) { favorite in

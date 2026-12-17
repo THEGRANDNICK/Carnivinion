@@ -34,6 +34,8 @@ enum Theme {
     static let green = Color(hex: 0x3F6B3A)
     static let plum = Color(hex: 0x6E3B63)
     static let ink = Color(hex: 0x2B1E14)
+    /// The dark brown shadow under the Go medallion and the tab bar.
+    static let shade = Color(hex: 0x1E1208)
 
     // Colours that change at night, like the web's `prefers-color-scheme: dark`.
     static let sky1 = Color(light: 0xB9D4E6, dark: 0x161B36)

@@ -12,8 +12,7 @@ struct WheelStage: View {
     /// A wide, low screen (iPad across, the open iPhone Duo, a phone sideways): question on the left, wheel on the right,
     /// both seen whole.
     private var wide: Bool { sizeClass == .compact || width > 700 && height < 800 }
-    /// A short screen (the closed iPhone Duo): the step bar already asks "how many", so no title and no mode text,
-    /// and the wheel stays in sight.
+    /// A short screen (the closed iPhone Duo): the title without its lead, and a smaller wheel that stays in sight.
     private var short: Bool { !wide && height < 450 }
 
     var body: some View {
@@ -29,7 +28,7 @@ struct WheelStage: View {
                 question
                 count
                 // the face must be seen whole; its stand and the counter may stand behind the buttons
-                wheelOrDrum(room: height - (short ? 190 : 340))
+                wheelOrDrum(room: height - (short ? 270 : 390))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
@@ -37,8 +36,10 @@ struct WheelStage: View {
 
     @ViewBuilder private var question: some View {
         // on a phone the "Spin!" button says what the lead says, and the wheel gets the line
-        if !short { StageTitle(title: t("q1"), lead: wide ? t("q1l") : "") }
-        ModeMenu().padding(.top, short ? 16 : 0)   // clear of the garland
+        StageTitle(title: t("q1"), lead: wide ? t("q1l") : "")
+        ModeMenu()
+        // the number picked by hand instead of the wheel, next to it as on the web (`.picktog`)
+        if !flow.busy { Toggle(t("pickToggle"), isOn: $flow.pickCount).toggleStyle(WoodToggleStyle()) }
     }
 
     @ViewBuilder private var count: some View {

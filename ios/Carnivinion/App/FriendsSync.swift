@@ -198,7 +198,8 @@ final class FriendsSync {
         var local = local(model, codes: ShareCode(data: model.data))
         let count = local.restore(old)
         apply(local, to: model)
-        await sync(model)
+        // restored here only is not restored for the friends: that counts as failed
+        guard await sync(model) else { return nil }
         return count
     }
 

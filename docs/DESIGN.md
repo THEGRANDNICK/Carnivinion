@@ -35,12 +35,13 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 
 | Tab | What it answers |
 |---|---|
-| **Königreich** (Kingdom) | What do we play tonight? The last boxes are tapped already → "Los!" → the kingdom on the table. "Mehr" holds picking the cards, the wheel and **Scannen** (a sheet: a shared kingdom by QR, or the cards lying on the table). |
-| **Los!** (Go) | Not a place: the round red medallion between the tabs deals a new kingdom from wherever you are (owner decision 2026-12-17, like DominGen). |
-| **Podium** | What did we play, who won, who leads? Podium and history (a star shows only the favourites), achievements. |
+| **Königreich** (Kingdom) | What do we play tonight? The last boxes are tapped already → the Go medallion → the kingdom on the table. "Mehr" holds picking the cards, the wheel and **Scannen** (a sheet: a shared kingdom by QR, or the cards lying on the table); on the table it leads back to the boxes and the wheel. |
+| **Podium** | Who won, who leads? The standings, players and their titles. |
+| **Los!** (Go) | Not a place: the round red medallion in the centre of the bar deals a new kingdom from wherever you are (owner decision 2026-12-17, like DominGen). It is the one floating button the app has. |
+| **Verlauf** (History) | What did we play? The games, newest first; a star shows only the favourites. |
 | **Optionen** (Options) | My boxes, players and mode (the rest under "Mehr Optionen"), cards, pictures and rules, friends, app. |
 
-At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
+Order in the bar: Königreich · Podium · Go · Verlauf · Optionen. At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
 
 ### Layers – three, no more
 
@@ -108,7 +109,7 @@ One accent, one trim colour, three meanings, the rest parchment and night neutra
 
 ## 8. Icons and pictures
 
-- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The tab bar uses the web app's own icons (castle, podium, scan frame, cog), exported from `index.html`.
+- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The tab bar uses the web app's own icons (castle, podium, cog), exported from `index.html`; Verlauf, which the web has no tab for, an hourglass in the same ink; the Go medallion carries its word, no icon.
 - **Box emblems** (the round coloured coats of arms) stay as they are: they are content, like photos.
 - An icon alone needs a screen-reader label and is only used alone for close, edit, delete, share, add. Otherwise icon plus word.
 - **Emoji are content, not interface** – never on a button or a tab.
@@ -188,7 +189,7 @@ Visible 2 px focus outline · every control has a name · colour is never the on
 
 | Do | Don't |
 |---|---|
-| Put new things into an existing tab, sheet or fold | Add a tab, a floating button or a second header row |
+| Put new things into an existing tab, sheet or fold | Add a tab, a floating button (the Go medallion in the tab bar is the only one) or a second header row |
 | Fairground in colour, type, trim and moments | Scenery behind lists, text or buttons; wood or stripes on every control |
 | One filled accent button per screen | Two primary buttons side by side |
 | Reuse a component from section 9 | Invent a new card or button for one screen |

@@ -32,4 +32,12 @@ struct TiltTests {
         for _ in 0..<300 { shift = tilt.shift(roll: 0.1, pitch: 0) }
         #expect(abs(shift.x) < 0.1)
     }
+
+    @Test func sidewaysTheAxesSwap() {
+        let axes = [0, 1, -1, 2].map { turn in
+            let screen = Tilt.screen(roll: 0.1, pitch: 0.2, turn: turn)
+            return [screen.roll, screen.pitch]
+        }
+        #expect(axes == [[0.1, 0.2], [0.2, -0.1], [-0.2, 0.1], [-0.1, -0.2]])
+    }
 }

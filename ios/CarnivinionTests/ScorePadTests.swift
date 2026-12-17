@@ -43,4 +43,15 @@ struct ScorePadTests {
         // Colony 10 + Estates 3 + Harems 4 + Vineyards 2×2 + Silk Road 10 Victory cards / 4 = 2 + Fairgrounds 2×2
         #expect(ScorePad.total(counts, kingdom: k) == 27)
     }
+
+    @Test func cardsThatComeWithAPileAreCounted() {
+        let k = kingdom(["Shepherd", "Forts", "Odysseys", "Joust", "Silk Road"])
+        let inputs = ScorePad.inputs(for: k)
+        #expect(inputs.contains(.card("Pasture")) && inputs.contains(.card("Stronghold")) && inputs.contains(.golds))
+        #expect(!ScorePad.inputs(for: kingdom(["Village"])).contains(.card("Pasture")))
+        let counts: [ScorePad.Input: Int] = [.card("Estate"): 3, .card("Pasture"): 2, .card("Stronghold"): 1,
+                                             .card("Distant Shore"): 1, .card("Demesne"): 1, .golds: 3, .card("Silk Road"): 1]
+        // Estates 3 + Pastures 2×3 + Stronghold 2 + Distant Shore 2 + Demesne 3 + Silk Road 9 Victory cards / 4 = 2
+        #expect(ScorePad.total(counts, kingdom: k) == 18)
+    }
 }

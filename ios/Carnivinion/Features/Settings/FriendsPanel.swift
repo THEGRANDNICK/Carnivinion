@@ -106,9 +106,10 @@ struct FriendsPanel: View {
             .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
         }
         .task(id: armed) {
-            guard armed != nil else { return }
+            // a newer arm cancels this wait and must stay armed
+            guard let id = armed else { return }
             try? await Task.sleep(for: .seconds(3))
-            armed = nil
+            if !Task.isCancelled, armed == id { armed = nil }
         }
     }
 
@@ -283,11 +284,13 @@ struct SyncHistorySheet: View {
             failed = versions == nil
         }
         .task(id: armed) {
-            guard armed != nil else { return }
+            // a newer arm cancels this wait and must stay armed
+            guard let id = armed else { return }
             try? await Task.sleep(for: .seconds(3))
-            armed = nil
+            if !Task.isCancelled, armed == id { armed = nil }
         }
         .interactiveDismissDisabled(restoring != nil)
+        .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }   // a failed restore is told here, not behind the sheet
     }
 
     /// When and by whom; "Restore" asks once more with the usual second tap.

@@ -2,10 +2,10 @@
   "sourceLanguage" : "de",
   "strings" : {
     "NSCameraUsageDescription" : {
-      "comment" : "Why the app asks for the camera (Scannen tab).",
+      "comment" : "Why the app asks for the camera (scanning, card and box photos).",
       "localizations" : {
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Carnivinion liest mit der Kamera QR-Codes und die Kartennamen auf dem Tisch." } },
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Carnivinion uses the camera to read QR codes and the card names on the table." } }
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Carnivinion liest mit der Kamera QR-Codes und die Kartennamen auf dem Tisch und macht Fotos von deinen Karten und Boxen." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Carnivinion uses the camera to read QR codes and the card names on the table, and to take photos of your cards and boxes." } }
       }
     }
   },

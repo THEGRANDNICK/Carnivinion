@@ -68,13 +68,14 @@ final class ResultsTests: XCTestCase {
         XCTAssertEqual(Podium.standings(model.playedGames).first { $0.name == "Ann" }?.games, 2)
     }
 
-    func testDeletingAPlayerDeletesTheirGames() {
+    func testDeletingAPlayerDeletesTheirResults() {
         let one = Game(kingdom: kingdom), two = Game(kingdom: kingdom), open = Game(kingdom: kingdom)
         model.history = [one, two, open]
         model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: one.id)
         model.saveResult(GameResult(p: ["Ben", "Cid"], w: ["Cid"]), for: two.id)
         XCTAssertEqual(model.deletePlayer("Ann"), 1)
-        XCTAssertEqual(model.history.map(\.id), [two.id, open.id])
+        XCTAssertEqual(model.history.map(\.id), [one.id, two.id, open.id], "the kingdoms stay, like on the website")
+        XCTAssertEqual(model.history.map { $0.result != nil }, [false, true, false])
         XCTAssertFalse(model.settings.people.contains("Ann"))
     }
 

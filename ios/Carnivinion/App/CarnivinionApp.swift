@@ -5,6 +5,7 @@ struct CarnivinionApp: App {
     @State private var model: AppModel
     @State private var flow: DrawFlow
     @State private var assets = Assets()
+    @State private var friends = FriendsSync()
 
     init() {
         Theme.registerFonts()
@@ -19,6 +20,7 @@ struct CarnivinionApp: App {
                 .environment(model)
                 .environment(flow)
                 .environment(assets)
+                .environment(friends)
         }
     }
 }
@@ -27,6 +29,7 @@ struct CarnivinionApp: App {
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var friends
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
@@ -58,6 +61,14 @@ struct RootView: View {
         .onChange(of: model.seen) { model.save() }
         .onChange(of: model.settings, initial: true) { syncAudio() }
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
+        // the friends' results: shortly after start, and a moment after each change so several go in one write
+        .task(id: model.syncWanted) {
+            try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
+            if !Task.isCancelled { await friends.sync(model) }
+        }
+        .sheet(isPresented: Binding(get: { !friends.claimable.isEmpty }, set: { if !$0 { friends.claimable = [] } })) {
+            ClaimSheet().environment(model).environment(friends)
+        }
     }
 
     private func syncAudio() {

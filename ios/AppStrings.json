@@ -1,4 +1,8 @@
 {
+  "syncWhichT": ["Which device is this?","Welches Gerät ist das?"],
+  "syncWhichD": ["This sync already knows these devices. If one of them is this device, pick it so it does not appear twice.","Dieser Sync kennt schon diese Geräte. Ist eins davon dieses Gerät, wähle es, damit es nicht doppelt erscheint."],
+  "syncNewDevice": ["A new device","Ein neues Gerät"],
+  "syncRemoveDev": ["Remove","Entfernen"],
   "cancel": ["Cancel","Abbrechen"],
   "newKingdom": ["New kingdom","Neues Königreich"],
   "kingdomEmpty": ["Tap “New kingdom” to draw the cards for tonight.","Tippe auf „Neues Königreich“, um die Karten für heute Abend zu ziehen."],

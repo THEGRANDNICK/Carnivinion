@@ -125,9 +125,33 @@ final class AppModel {
     }
 
     /// "Ganzen Verlauf löschen" (web `clearhist`): every game, results too, but favourites and the kingdom on the table stay.
+    /// With the friends sync only this device forgets: the results stay in the shared file and are not loaded here again.
     func clearHistory() {
+        if !settings.syncRepo.isEmpty { settings.sync.hideBefore = now }
         history.removeAll { !$0.favorite && $0.id != currentGameID }
     }
+
+    /// One game out of the history; its result also leaves the friends' file (web `delgame`).
+    func deleteGame(_ id: UUID) {
+        tomb(id)
+        history.removeAll { $0.id == id }
+        syncLater()
+    }
+
+    // MARK: friends sync
+
+    /// Raised to ask for a sync soon; the app waits a moment so several changes go in one write (web `syncLater`).
+    var syncWanted = 0
+
+    func syncLater() { if !settings.syncRepo.isEmpty { syncWanted += 1 } }
+
+    /// Marks a result as deleted for the other devices (web `syncTomb`).
+    private func tomb(_ id: UUID) {
+        guard !settings.syncRepo.isEmpty, let game = history.first(where: { $0.id == id }), game.result != nil else { return }
+        settings.sync.del[game.syncKey] = now
+    }
+
+    private var now: Double { (Date().timeIntervalSince1970 * 1000).rounded() }
 
     private func update(_ id: UUID, _ change: (inout Game) -> Void) {
         guard let index = history.firstIndex(where: { $0.id == id }) else { return }
@@ -175,15 +199,20 @@ final class AppModel {
         settings.lastPlayers = result.p
         settings.players = max(2, min(6, result.p.count))
         celebrate()
+        syncLater()
     }
 
     func removeResult(for id: UUID) {
+        tomb(id)
         update(id) { $0.result = nil }
         settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
+        syncLater()
     }
 
-    /// Compares with what was known before and keeps the news for the fame sheet.
-    private func celebrate() {
+    var hasFameNews: Bool { fameNews != nil }
+
+    /// Compares with what was known before and keeps the news for the fame sheet (also after a sync).
+    func celebrate() {
         let now = Podium.fame(playedGames, owned: engine().ownedBoxes())
         let news = Podium.news(from: settings.fame, to: now)
         settings.fame = now
@@ -205,20 +234,26 @@ final class AppModel {
         if let profile = settings.profiles.removeValue(forKey: from) { settings.profiles[to] = Profile(show: profile.show, t: now) }
         settings.people = unique(settings.people.map(swap))
         settings.lastPlayers = unique(settings.lastPlayers.map(swap))
+        syncLater()
     }
 
-    /// Deletes every game the player took part in (web `delplayer`). Returns how many went.
+    /// Deletes the result of every game the player took part in; the kingdoms stay (web `delplayer`). Returns how many.
     @discardableResult
     func deletePlayer(_ name: String) -> Int {
-        let before = history.count
-        history.removeAll { $0.result?.played.contains(name) ?? false }
+        let ids = history.filter { $0.result?.played.contains(name) ?? false }.map(\.id)
+        for id in ids {
+            tomb(id)
+            update(id) { $0.result = nil }
+        }
         settings.people.removeAll { $0 == name }
-        return before - history.count
+        syncLater()
+        return ids.count
     }
 
     /// Up to three titles shown on the podium (web `setShown`).
     func setShown(_ name: String, _ ids: [String]) {
-        settings.profiles[name] = Profile(show: Array(ids.prefix(3)), t: (Date().timeIntervalSince1970 * 1000).rounded())
+        settings.profiles[name] = Profile(show: Array(ids.prefix(3)), t: now)
+        syncLater()
     }
 
     private func unique(_ names: [String]) -> [String] {

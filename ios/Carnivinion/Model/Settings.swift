@@ -71,6 +71,8 @@ struct Settings: Codable, Equatable {
     /// Ask for the winner before a new round when the last kingdom was played (web `ST.askRes`, `s.playMin`).
     var askRes = true
     var playMin = 3
+    /// The friends sync of results (web `ST.sync`); repository and token are kept apart.
+    var sync = SyncState()
 
     init() {}
 
@@ -111,6 +113,7 @@ struct Settings: Codable, Equatable {
         fame = try c.decodeIfPresent(Podium.Fame.self, forKey: .fame) ?? d.fame
         askRes = try c.decodeIfPresent(Bool.self, forKey: .askRes) ?? d.askRes
         playMin = try c.decodeIfPresent(Int.self, forKey: .playMin) ?? d.playMin
+        sync = try c.decodeIfPresent(SyncState.self, forKey: .sync) ?? d.sync
     }
 }
 
@@ -132,6 +135,11 @@ struct Game: Codable, Equatable, Identifiable {
     /// Time on screen at the table, and when that made it count as played (web `e.shownMs`, `e.started`, ms).
     var shownMs: Double?
     var started: Double?
+    /// The web's id of a game that came in through the friends sync.
+    var syncID: String?
+
+    /// The id in the shared results file: the web's `'h' + ms` when the game was drawn, or the id it came with.
+    var syncKey: String { syncID ?? "h\(Int64((date.timeIntervalSince1970 * 1000).rounded()))" }
 
     /// The Podium's view of it, if it has a result: played when the result was entered, else when drawn.
     var played: PlayedGame? {

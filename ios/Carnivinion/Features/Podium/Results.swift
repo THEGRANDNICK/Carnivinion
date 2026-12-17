@@ -104,7 +104,7 @@ struct ResultSheet: View {
                 }
                 Button(deleteArmed ? t("sure") : t("delGame")) {
                     guard deleteArmed else { deleteArmed = true; return }
-                    model.history.removeAll { $0.id == gameID }
+                    model.deleteGame(gameID)
                     dismiss()
                 }
                 .buttonStyle(StallButtonStyle(danger: true))

@@ -1,10 +1,11 @@
 import Foundation
 import Observation
 import Security
+import UIKit
 
-/// The connection to the friends sync repository on GitHub (web `ST.sync`), for now its picture pack:
-/// the files in the folder "assets" are listed, the ones for the owned boxes downloaded and imported like a .zip.
-/// The token stays in the keychain, never in settings.json.
+/// The connection to the friends sync repository on GitHub (web `ST.sync`): the shared results file
+/// `carnivinion-scores.json` and the picture pack in the folder "assets".
+/// The token and this device's id stay in the keychain, never in settings.json.
 @MainActor
 @Observable
 final class FriendsSync {
@@ -19,31 +20,145 @@ final class FriendsSync {
 
     // MARK: token
 
-    private nonisolated static let account = "sync-token"
-
     nonisolated static var token: String? {
+        get { keychain("sync-token") }
+        set { setKeychain("sync-token", newValue) }
+    }
+
+    /// This device in the shared list (web `ST.deviceId`). In the keychain it survives updates and a new install (#14).
+    nonisolated static var deviceID: String {
         get {
-            var result: AnyObject?
-            let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account, kSecReturnData: true]
-            guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-            return String(data: data, encoding: .utf8)
+            if let id = keychain("device-id") { return id }
+            let id = "d" + String(UUID().uuidString.lowercased().filter(\.isLetter).prefix(8))
+            setKeychain("device-id", id)
+            return id
         }
-        set {
-            let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account]
-            SecItemDelete(query as CFDictionary)
-            guard let newValue, let data = newValue.data(using: .utf8) else { return }
-            var add = query
-            add[kSecValueData] = data
-            add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
-            SecItemAdd(add as CFDictionary, nil)
-        }
+        set { setKeychain("device-id", newValue) }
+    }
+
+    private nonisolated static func keychain(_ account: String) -> String? {
+        var result: AnyObject?
+        let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account, kSecReturnData: true]
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private nonisolated static func setKeychain(_ account: String, _ value: String?) {
+        let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrAccount: account]
+        SecItemDelete(query as CFDictionary)
+        guard let value, let data = value.data(using: .utf8) else { return }
+        var add = query
+        add[kSecValueData] = data
+        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(add as CFDictionary, nil)
     }
 
     func disconnect(_ model: AppModel) {
         Self.token = nil
         model.settings.syncRepo = ""
         model.settings.syncAssets = [:]
+        model.settings.sync = SyncState()
         todo = nil
+    }
+
+    // MARK: results
+
+    private static let file = "carnivinion-scores.json"
+    private(set) var syncing = false
+    /// Devices in the file when this device connected and is not among them yet: "Which device is this?" (#14).
+    var claimable: [(id: String, device: ScoreFile.Device)] = []
+
+    /// "iPhone · App" or "iPad · App", shown under the name in the device list (#14).
+    static var kind: String { "\(UIDevice.current.model) · App" }
+
+    /// Reads the shared file, takes in what is new, writes back what changed (web `syncNow`). Tries twice when another
+    /// device wrote in between. Returns false when GitHub could not be reached.
+    @discardableResult func sync(_ model: AppModel, joining: Bool = false) async -> Bool {
+        guard !model.settings.syncRepo.isEmpty, !syncing else { return false }
+        syncing = true
+        defer { syncing = false }
+        let codes = ShareCode(data: model.data)
+        for _ in 0..<2 {
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request(Self.file, repo: model.settings.syncRepo))
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                guard status == 200 || status == 404 else { throw URLError(.badServerResponse) }
+                var remote = ScoreFile(), sha: String?
+                if status == 200 {
+                    let item = try JSONDecoder().decode(Content.self, from: data)
+                    sha = item.sha
+                    if let bytes = Data(base64Encoded: item.content.filter { !$0.isWhitespace }) {
+                        remote = try JSONDecoder().decode(ScoreFile.self, from: bytes)
+                    }
+                }
+                if joining, remote.devices[Self.deviceID] == nil {
+                    claimable = remote.devices.filter { $0.value.removed == nil }.map { (id: $0.key, device: $0.value) }
+                        .sorted { $0.device.last > $1.device.last }
+                }
+                var local = local(model, codes: codes)
+                local.merge(remote)
+                let out = local.payload
+                if out.normalized != remote.normalized {
+                    let written = try await write(out, sha: sha, repo: model.settings.syncRepo, name: local.deviceName)
+                    if !written { continue }
+                }
+                apply(local, to: model)
+                model.settings.sync.last = local.now
+                model.settings.sync.error = nil
+                return true
+            } catch {
+                model.settings.sync.error = "offline"
+                return false
+            }
+        }
+        model.settings.sync.error = "conflict"
+        return false
+    }
+
+    /// Picking a known device in "Which device is this?": this device takes over its id, so no double is written (#14).
+    func claim(_ id: String?, model: AppModel) async {
+        claimable = []
+        guard let id else { return }
+        let old = Self.deviceID
+        Self.deviceID = id
+        var local = local(model, codes: ShareCode(data: model.data))
+        local.state.remove(device: old, now: local.now)   // the entry written while connecting
+        local.claim(id)
+        apply(local, to: model)
+        await sync(model)
+    }
+
+    private struct Content: Decodable { let sha: String; let content: String }
+
+    private func local(_ model: AppModel, codes: ShareCode) -> SyncLocal {
+        let name = model.settings.sync.name.isEmpty ? model.settings.lastPlayers.first ?? "" : model.settings.sync.name
+        return SyncLocal(state: model.settings.sync, history: model.history, people: model.settings.people, profiles: model.settings.profiles,
+                         deviceID: Self.deviceID, deviceName: name, kind: Self.kind, now: (Date().timeIntervalSince1970 * 1000).rounded(),
+                         decode: codes.decode, encode: codes.encode)
+    }
+
+    private func apply(_ local: SyncLocal, to model: AppModel) {
+        model.settings.sync = local.state
+        model.settings.people = local.people
+        model.settings.profiles = local.profiles
+        if local.history != model.history { model.history = local.history }
+        model.celebrate()
+    }
+
+    /// False when another device wrote in between (409/422): read again and merge once more.
+    private func write(_ file: ScoreFile, sha: String?, repo: String, name: String) async throws -> Bool {
+        var request = try request(Self.file, repo: repo)
+        request.httpMethod = "PUT"
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        struct Put: Encodable { let message: String; let content: String; let sha: String? }
+        let body = Put(message: "Carnivinion – " + (name.isEmpty ? Self.deviceID : name),
+                       content: try encoder.encode(file).base64EncodedString(), sha: sha)
+        request.httpBody = try JSONEncoder().encode(body)
+        let status = (try await URLSession.shared.data(for: request).1 as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 409 || status == 422 { return false }
+        guard (200..<300).contains(status) else { throw URLError(.badServerResponse) }
+        return true
     }
 
     /// Whether the repository exists and the token may read it (GitHub answers 404 for both a typo and no access).

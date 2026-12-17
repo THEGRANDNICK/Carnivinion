@@ -11,6 +11,7 @@ struct PodiumView: View {
     @State private var armed: Sweep?
     @State private var sheet: PodiumSheet?
     @State private var fame = false
+    @Environment(FriendsSync.self) private var friends
 
     enum Page: Hashable { case history, favorites, podium }
     enum Sweep: Hashable { case noResult, all, game(UUID) }
@@ -35,7 +36,9 @@ struct PodiumView: View {
                     .accessibilityAddTraits(page == .podium ? .isSelected : [])
                 }
                 switch page {
-                case .podium: PodiumStandings { sheet = $0 }
+                case .podium:
+                    PodiumStandings { sheet = $0 }
+                        .task { await friends.sync(model) }   // the friends' newest results first, like the web
                 case .history: list(model.history, empty: EmptyState(icon: "clock.arrow.circlepath", text: t("noHistory")))
                 case .favorites: list(model.history.filter(\.favorite), empty: EmptyState(icon: "star", text: t("noFav")))
                 }
@@ -46,6 +49,7 @@ struct PodiumView: View {
             .onTapGesture { armed = nil }
         }
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
+        .onChange(of: model.hasFameNews, initial: true) { if model.hasFameNews, sheet == nil { fame = true } }
         .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             Group {
                 switch sheet {
@@ -96,7 +100,7 @@ struct PodiumView: View {
             guard armed == sweep else { armed = sweep; return }
             armed = nil
             switch sweep {
-            case .game(let id): model.history.removeAll { $0.id == id }
+            case .game(let id): model.deleteGame(id)
             case .noResult: model.deleteGamesWithoutResult()
             case .all: model.clearHistory()
             }

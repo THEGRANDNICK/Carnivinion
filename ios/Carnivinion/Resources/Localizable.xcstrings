@@ -9011,6 +9011,23 @@
         }
       }
     },
+    "syncNewDevice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein neues Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new device"
+          }
+        }
+      }
+    },
     "syncNow": {
       "extractionState": "manual",
       "localizations": {
@@ -9058,6 +9075,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync only works in the website version."
+          }
+        }
+      }
+    },
+    "syncRemoveDev": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
           }
         }
       }
@@ -9211,6 +9245,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create a token on GitHub ↗"
+          }
+        }
+      }
+    },
+    "syncWhichD": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Sync kennt schon diese Geräte. Ist eins davon dieses Gerät, wähle es, damit es nicht doppelt erscheint."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This sync already knows these devices. If one of them is this device, pick it so it does not appear twice."
+          }
+        }
+      }
+    },
+    "syncWhichT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welches Gerät ist das?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which device is this?"
           }
         }
       }

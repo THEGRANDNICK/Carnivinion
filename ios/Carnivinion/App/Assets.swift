@@ -134,7 +134,8 @@ final class Assets {
         let saved: [Bool]? = await Task.detached {
             guard let data = read() else { return nil }
             let size = kind == .cover ? 1200 : kind == .icon ? 256 : 900
-            let prepared = kind == .rule ? (data.prefix(5) == Data("%PDF-".utf8) ? data : nil) : Self.shrink(data, max: size, png: kind == .icon)
+            let pdf = data.prefix(5) == Data("%PDF-".utf8) ? data : nil
+            let prepared = kind == .rule ? pdf : Self.shrink(data, max: size, png: kind == .icon)
             guard let prepared else { return nil }
             return files.map { Self.store(prepared, at: $0, in: directory) }
         }.value
@@ -156,7 +157,8 @@ final class Assets {
     /// as PNG for box icons, so their see-through background stays see-through.
     nonisolated static func shrink(_ data: Data, max: Int, png: Bool = false) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: max]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
         let picture = UIImage(cgImage: image)

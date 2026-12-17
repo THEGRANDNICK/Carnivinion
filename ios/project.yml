@@ -17,9 +17,12 @@ targets:
     platform: iOS
     sources:
       - Carnivinion
+    dependencies:
+      - target: CarnivinionWidget   # the podium on the home screen
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.nicolasvogt.carnivinion
+        CODE_SIGN_ENTITLEMENTS: Carnivinion/Carnivinion.entitlements   # app group shared with the widget
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Carnivinion
@@ -33,6 +36,32 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
         CODE_SIGN_STYLE: Automatic
+  CarnivinionWidget:
+    type: app-extension
+    platform: iOS
+    info:
+      path: CarnivinionWidget/Info.plist   # written by xcodegen
+      properties:
+        CFBundleDisplayName: Carnivinion
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - CarnivinionWidget
+      - Carnivinion/Engine/PodiumSnapshot.swift
+      - Carnivinion/Engine/Podium.swift
+      - path: Carnivinion/Resources/Fonts/GrenzeGotisch.ttf
+        buildPhase: resources
+      - path: Carnivinion/Resources/Fonts/AlegreyaSans-Bold.ttf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.nicolasvogt.carnivinion.widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Carnivinion
+        CODE_SIGN_ENTITLEMENTS: CarnivinionWidget/CarnivinionWidget.entitlements
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
   CarnivinionTests:
     type: bundle.unit-test
     platform: iOS

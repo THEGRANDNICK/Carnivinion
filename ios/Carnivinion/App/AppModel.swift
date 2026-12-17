@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetKit
 
 enum AppTab: Hashable {
     case kingdom, podium, scan, settings
@@ -329,6 +330,18 @@ final class AppModel {
         try? encoder.encode(settings).write(to: directory.appendingPathComponent("settings.json"), options: .atomic)
         try? encoder.encode(seen).write(to: directory.appendingPathComponent("seen.json"), options: .atomic)
         try? encoder.encode(history).write(to: directory.appendingPathComponent("history.json"), options: .atomic)
+        updateWidget()
+    }
+
+    @ObservationIgnored private var widgetShown: PodiumSnapshot?
+
+    /// The home-screen widget shows the podium's top three; it is told only when they change.
+    private func updateWidget() {
+        let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
+        guard now != widgetShown, let url = PodiumSnapshot.url else { return }
+        widgetShown = now
+        guard (try? JSONEncoder().encode(now).write(to: url, options: .atomic)) != nil else { return }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private static func read<T: Decodable>(_ type: T.Type, from url: URL) -> T? {

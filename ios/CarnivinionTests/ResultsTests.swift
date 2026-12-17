@@ -103,3 +103,19 @@ final class ResultsTests: XCTestCase {
         XCTAssertFalse(model.asksForResult, "a result is already there")
     }
 }
+
+/// The home-screen widget's top three (#7).
+final class PodiumSnapshotTests: XCTestCase {
+    func testTheTopThreeRankedPlayers() {
+        let date = Date(timeIntervalSince1970: 0)
+        func game(_ w: String) -> PlayedGame {
+            PlayedGame(result: GameResult(p: ["Ann", "Ben", "Cid", "Dan"], w: [w]), date: date, boxes: [], mode: nil)
+        }
+        let games = [game("Ann"), game("Ann"), game("Ben"), game("Cid"), game("Ann")]
+        let snap = PodiumSnapshot(games: games, title: "Podium", empty: "", winsWord: "Siege")
+        XCTAssertEqual(snap.top.map(\.name), ["Ann", "Ben", "Cid"])
+        XCTAssertEqual(snap.top.first?.wins, 3)
+        XCTAssertTrue(PodiumSnapshot(games: Array(games.prefix(2)), title: "", empty: "", winsWord: "").top.isEmpty,
+                      "nobody is ranked before three games")
+    }
+}

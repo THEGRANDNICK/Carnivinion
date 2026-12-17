@@ -308,6 +308,8 @@ struct SettingsView: View {
             SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
             PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }
             SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
+            SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
+            StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
             PanelRow(title: t("sortBy")) {
                 WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
             }

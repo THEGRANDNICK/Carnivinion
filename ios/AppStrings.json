@@ -1,4 +1,5 @@
 {
+  "cancel": ["Cancel","Abbrechen"],
   "newKingdom": ["New kingdom","Neues Königreich"],
   "kingdomEmpty": ["Tap “New kingdom” to draw the cards for tonight.","Tippe auf „Neues Königreich“, um die Karten für heute Abend zu ziehen."],
   "historyEmpty": ["No games yet. Every kingdom you draw appears here.","Noch keine Spiele. Jedes gezogene Königreich erscheint hier."],

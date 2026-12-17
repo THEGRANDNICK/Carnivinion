@@ -68,6 +68,9 @@ struct Settings: Codable, Equatable {
     var profiles: [String: Profile] = [:]
     /// The leader and titles known last time, to celebrate what changed (web `ST.fame`).
     var fame: Podium.Fame?
+    /// Ask for the winner before a new round when the last kingdom was played (web `ST.askRes`, `s.playMin`).
+    var askRes = true
+    var playMin = 3
 
     init() {}
 
@@ -106,6 +109,8 @@ struct Settings: Codable, Equatable {
         lastPlayers = try c.decodeIfPresent([String].self, forKey: .lastPlayers) ?? d.lastPlayers
         profiles = try c.decodeIfPresent([String: Profile].self, forKey: .profiles) ?? d.profiles
         fame = try c.decodeIfPresent(Podium.Fame.self, forKey: .fame) ?? d.fame
+        askRes = try c.decodeIfPresent(Bool.self, forKey: .askRes) ?? d.askRes
+        playMin = try c.decodeIfPresent(Int.self, forKey: .playMin) ?? d.playMin
     }
 }
 
@@ -124,6 +129,9 @@ struct Game: Codable, Equatable, Identifiable {
     var favorite = false
     /// Who played and who won (web `e.res`); nil until entered.
     var result: GameResult?
+    /// Time on screen at the table, and when that made it count as played (web `e.shownMs`, `e.started`, ms).
+    var shownMs: Double?
+    var started: Double?
 
     /// The Podium's view of it, if it has a result: played when the result was entered, else when drawn.
     var played: PlayedGame? {

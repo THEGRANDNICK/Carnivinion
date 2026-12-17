@@ -146,6 +146,19 @@ final class AppModel {
 
     // MARK: results
 
+    /// Counts time the kingdom is on screen at the table; after `playMin` minutes it counts as played (web, every 15 s).
+    func tablePassed(seconds: Double) {
+        guard let id = currentGameID, let game = currentGame, game.result == nil, game.started == nil else { return }
+        let shown = (game.shownMs ?? 0) + seconds * 1000
+        update(id) {
+            $0.shownMs = shown
+            if shown >= Double(settings.playMin) * 60_000 { $0.started = (Date().timeIntervalSince1970 * 1000).rounded() }
+        }
+    }
+
+    /// "Who won the last game?" before a new round: the kingdom was played and has no result yet.
+    var asksForResult: Bool { settings.askRes && currentGame.map { $0.result == nil && $0.started != nil } == true }
+
     var playedGames: [PlayedGame] { history.compactMap(\.played) }
 
     /// What the last result changed: a new leader and titles gained (web `celebrateChanges`); shown once, then cleared.

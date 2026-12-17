@@ -7,6 +7,10 @@ struct KingdomView: View {
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
     @State private var shownCard: CardKey?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var askResult = false
+    @State private var resultFor: PodiumSheet?
+    @State private var fame = false
 
     var body: some View {
         Group {
@@ -32,6 +36,29 @@ struct KingdomView: View {
         .sensoryFeedback(.success, trigger: flow.celebration)
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .task(id: awake || flow.stage == .kingdom) { await countTableTime() }
+        .alert(t("askResT"), isPresented: $askResult) {
+            Button(t("askResYes")) { resultFor = model.currentGameID.map { .result($0) } }
+            Button(t("askResNo")) { flow.newRound() }
+            Button(t("askResNever")) { model.settings.askRes = false; flow.newRound() }
+            Button(t("cancel"), role: .cancel) {}
+        } message: { Text(t("askResD")) }
+        .sheet(item: $resultFor, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
+            if case .result(let id) = sheet {
+                ResultSheet(gameID: id).environment(model).overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+            }
+        })
+        .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
+            if let news = model.fameNews { FameSheet(leader: news.leader, gained: news.gained) {} }
+        })
+    }
+
+    /// Every 15 seconds with the kingdom in front of the players, like the web; background time does not count.
+    private func countTableTime() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(15))
+            if !Task.isCancelled, scenePhase == .active, flow.stage == .kingdom, !flow.picking { model.tablePassed(seconds: 15) }
+        }
     }
 
     /// Keep the screen lit while the kingdom is on the table, if the setting is on.
@@ -127,7 +154,9 @@ struct KingdomView: View {
                         TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
                     }
                 case .kingdom:
-                    TentButton(title: t("newRound"), primary: true) { flow.newRound() }
+                    TentButton(title: t("newRound"), primary: true) {
+                        if model.asksForResult { askResult = true } else { flow.newRound() }
+                    }
                 }
             }
         }

@@ -86,4 +86,19 @@ final class ResultsTests: XCTestCase {
         XCTAssertNil(model.history[0].result)
         XCTAssertEqual(model.gamesWithoutResult.count, 1)
     }
+
+    func testAKingdomOnTheTableForThreeMinutesAsksForTheWinner() {
+        let game = Game(kingdom: kingdom)
+        model.history = [game]
+        model.currentGameID = game.id
+        for _ in 0..<11 { model.tablePassed(seconds: 15) }
+        XCTAssertFalse(model.asksForResult, "2:45 at the table is not yet a game")
+        model.tablePassed(seconds: 15)
+        XCTAssertTrue(model.asksForResult)
+        model.settings.askRes = false
+        XCTAssertFalse(model.asksForResult)
+        model.settings.askRes = true
+        model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: game.id)
+        XCTAssertFalse(model.asksForResult, "a result is already there")
+    }
 }

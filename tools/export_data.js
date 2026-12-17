@@ -37,7 +37,6 @@ const data = {
   types: DATA.types,
   official: DATA.official,
 };
-const cardsJson = JSON.stringify(data) + '\n';
 
 // --- UI strings: the object literal `const S = { key:[en, de], ... };`
 const start = lineStarting('const S = {');
@@ -144,6 +143,10 @@ for (const [id, [light, dark]] of Object.entries(ART)) {
   artFiles.push([path.join(set, 'Contents.json'), JSON.stringify(contents, null, 2) + '\n'], [path.join(set, `${id}.svg`), light + '\n']);
   if (dark) artFiles.push([path.join(set, `${id}-dark.svg`), dark + '\n']);
 }
+
+// box names in asset files ("seaside_2nd_edition", "cornucopia_and_guilds") → box ids, for the picture and rulebook import
+data.expAlias = block('const EXP_ALIAS = {');
+const cardsJson = JSON.stringify(data) + '\n';
 
 // --- write or check
 const outputs = [[OUT_CARDS, cardsJson], [OUT_STRINGS, xcstrings], ...emblemFiles, ...artFiles];

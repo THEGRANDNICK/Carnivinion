@@ -6,6 +6,7 @@ struct PileCard: View {
     enum Lock { case none, open, locked }
 
     @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
     let pile: Pile
     var marks: [String] = []
     var lock = Lock.none
@@ -58,6 +59,11 @@ struct PileCard: View {
             .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
     }
 
+    /// The card's own picture, else one of its pile's (web `photoFor`).
+    private func picture(_ card: Card?) -> UIImage? {
+        assets.image(pile.card) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
+    }
+
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
 
     private func face(_ card: Card?, types: [String], height: CGFloat) -> some View {
@@ -77,7 +83,14 @@ struct PileCard: View {
                 .background(Stripes(colours: band, width: width / Double(band.count)))
             ZStack {
                 HStack(spacing: 0) { ForEach(Array(band.enumerated()), id: \.offset) { $0.element } }.opacity(0.55)
-                if let box = model.data.boxID(of: pile.card) {
+                if let photo = picture(card) {
+                    // web `.part img`: fills the art box, kept to the top; the box emblem small on the right
+                    Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
+                        .clipped()
+                        .overlay(alignment: .topTrailing) {
+                            if let box = model.data.boxID(of: pile.card) { Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4) }
+                        }
+                } else if let box = model.data.boxID(of: pile.card) {
                     Emblem(box: box, size: width * 0.44).opacity(0.9)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)

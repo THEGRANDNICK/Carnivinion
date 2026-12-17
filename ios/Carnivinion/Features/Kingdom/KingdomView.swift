@@ -1,8 +1,10 @@
+import PhotosUI
 import SwiftUI
 
 /// Königreich: what do we play tonight? Wheel → box toss → the kingdom on the table, like the web app.
 struct KingdomView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
     @State private var shownCard: CardKey?
 
@@ -26,7 +28,7 @@ struct KingdomView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !model.playableBoxes.isEmpty { actionBar } }
-        .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model) }
+        .sheet(item: $shownCard) { CardSheet(key: $0.id).environment(model).environment(assets) }
         .overlay(alignment: .bottom) { ToastView() }
         .sensoryFeedback(.success, trigger: flow.celebration)
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
@@ -202,16 +204,25 @@ struct CardKey: Identifiable {
     let id: String
 }
 
-/// One card in detail: cost, types, box and text.
+/// One card in detail: its picture, cost, types, box and text, the wiki and the box's rulebook.
 struct CardSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
     @Environment(\.dismiss) private var dismiss
     let key: String
+    @State private var picked: PhotosPickerItem?
+    @State private var rulebook: RulebookKey?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    if let photo = assets.image(key) {
+                        Image(uiImage: photo).resizable().scaledToFit()
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .frame(maxWidth: .infinity, maxHeight: 420)
+                            .accessibilityLabel(model.cardName(key))
+                    }
                     if let card = model.data.cards[key] {
                         HStack(spacing: 12) {
                             CostBadge(card: card)
@@ -225,7 +236,9 @@ struct CardSheet: View {
                         }
                         Text(Lang.plain(Lang.pick(card.d)))
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        links(card)
                     }
+                    photoButtons
                     if let kingdom = model.currentGame?.kingdom, model.engine().slot(of: key, in: kingdom) != nil {
                         actions(kingdom)
                     }
@@ -242,6 +255,41 @@ struct CardSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// The Dominion Strategy wiki page and, when imported, the box's rulebook (owned edition first).
+    @ViewBuilder private func links(_ card: Card) -> some View {
+        let english = (card.n.first ?? nil) ?? key
+        if let url = URL(string: "https://wiki.dominionstrategy.com/index.php/"
+            + (english.replacingOccurrences(of: " ", with: "_").addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")) {
+            Link(t("wiki"), destination: url).font(.text(15).weight(.semibold))
+        }
+        if let box = model.data.boxID(of: key),
+           let edition = Assets.editions(owned: model.settings.editions[box]).first(where: { assets.keys.contains("rule:\(box):\($0)") }) {
+            Button("\(t("rulebook")) \(model.boxName(box))") { rulebook = RulebookKey(id: "rule:\(box):\(edition)") }
+                .font(.text(15).weight(.semibold))
+                .sheet(item: $rulebook) { RulebookView(key: $0.id) }
+        }
+    }
+
+    /// Pick a picture for the card from the photo library, or remove it (web `fromGallery`, `removePhoto`).
+    private var photoButtons: some View {
+        HStack(spacing: 8) {
+            PhotosPicker(selection: $picked, matching: .images) { Text(t("fromGallery")) }
+                .buttonStyle(StallButtonStyle())
+            if assets.keys.contains(key) {
+                Button(t("removePhoto")) { assets.remove(key) }.buttonStyle(StallButtonStyle(danger: true))
+            }
+        }
+        .onChange(of: picked) {
+            guard let picked else { return }
+            Task {
+                if let data = try? await picked.loadTransferable(type: Data.self), !assets.putPicture(data, for: key) {
+                    model.toast = t("rCorrupt")
+                }
+                self.picked = nil
+            }
+        }
     }
 
     /// Keep, replace, block: the web app's card sheet actions. Block is destructive and sits last.

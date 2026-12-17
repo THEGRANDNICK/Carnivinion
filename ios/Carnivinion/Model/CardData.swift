@@ -58,6 +58,7 @@ struct CardData: Decodable {
     let types: [String: String]   // English type → German
     let official: [RecommendedKingdom]
     let groups: [String: [String]]   // group → member cards
+    let expAlias: [String: [String]]   // box name in asset files → box ids (web `EXP_ALIAS`)
 
     static func load(from bundle: Bundle = .main) -> CardData {
         guard let url = bundle.url(forResource: "cards", withExtension: "json"),

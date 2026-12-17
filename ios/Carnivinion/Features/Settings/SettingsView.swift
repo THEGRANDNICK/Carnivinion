@@ -22,7 +22,7 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
                         section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { blocked }
+                        section("cards") { PicturesPanel(); blocked }
                         section("app") { app }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
                             .font(.text(13.5))

@@ -4,6 +4,7 @@ import SwiftUI
 struct CarnivinionApp: App {
     @State private var model: AppModel
     @State private var flow: DrawFlow
+    @State private var assets = Assets()
 
     init() {
         Theme.registerFonts()
@@ -17,6 +18,7 @@ struct CarnivinionApp: App {
             RootView()
                 .environment(model)
                 .environment(flow)
+                .environment(assets)
         }
     }
 }

@@ -1,0 +1,111 @@
+import Foundation
+
+/// What an imported file is, by its name, like the web app's `classify`: card pictures named after the card
+/// ("Village.jpg", "Dorf.jpg"), and from the Dominion asset bundle `rule_<box>.pdf`, `cover_<box>.jpg`,
+/// `icon_<box>.png` and `setup_<piece>.jpg`. Stored under the web's keys: the card key, `rule:<box>:<edition>`,
+/// `cover:<box>:<edition>`, `icon:<box>:<edition>` (`c<edition>` for a combined icon) and `setup:<piece>`.
+struct AssetNames {
+    enum Kind: Equatable { case card, rule, cover, icon, setup }
+
+    enum Match: Equatable {
+        case asset(Kind, keys: [String])
+        /// Not taken over; the reason is a string key (rType, rCard, rExp).
+        case skip(String)
+    }
+
+    private let data: CardData
+    private let english: [String: String]
+    private let names: [String: String]
+
+    init(data: CardData) {
+        self.data = data
+        var english: [String: String] = [:], names: [String: String] = [:]
+        func add(_ name: String?, _ key: String, to index: inout [String: String], normalize: (String) -> String) {
+            guard let name else { return }
+            let normal = normalize(name)
+            if !normal.isEmpty && index[normal] == nil { index[normal] = key }
+        }
+        let keys = data.cards.keys.sorted()
+        // English first: the asset bundle names cards in English ("Sauna-Avanto.jpg", "King's Court.jpg")
+        for key in keys { add(key, key, to: &english, normalize: Self.plain); add(data.cards[key]?.n.first ?? nil, key, to: &english, normalize: Self.plain) }
+        for key in keys {
+            for name in [key, data.cards[key]?.n.first ?? nil].compactMap({ $0 }) {
+                for part in name.components(separatedBy: " / ") + name.components(separatedBy: " - ") {
+                    add(part, key, to: &english, normalize: Self.plain)
+                }
+            }
+        }
+        // then any language, with German umlauts written out too ("Dorf.jpg", "Koenigshof.jpg")
+        for key in keys {
+            for name in [key] + (data.cards[key]?.n ?? []).compactMap({ $0 }) {
+                add(name, key, to: &names, normalize: Self.german)
+                add(name, key, to: &names, normalize: Self.plain)
+                if name.contains("/") {
+                    for part in name.split(separator: "/") {
+                        add(part.trimmingCharacters(in: .whitespaces), key, to: &names, normalize: Self.german)
+                        add(part.trimmingCharacters(in: .whitespaces), key, to: &names, normalize: Self.plain)
+                    }
+                }
+            }
+        }
+        self.english = english
+        self.names = names
+    }
+
+    /// Web `norm2`: lower case, accents dropped, ß as ss, only letters and digits.
+    static func plain(_ text: String) -> String {
+        let folded = text.lowercased().folding(options: .diacriticInsensitive, locale: nil).replacingOccurrences(of: "ß", with: "ss")
+        return String(folded.unicodeScalars.filter { ("a"..."z").contains($0) || ("0"..."9").contains($0) }.map(Character.init))
+    }
+
+    /// Web `norm`: like `plain`, but ä, ö, ü written as ae, oe, ue first.
+    static func german(_ text: String) -> String {
+        var lower = text.lowercased()
+        for (umlaut, written) in [("ä", "ae"), ("ö", "oe"), ("ü", "ue")] { lower = lower.replacingOccurrences(of: umlaut, with: written) }
+        return plain(lower)
+    }
+
+    /// "seaside_2nd_edition_update_pack" → (["seaside"], "u"); no suffix means the first edition.
+    func expansion(_ name: String) -> (boxes: [String], edition: String)? {
+        var id = name.lowercased().replacingOccurrences(of: "&", with: "and")
+            .replacingOccurrences(of: "[\\s-]+", with: "_", options: .regularExpression)
+        var edition = "1"
+        for (suffix, value) in [("_2nd_edition_update_pack", "u"), ("_update_pack", "u"), ("_2nd_edition", "2"), ("_1st_edition", "1")]
+        where id.hasSuffix(suffix) {
+            id.removeLast(suffix.count)
+            edition = value
+            break
+        }
+        guard let boxes = data.expAlias[id] else { return nil }
+        return (boxes, edition)
+    }
+
+    func classify(_ path: String) -> Match {
+        let base = String(path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last ?? "")
+        let ext = (base.range(of: ".", options: .backwards).map { String(base[$0.upperBound...]) } ?? "").lowercased()
+        let stem = base.range(of: ".", options: .backwards).map { String(base[..<$0.lowerBound]) } ?? base
+        let isImage = ["jpg", "jpeg", "png", "webp", "gif", "heic"].contains(ext), isPDF = ext == "pdf"
+        let lower = stem.lowercased()
+
+        if lower.hasPrefix("rule_") {
+            guard isPDF else { return .skip("rType") }
+            guard let exp = expansion(String(stem.dropFirst(5))) else { return .skip("rExp") }
+            return .asset(.rule, keys: exp.boxes.map { "rule:\($0):\(exp.edition)" })
+        }
+        guard isImage else { return .skip("rType") }
+        for (prefix, kind) in [("icon_", Kind.icon), ("cover_", Kind.cover)] where lower.hasPrefix(prefix) {
+            guard let exp = expansion(String(stem.dropFirst(prefix.count))) else { return .skip("rExp") }
+            let combined = kind == .icon && exp.boxes.count > 1 ? "c" : ""
+            return .asset(kind, keys: exp.boxes.map { "\(kind == .icon ? "icon" : "cover"):\($0):\(combined)\(exp.edition)" })
+        }
+        if lower.hasPrefix("setup_") {
+            return .asset(.setup, keys: ["setup:" + Self.plain(String(stem.dropFirst(6)))])
+        }
+        // the web's own backup format: the storage key with ":" written as "~"
+        if stem.contains("~") { return .asset(.card, keys: [stem.replacingOccurrences(of: "~", with: ":")]) }
+        if let key = english[Self.plain(stem)] ?? (data.cards[stem] != nil ? stem : nil) ?? names[Self.german(stem)] ?? names[Self.plain(stem)] {
+            return .asset(.card, keys: [key])
+        }
+        return .skip("rCard")
+    }
+}

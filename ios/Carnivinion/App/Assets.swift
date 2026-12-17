@@ -1,0 +1,142 @@
+import Foundation
+import ImageIO
+import Observation
+import UIKit
+
+/// Card pictures, box covers and icons, setup pieces and rulebook PDFs the user imported (web `PH` / IndexedDB "kr-photos"):
+/// one file each under Application Support/Assets, named by its web key. Everything stays on the device.
+@MainActor
+@Observable
+final class Assets {
+    struct Report {
+        var new = 0, updated = 0
+        /// File name and the string key of the reason.
+        var skipped: [(String, String)] = [], failed: [(String, String)] = []
+    }
+
+    private(set) var keys: Set<String> = []
+    private let directory: URL
+    @ObservationIgnored private var cache: [String: UIImage] = [:]
+
+    init(directory: URL = AppModel.defaultDirectory.appendingPathComponent("Assets", isDirectory: true)) {
+        self.directory = directory
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        keys = Set(files.compactMap { Self.key(fromFile: $0) })
+    }
+
+    // MARK: reading
+
+    func image(_ key: String) -> UIImage? {
+        guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
+        if let image = cache[key] { return image }
+        let image = UIImage(contentsOfFile: url(key).path)
+        cache[key] = image
+        return image
+    }
+
+    func url(_ key: String) -> URL {
+        let name = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        return directory.appendingPathComponent(name + (key.hasPrefix("rule:") ? ".pdf" : ".jpg"))
+    }
+
+    private static func key(fromFile name: String) -> String? {
+        guard let dot = name.range(of: ".", options: .backwards) else { return nil }
+        return String(name[..<dot.lowerBound]).removingPercentEncoding
+    }
+
+    /// Editions to try for a box's cover or rulebook: the ones owned first, newest first (web `prefEds`).
+    static func editions(owned: Set<String>?) -> [String] {
+        let own = ["2", "1"].filter { owned?.contains($0) ?? false }
+        return own + ["2", "u", "1"].filter { !own.contains($0) }
+    }
+
+    func rulebooks(box: String) -> [String] {
+        ["1", "2", "u"].filter { keys.contains("rule:\(box):\($0)") }
+    }
+
+    // MARK: writing
+
+    /// A picture taken or picked for one card.
+    func putPicture(_ data: Data, for key: String) -> Bool {
+        guard let jpeg = Self.shrink(data, max: 900) else { return false }
+        return write(jpeg, key)
+    }
+
+    func remove(_ key: String) {
+        try? FileManager.default.removeItem(at: url(key))
+        keys.remove(key)
+        cache[key] = nil
+    }
+
+    private func write(_ data: Data, _ key: String) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: url(key), options: .atomic)
+        } catch { return false }
+        keys.insert(key)
+        cache[key] = nil
+        return true
+    }
+
+    /// Single files or .zip archives, like the web's "Import pictures & rules".
+    func importFiles(_ urls: [URL], names: AssetNames) async -> Report {
+        var report = Report()
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if url.pathExtension.lowercased() == "zip" {
+                guard let zip = await Task.detached(operation: { ZipReader(url: url) }).value else {
+                    report.failed.append((url.lastPathComponent, "rCorrupt"))
+                    continue
+                }
+                for entry in zip.entries where !entry.name.hasSuffix("/") {
+                    let base = entry.name.split(separator: "/").last.map(String.init) ?? entry.name
+                    if entry.name.hasPrefix("/") || entry.name.split(separator: "/").contains("..") {
+                        report.failed.append((entry.name, "rUnsafe"))
+                    } else if entry.name.contains("__MACOSX") || base.hasPrefix(".") || base.hasPrefix("carnivinion-")
+                        || ["thumbs.db", "desktop.ini"].contains(base.lowercased()) {
+                        if !base.hasPrefix("carnivinion-") { report.skipped.append((entry.name, "rSystem")) }
+                    } else {
+                        await take(entry.name, names: names, into: &report) { zip.contents(of: entry) }
+                    }
+                }
+            } else {
+                await take(url.lastPathComponent, names: names, into: &report) { try? Data(contentsOf: url) }
+            }
+        }
+        return report
+    }
+
+    private func take(_ name: String, names: AssetNames, into report: inout Report, read: @escaping @Sendable () -> Data?) async {
+        guard case .asset(let kind, let keys) = names.classify(name) else {
+            if case .skip(let reason) = names.classify(name) { report.skipped.append((name, reason)) }
+            return
+        }
+        let prepared: Data? = await Task.detached {
+            guard let data = read() else { return nil }
+            if kind == .rule { return data.prefix(5) == Data("%PDF-".utf8) ? data : nil }
+            return Self.shrink(data, max: kind == .cover ? 1200 : 900)
+        }.value
+        guard let prepared else {
+            report.failed.append((name, "rCorrupt"))
+            return
+        }
+        for key in keys {
+            let had = self.keys.contains(key)
+            if write(prepared, key) {
+                if had { report.updated += 1 } else { report.new += 1 }
+            } else {
+                report.failed.append((name, "rStorage"))
+            }
+        }
+    }
+
+    /// Scales a picture down to `max` pixels on its long side, upright, as JPEG (web `shrink`).
+    nonisolated static func shrink(_ data: Data, max: Int) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: max]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: image).jpegData(compressionQuality: 0.82)
+    }
+}

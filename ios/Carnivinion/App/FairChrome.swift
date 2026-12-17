@@ -139,7 +139,8 @@ struct FairHeader: View {
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(Theme.sky1.ignoresSafeArea(edges: .top))
+        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
+        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
         .overlay(alignment: .bottom) {
             ZStack(alignment: .top) {
                 Garland().frame(height: 26).offset(y: 27)
@@ -147,6 +148,7 @@ struct FairHeader: View {
             }
             .frame(height: 14)
             .offset(y: 13)
+            .ignoresSafeArea(edges: .horizontal)
             .allowsHitTesting(false)
         }
         .zIndex(1)
@@ -290,8 +292,10 @@ struct FairTabBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Theme.surface.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.wood).frame(height: 3) }
+        // the bar runs under a side status bar too (iPhone Duo open), like the awning at the top
+        .background(alignment: .top) {
+            Theme.surface.overlay(alignment: .top) { Theme.wood.frame(height: 3) }.ignoresSafeArea(edges: [.bottom, .horizontal])
+        }
         .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
     }

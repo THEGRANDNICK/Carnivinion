@@ -102,7 +102,7 @@ struct KingdomView: View {
 
     @ViewBuilder private func stage(width: CGFloat, height: CGFloat) -> some View {
         switch flow.stage {
-        case .wheel: WheelStage(flow: flow, height: height)
+        case .wheel: WheelStage(flow: flow, height: height, width: width)
         case .boxes: BoxStage(flow: flow)
         case .kingdom:
             if flow.picking {

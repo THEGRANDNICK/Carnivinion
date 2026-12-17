@@ -6,35 +6,68 @@ struct WheelStage: View {
     @Bindable var flow: DrawFlow
     /// The room above the action bar: the wheel shrinks so it is seen whole without scrolling.
     var height: CGFloat = .infinity
+    var width: CGFloat = 0
+
+    /// A wide, low screen (iPad across, the open iPhone Duo): question on the left, wheel on the right, both seen whole.
+    private var wide: Bool { width > 700 && height < 800 }
+    /// A short screen (the closed iPhone Duo): the step bar already asks "how many", so no title and no mode text,
+    /// and the wheel stays in sight.
+    private var short: Bool { !wide && height < 450 }
 
     var body: some View {
-        VStack(spacing: 8) {
-            StageTitle(title: t("q1"), lead: t("q1l"))
-            ModeMenu()
-            if flow.pickCount && !flow.busy {
-                drum
-            } else {
-                Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
-                    .font(.fair(32))
-                    .foregroundStyle(Theme.red)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
-                    .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
-                    .contentTransition(.numericText())
-                    .frame(minHeight: 50)
-                    .accessibilityAddTraits(.updatesFrequently)
-                Booth(sign: t("wheelSign")) {
-                    ZStack {
-                        WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
-                                  busy: flow.busy)
-                            .frame(maxWidth: min(340, max(200, height - 450)))
-                            .padding(.horizontal, 30)
-                            .padding(.bottom, -6)
-                        Confetti(trigger: flow.celebration)
-                    }
+        if wide {
+            HStack(alignment: .center, spacing: 28) {
+                VStack(spacing: 8) { question; count }.frame(maxWidth: 420)
+                wheelOrDrum(room: height - 220)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12)
+        } else {
+            VStack(spacing: 8) {
+                question
+                count
+                wheelOrDrum(room: height - 450)
+            }
+            .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
+        }
+    }
+
+    @ViewBuilder private var question: some View {
+        if !short { StageTitle(title: t("q1"), lead: t("q1l")) }
+        ModeMenu(explains: !short).padding(.top, short ? 16 : 0)   // clear of the garland
+    }
+
+    @ViewBuilder private var count: some View {
+        if !(flow.pickCount && !flow.busy), !(short && flow.count == nil) {
+            Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
+                .font(.fair(32))
+                .foregroundStyle(Theme.red)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
+                .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
+                .contentTransition(.numericText())
+                .frame(minHeight: 50)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    /// The wheel in its booth, as big as the room allows; or the number drum when the count is picked by hand.
+    @ViewBuilder private func wheelOrDrum(room: CGFloat) -> some View {
+        if flow.pickCount && !flow.busy {
+            drum
+        } else {
+            Booth(sign: t("wheelSign")) {
+                ZStack {
+                    WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
+                              busy: flow.busy)
+                        .frame(maxWidth: min(340, max(130, room)))   // the closed iPhone Duo is short: a smaller wheel, still whole
+                        .padding(.horizontal, 30)
+                        .padding(.bottom, -6)
+                    Confetti(trigger: flow.celebration)
                 }
             }
+            .frame(maxWidth: 460)
         }
     }
 
@@ -191,6 +224,7 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
+    var explains = true
 
     var body: some View {
         @Bindable var model = model
@@ -214,12 +248,14 @@ struct ModeMenu: View {
         }
         .padding(.vertical, 4)
         // what the mode does, and the box it still needs (web `modeGrid`)
-        Text(description)
-            .font(.text(14.5))
-            .foregroundStyle(Theme.muted)
-            .multilineTextAlignment(.center)
-            .halo()
-            .padding(.horizontal, 20)
+        if explains {
+            Text(description)
+                .font(.text(14.5))
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .halo()
+                .padding(.horizontal, 20)
+        }
     }
 
     private var description: String {

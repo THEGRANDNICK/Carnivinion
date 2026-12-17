@@ -3469,23 +3469,6 @@
         }
       }
     },
-    "languageNote": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die App folgt der Sprache deines iPhones. In den iPhone-Einstellungen kannst du sie nur für Carnivinion ändern."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app follows your iPhone's language. You can change it for Carnivinion alone in the iPhone settings."
-          }
-        }
-      }
-    },
     "later": {
       "extractionState": "manual",
       "localizations": {

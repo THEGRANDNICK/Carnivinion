@@ -6,11 +6,13 @@ import UIKit
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var group = "coll"
+    /// The group button tapped last: at the end of the page a short group cannot reach the top, so it stays marked.
+    @State private var picked: String?
 
     /// Room for the header's garland, which hangs over the top of the page.
     static let garland: CGFloat = 64
 
-    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("app", "catApp")]
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("pics", "photos"), ("friends", "catFriends"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
@@ -22,7 +24,9 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
                         section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { blocked }
+                        section("cards") { RulebooksPanel(); blocked }
+                        section("pics") { PicturesPanel() }
+                        section("friends") { FriendsPanel() }
                         section("app") { app }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
                             .font(.text(13.5))
@@ -33,12 +37,14 @@ struct SettingsView: View {
                             .padding(.vertical, 24)
                     }
                     .padding(.bottom, 20)
+                    .background(GeometryReader {
+                        Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
+                    })
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .coordinateSpace(.named("panels"))
-                // the bar marks the last group whose title has reached the top
-                .onPreferenceChange(GroupTops.self) { tops in
-                    group = groups.map(\.0).last { (tops[$0] ?? .infinity) < 90 } ?? "coll"
-                }
+                .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["height": $0.size.height]) })
+                .onPreferenceChange(GroupTops.self) { group = current($0) }
             }
         }
     }
@@ -48,27 +54,43 @@ struct SettingsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(groups, id: \.0) { item in
-                    Button(t(item.1)) { withAnimation { reader.scrollTo(item.0, anchor: .top) } }
-                        .buttonStyle(StallButtonStyle(current: group == item.0))
-                        .accessibilityAddTraits(group == item.0 ? .isSelected : [])
+                    Button(t(item.1)) {
+                        picked = item.0
+                        group = item.0
+                        // the sections' own ids: the buttons here carry the group names, and the proxy takes the first match
+                        withAnimation { reader.scrollTo("section-" + item.0, anchor: .top) }
+                    }
+                    .buttonStyle(StallButtonStyle(current: group == item.0))
+                    .accessibilityAddTraits(group == item.0 ? .isSelected : [])
+                    .accessibilityIdentifier("group-" + item.0)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
         }
+        // the marked button stays in sight while the panels scroll
+        .onChange(of: group) { withAnimation { reader.scrollTo(group) } }
         .padding(.top, Self.garland)
     }
 
     private func section(_ id: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(spacing: 0) {
-            GroupTitle(title: t(groups.first { $0.0 == id }?.1 ?? id))
+            GroupTitle(title: t(groups.first { $0.0 == id }?.1 ?? id)).accessibilityIdentifier("title-" + id)
             content()
         }
         .padding(.bottom, 26)
         .background(GeometryReader { geo in
             Color.clear.preference(key: GroupTops.self, value: [id: geo.frame(in: .named("panels")).minY])
         })
-        .id(id)
+        .id("section-" + id)
+    }
+
+    /// The last group whose title has reached the top; at the end of the page the one tapped, if its title shows, else the last.
+    private func current(_ tops: [String: CGFloat]) -> String {
+        let ids = groups.map(\.0), height = tops["height"] ?? 0
+        guard let end = tops["end"], end <= height + 2 else { return ids.last { (tops[$0] ?? .infinity) < 90 } ?? "coll" }
+        if let picked, let top = tops[picked], top > -1, top < height { return picked }
+        return ids.last ?? "coll"
     }
 
     // MARK: Collection
@@ -279,11 +301,12 @@ struct SettingsView: View {
     @ViewBuilder private var app: some View {
         @Bindable var model = model
         Panel {
-            PanelRow(title: t("language"), hint: t("languageNote")) {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link(destination: url) { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
-                }
+            PanelRow(title: t("language")) {
+                LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
             }
+            SwitchRow(title: t("sound"), isOn: $model.settings.sound)
+            SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
+            PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }
             SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
             PanelRow(title: t("sortBy")) {
                 WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])

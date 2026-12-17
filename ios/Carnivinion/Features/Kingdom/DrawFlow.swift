@@ -29,6 +29,13 @@ final class DrawFlow {
     /// A moment ended and the next step follows by itself in a moment; the action bar offers "Next" meanwhile.
     var pending = false
 
+    /// "Selbst wählen" (web `flow.manual`): the boxes are tapped instead of drawn, then the cards are dealt or picked by hand.
+    var manual = false
+    /// The third step shows the card picker instead of the table (web stage `pick`).
+    var picking = false
+    var picks: [String] = []
+    var pickedLandscapes: [String] = []
+
     @ObservationIgnored private var skip = false
     @ObservationIgnored private var next: Task<Void, Never>? {
         didSet { oldValue?.cancel() }
@@ -51,20 +58,24 @@ final class DrawFlow {
         guard !busy, canReach(target) else { return }
         next = nil
         pending = false
+        if target == .wheel { manual = false }
+        picking = manual && target == .kingdom && model.currentGame?.kingdom.boxes != boxes
         stage = target
     }
 
     func canReach(_ target: Stage) -> Bool {
         switch target {
         case .wheel: return true
-        case .boxes: return count != nil
-        case .kingdom: return boxes != nil && model.currentGame != nil
+        case .boxes: return count != nil || manual
+        case .kingdom: return manual ? !(boxes ?? []).isEmpty : boxes != nil && model.currentGame != nil
         }
     }
 
     func newRound() {
         next = nil
         pending = false
+        manual = false
+        picking = false
         count = nil
         boxes = nil
         hit = []
@@ -78,6 +89,7 @@ final class DrawFlow {
     var segments: [Int] { Wheel.segments(Array(model.engine().wheelRange())) }
 
     /// Spins to a random segment like the web: five turns plus the way to it, a little off-centre, easing out.
+    /// With Reduce Motion the wheel only turns to its segment, without spinning.
     func spin() async {
         guard !busy else { return }
         next = nil
@@ -93,17 +105,23 @@ final class DrawFlow {
         let index = Int.random(in: 0..<values.count)
         let centre = (Double(index) + 0.5) * angle
         let base = ((-centre - rotation).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-        let target = rotation + 360 * 5 + base + Double.random(in: -0.35...0.35) * angle
-        let duration = reduceMotion ? 0.5 : 4.8
+        let target = rotation + (reduceMotion ? 0 : 360 * 5) + base + Double.random(in: -0.35...0.35) * angle
         busy = true
         skip = false
         count = nil
-        withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: duration)) { rotation = target }
-        await wait(duration)
+        let start = rotation
+        if reduceMotion {
+            rotation = target
+        } else {
+            withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 4.8)) { rotation = target }
+            await tick(from: start, to: target, segment: angle, duration: 4.8)
+        }
         if skip { withTransaction(Transaction(animation: nil)) { rotation = target } }
         busy = false
         count = values[index]
+        AccessibilityNotification.Announcement("\(values[index]) " + t(values[index] == 1 ? "oneBox" : "nBoxes")).post()
         celebration += 1
+        FairAudio.shared.fanfare()
         advance(after: skip ? 0.5 : 1.3) { await self.toBoxes() }
     }
 
@@ -139,17 +157,21 @@ final class DrawFlow {
                 let free = owned.filter { !hit.contains($0) }
                 while delay < 0.3 && !skip {
                     lit = free.filter { $0 != lit }.randomElement() ?? free.first
+                    FairAudio.shared.beep(Double.random(in: 900...1400), length: 0.025, volume: 0.04)
                     await wait(delay)
                     delay *= growth
                 }
                 lit = nil
             }
             withAnimation(.spring(duration: 0.4, bounce: 0.3)) { hit.append(target) }
+            FairAudio.shared.beep(1320, length: 0.12, volume: 0.07, wave: .triangle)
             if !reduceMotion && !skip { await wait(0.26) }
         }
         busy = false
         boxes = result
+        AccessibilityNotification.Announcement(result.map(model.boxName).joined(separator: ", ")).post()
         celebration += 1
+        FairAudio.shared.fanfare()
         advance(after: skip ? 0.5 : 1.3) { self.dealCards() }
     }
 
@@ -159,10 +181,11 @@ final class DrawFlow {
         guard let boxes else { return }
         next = nil
         pending = false
-        model.deal(boxes: boxes)
-        if model.currentGame?.kingdom.boxes == boxes {
+        if model.deal(boxes: boxes) {
+            picking = false
             stage = .kingdom
             celebration += 1
+            FairAudio.shared.fanfare()
         }
     }
 
@@ -170,6 +193,71 @@ final class DrawFlow {
     func rerollCards() {
         guard let kingdom = model.currentGame?.kingdom else { return }
         model.deal(boxes: kingdom.boxes)
+    }
+
+    // MARK: choose myself
+
+    /// Starts the hand-picked way: tap the boxes, then deal or pick the cards (web `manual`).
+    func startManual() {
+        guard !busy else { return }
+        next = nil
+        pending = false
+        manual = true
+        picking = false
+        count = nil
+        boxes = []
+        hit = []
+        picks = []
+        pickedLandscapes = []
+        stage = .boxes
+    }
+
+    func toggleBox(_ id: String) {
+        guard manual, stage == .boxes else { return }
+        var chosen = boxes ?? []
+        if let index = chosen.firstIndex(of: id) { chosen.remove(at: index) } else { chosen.append(id) }
+        boxes = chosen
+        withAnimation(.spring(duration: 0.3)) { hit = chosen }
+        FairAudio.shared.play(.tin)
+    }
+
+    /// The cards of the chosen boxes that can be picked (web `poolFor`).
+    var pickPool: Pool { model.engine().pool(boxes ?? []) }
+
+    func toPick() {
+        guard let boxes, !boxes.isEmpty else {
+            model.toast = t("pickBoxFirst")
+            return
+        }
+        let pool = pickPool
+        picks = picks.filter(pool.kingdom.contains)
+        pickedLandscapes = pickedLandscapes.filter(pool.landscapes.contains)
+        picking = true
+        stage = .kingdom
+    }
+
+    func togglePick(_ key: String, landscape: Bool) {
+        if landscape {
+            if let index = pickedLandscapes.firstIndex(of: key) { pickedLandscapes.remove(at: index) } else { pickedLandscapes.append(key) }
+        } else if let index = picks.firstIndex(of: key) {
+            picks.remove(at: index)
+        } else if picks.count >= 10 {
+            model.toast = t("max10")
+            return
+        } else {
+            picks.append(key)
+        }
+        FairAudio.shared.play(.card)
+    }
+
+    /// Deals the picked cards; `fill` completes fewer than ten at random (web `finishManual`).
+    func finishPick(fill: Bool) {
+        guard let boxes, fill || picks.count >= 10 else { return }
+        guard model.deal(boxes: boxes, picked: (picks, pickedLandscapes)) else { return }
+        picking = false
+        stage = .kingdom
+        celebration += 1
+        FairAudio.shared.fanfare()
     }
 
     // MARK: timing
@@ -192,6 +280,24 @@ final class DrawFlow {
         case .wheel: Task { await toBoxes() }
         case .boxes: dealCards()
         case .kingdom: break
+        }
+    }
+
+    /// Waits for the wheel to stop, ticking each time a segment passes the pointer (web `beep(1500, .02, .05)`).
+    /// Follows the same curve as the animation, so the ticks slow down with it.
+    private func tick(from start: Double, to target: Double, segment: Double, duration: Double) async {
+        let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.9), endControlPoint: UnitPoint(x: 0.3, y: 1))
+        let began = Date()
+        var last = Int(start / segment)
+        while !skip {
+            let progress = min(1, Date().timeIntervalSince(began) / duration)
+            let now = Int((start + (target - start) * curve.value(at: progress)) / segment)
+            if now != last {
+                last = now
+                FairAudio.shared.beep(1500, length: 0.02, volume: 0.05)
+            }
+            if progress >= 1 { return }
+            try? await Task.sleep(for: .milliseconds(16))
         }
     }
 

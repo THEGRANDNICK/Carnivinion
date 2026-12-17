@@ -238,6 +238,7 @@ struct PlayerStepper: View {
 
     private func stepButton(_ label: String, by step: Int) -> some View {
         Button {
+            FairAudio.shared.play(.wood(on: true))
             withAnimation { model.settings.players = min(6, max(2, model.settings.players + step)) }
         } label: {
             Text(label)

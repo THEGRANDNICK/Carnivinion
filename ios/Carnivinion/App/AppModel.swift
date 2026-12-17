@@ -27,6 +27,9 @@ final class AppModel {
         let games = Self.read([Game].self, from: directory.appendingPathComponent("history.json")) ?? []
         history = games
         currentGameID = games.first?.id
+        Lang.chosen = settings.language
+        // the keychain outlives the app: a token left from an earlier install goes once its settings are gone
+        if settings.syncRepo.isEmpty { FriendsSync.token = nil }
     }
 
     // MARK: drawing
@@ -46,24 +49,29 @@ final class AppModel {
     }
 
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
-    func deal(boxes: [String]) {
+    /// With `picked` the cards chosen by hand are dealt (web "Selbst wählen"); the rest of the ten is filled at random.
+    @discardableResult
+    func deal(boxes: [String], picked: (supply: [String], landscapes: [String])? = nil) -> Bool {
         var engine = self.engine()
         let current = currentGame?.kingdom
-        let keepSupply = current?.locked.filter { current?.supply.contains($0) ?? false } ?? []
-        let keepLand = current?.locked.filter { current?.landscapes.contains($0) ?? false } ?? []
+        let keepSupply = picked?.supply ?? current?.locked.filter { current?.supply.contains($0) ?? false } ?? []
+        let keepLand = picked?.landscapes ?? current?.locked.filter { current?.landscapes.contains($0) ?? false } ?? []
         do {
-            let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand)
+            let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
+                                                  manual: picked != nil, exactLandscapes: picked != nil)
             seen = engine.seen
             let game = Game(kingdom: kingdom)
             history.insert(game, at: 0)
             trimHistory()
             currentGameID = game.id
             toast = note.map { text($0) }
+            return true
         } catch let error as DealError {
             toast = text(error)
         } catch {
             toast = nil
         }
+        return false
     }
 
     func replace(_ card: String, with chosen: String? = nil) {
@@ -103,6 +111,20 @@ final class AppModel {
         tab = .kingdom
     }
 
+    /// Games the Podium can sweep away: on the web the favourites are a list of their own and outlive
+    /// both deletes, so here a favourite stays, and so does the kingdom on the table.
+    /// Results come with the Podium (#7); until then no game has one.
+    var gamesWithoutResult: [Game] { history.filter { !$0.favorite && $0.id != currentGameID } }
+
+    /// "Spiele ohne Ergebnis löschen" (web `delnores`) and, until results exist, "Ganzen Verlauf löschen"
+    /// (web `clearhist`). Returns how many games went.
+    @discardableResult
+    func deleteGamesWithoutResult() -> Int {
+        let before = history.count
+        history.removeAll { !$0.favorite && $0.id != currentGameID }
+        return before - history.count
+    }
+
     private func update(_ id: UUID, _ change: (inout Game) -> Void) {
         guard let index = history.firstIndex(where: { $0.id == id }) else { return }
         change(&history[index])
@@ -114,6 +136,11 @@ final class AppModel {
     }
 
     // MARK: words
+
+    func setLanguage(_ code: String) {
+        Lang.chosen = code
+        settings.language = code
+    }
 
     func cardName(_ key: String) -> String { data.cards[key].map { Lang.pick($0.n) } ?? key }
     func boxName(_ id: String) -> String { data.boxes.first { $0.id == id }.map { Lang.pick($0.n) } ?? id }

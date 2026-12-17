@@ -4,6 +4,7 @@ import SwiftUI
 struct CarnivinionApp: App {
     @State private var model: AppModel
     @State private var flow: DrawFlow
+    @State private var assets = Assets()
 
     init() {
         Theme.registerFonts()
@@ -17,6 +18,7 @@ struct CarnivinionApp: App {
             RootView()
                 .environment(model)
                 .environment(flow)
+                .environment(assets)
         }
     }
 }
@@ -25,6 +27,10 @@ struct CarnivinionApp: App {
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    @State private var actionBar: CGFloat = 0
+    /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
+    @State private var keyboard = false
 
     var body: some View {
         ZStack {
@@ -36,13 +42,28 @@ struct RootView: View {
             case .settings: SettingsView()
             }
         }
+        .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
+        .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
-        .safeAreaInset(edge: .bottom, spacing: 0) { FairTabBar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboard = false }
+        .id(model.settings.language)   // every text is read again in the new language
+        .environment(\.locale, Locale(identifier: Lang.code))
         .font(.text(17))
         .tint(Theme.red)
         .preferredColorScheme(model.settings.appearance.colorScheme)
         .onChange(of: model.settings) { model.save() }
         .onChange(of: model.history) { model.save() }
         .onChange(of: model.seen) { model.save() }
+        .onChange(of: model.settings, initial: true) { syncAudio() }
+        .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
+    }
+
+    private func syncAudio() {
+        let audio = FairAudio.shared
+        audio.soundOn = model.settings.sound
+        audio.volume = model.settings.volume
+        audio.musicOn = model.settings.music
     }
 }

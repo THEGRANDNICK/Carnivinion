@@ -70,26 +70,40 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
+          # unit tests must fail when they fail: no retry
           xcodebuild test \
             -project ios/Carnivinion.xcodeproj \
             -scheme Carnivinion \
             -destination "$SIM" \
-            -resultBundlePath build/Tests.xcresult \
+            -only-testing:CarnivinionTests \
+            -resultBundlePath build/Unit.xcresult \
             -enableCodeCoverage YES \
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build/xcodebuild.log | xcbeautify --renderer github-actions
+          # UI tests get one retry: the simulator sometimes times out launching or closing the app
+          xcodebuild test \
+            -project ios/Carnivinion.xcodeproj \
+            -scheme Carnivinion \
+            -destination "$SIM" \
+            -only-testing:CarnivinionUITests \
+            -resultBundlePath build/Tests.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee -a build/xcodebuild.log | xcbeautify --renderer github-actions
 
       - name: Summary for Claude and the owner
         if: always() && steps.has.outputs.ios == 'yes'
         run: |
           {
             echo "## iOS build and tests"
-            if [ -d build/Tests.xcresult ]; then
+            for result in Unit Tests; do
+              [ -d "build/$result.xcresult" ] || continue
+              echo "### $result"
               echo '```json'
-              xcrun xcresulttool get test-results summary --path build/Tests.xcresult --compact | head -c 6000 || true
+              xcrun xcresulttool get test-results summary --path "build/$result.xcresult" --compact | head -c 6000 || true
               echo
               echo '```'
-            fi
+            done
             if [ -f build/xcodebuild.log ] && grep -qE "error:|failed|FAILED" build/xcodebuild.log; then
               echo "### First errors"
               echo '```'
@@ -121,6 +135,7 @@ jobs:
         with:
           name: xcresult
           path: |
+            build/Unit.xcresult
             build/Tests.xcresult
             build/xcodebuild.log
           retention-days: 7

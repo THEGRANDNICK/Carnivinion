@@ -51,6 +51,17 @@ struct Settings: Codable, Equatable {
     var keepAwake = true
     /// The kingdom as a list instead of the wooden table (web `ST.view`).
     var listView = false
+    /// Wooden knocks, card flicks and the fanfare (web `ST.sound`).
+    var sound = true
+    /// The fair music and its volume, 0…1 (web `ST.music`, `ST.vol`).
+    var music = false
+    var volume = 0.65
+    /// "de" or "en" picked in the app; empty follows the phone's language.
+    var language = ""
+    /// The friends sync repository "owner/name" (web `ST.sync.repo`); its token lives in the keychain.
+    var syncRepo = ""
+    /// Picture-pack files already loaded from the sync repository: path → git sha (web `ST.sync.assets`).
+    var syncAssets: [String: String] = [:]
 
     init() {}
 
@@ -79,6 +90,12 @@ struct Settings: Codable, Equatable {
         blocked = try c.decodeIfPresent([String].self, forKey: .blocked) ?? d.blocked
         keepAwake = try c.decodeIfPresent(Bool.self, forKey: .keepAwake) ?? d.keepAwake
         listView = try c.decodeIfPresent(Bool.self, forKey: .listView) ?? d.listView
+        sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? d.sound
+        music = try c.decodeIfPresent(Bool.self, forKey: .music) ?? d.music
+        volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume
+        language = try c.decodeIfPresent(String.self, forKey: .language) ?? d.language
+        syncRepo = try c.decodeIfPresent(String.self, forKey: .syncRepo) ?? d.syncRepo
+        syncAssets = try c.decodeIfPresent([String: String].self, forKey: .syncAssets) ?? d.syncAssets
     }
 }
 

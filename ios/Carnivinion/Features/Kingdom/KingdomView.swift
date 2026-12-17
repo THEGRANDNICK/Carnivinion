@@ -297,17 +297,17 @@ struct CardSheet: View {
     private func actions(_ kingdom: Kingdom) -> some View {
         VStack(spacing: 8) {
             Button(kingdom.locked.contains(key) ? t("unkeep") : t("keep")) { model.toggleLock(key) }
-                .buttonStyle(.bordered)
+                .buttonStyle(StallButtonStyle())
             Button(t("replace")) {
                 model.replace(key)
                 dismiss()
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(StallButtonStyle())
             Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), role: .destructive) {
                 model.toggleBlock(key)
                 dismiss()
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(StallButtonStyle(danger: true))
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 12)

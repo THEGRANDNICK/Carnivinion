@@ -9,6 +9,9 @@ struct FriendsPanel: View {
     @State private var repo = ""
     @State private var token = ""
     @State private var working = false
+    @FocusState private var field: Field?
+
+    private enum Field { case repo, token }
 
     var body: some View {
         GroupTitle(title: t("syncT"), small: true)
@@ -26,12 +29,16 @@ struct FriendsPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("syncRepo")).font(.text(15).weight(.semibold))
                 TextField("owner/repo", text: $repo)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($field, equals: .repo).submitLabel(.next).onSubmit { field = .token }
+                    .fairField()
                 Text(t("syncToken")).font(.text(15).weight(.semibold))
-                SecureField("github_pat_…", text: $token).textFieldStyle(.roundedBorder)
+                SecureField("github_pat_…", text: $token)
+                    .focused($field, equals: .token).submitLabel(.join).onSubmit { if canJoin { Task { await join() } } }
+                    .fairField()
                 Button(t("syncSave")) { Task { await join() } }
                     .buttonStyle(StallButtonStyle())
-                    .disabled(working || repo.isEmpty || (token.isEmpty && SyncCode.parse(repo) == nil))
+                    .disabled(!canJoin)
             }
             .foregroundStyle(Theme.text)
             .padding(14)
@@ -46,7 +53,7 @@ struct FriendsPanel: View {
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
                 ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"]) : t("assetsHint"))) {
                 if working {
-                    ProgressView()
+                    ProgressView().tint(Theme.red)
                 } else if sync.todo == nil {
                     Button(t("assetsCheck")) { Task { await check() } }.buttonStyle(StallButtonStyle())
                 } else if sync.todo?.isEmpty == false {
@@ -58,8 +65,11 @@ struct FriendsPanel: View {
         }
     }
 
+    private var canJoin: Bool { !working && !repo.isEmpty && (!token.isEmpty || SyncCode.parse(repo) != nil) }
+
     /// Repository and token typed in, or the website's sync link pasted into the repository field.
     private func join() async {
+        field = nil
         let link = SyncCode.parse(repo)
         guard let name = SyncCode.repo(link?.repo ?? repo) else {
             model.toast = t("syncNeed")
@@ -94,5 +104,16 @@ struct FriendsPanel: View {
         } else {
             model.toast = t("syncFail")
         }
+    }
+}
+
+private extension View {
+    /// A text field on the panel: sunk cream, a thin line, the app's text face.
+    func fairField() -> some View {
+        font(.text(16))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.sunk))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1))
     }
 }

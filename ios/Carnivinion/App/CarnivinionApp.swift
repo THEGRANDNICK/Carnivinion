@@ -29,6 +29,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
+    /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
+    @State private var keyboard = false
 
     var body: some View {
         ZStack {
@@ -43,7 +45,9 @@ struct RootView: View {
         .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
-        .safeAreaInset(edge: .bottom, spacing: 0) { FairTabBar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboard = false }
         .id(model.settings.language)   // every text is read again in the new language
         .environment(\.locale, Locale(identifier: Lang.code))
         .font(.text(17))

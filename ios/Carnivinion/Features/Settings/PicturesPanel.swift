@@ -16,10 +16,11 @@ struct PicturesPanel: View {
         Panel {
             PanelRow(title: pictureCount) { EmptyView() }
             PanelRow(title: t("importPhotos"), hint: t("importHint")) {
-                Button(t("importPhotos")) { importing = true }
-                    .buttonStyle(StallButtonStyle())
-                    .disabled(busy)
-                    .overlay { if busy { ProgressView() } }
+                if busy {
+                    ProgressView().tint(Theme.red)
+                } else {
+                    Button(t("importPhotos")) { importing = true }.buttonStyle(StallButtonStyle())
+                }
             }
             if assets.keys.contains(where: { !$0.hasPrefix("rule:") }) {
                 PanelRow(title: "") {
@@ -53,6 +54,7 @@ struct PicturesPanel: View {
             if !Task.isCancelled { deleteArmed = false }
         }
         .onDisappear { deleteArmed = false }
+        .sensoryFeedback(.warning, trigger: deleteArmed) { _, armed in armed }
     }
 
     private var pictureCount: String {
@@ -179,6 +181,10 @@ struct ImportReportView: View {
                     }
                 }
             }
+            .font(.text(16))
+            .foregroundStyle(Theme.text)
+            .scrollContentBackground(.hidden)
+            .background(Theme.surface)
             .navigationTitle(t("impDone"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

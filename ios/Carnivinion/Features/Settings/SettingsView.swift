@@ -41,6 +41,7 @@ struct SettingsView: View {
                         Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
                     })
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .coordinateSpace(.named("panels"))
                 .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["height": $0.size.height]) })
                 .onPreferenceChange(GroupTops.self) { group = current($0) }

@@ -4,15 +4,32 @@ import SwiftUI
 /// drawn ones light up and lift, the rest tip back (web `.boxgrid.cans`).
 struct BoxStage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var sizeClass
     let flow: DrawFlow
+    /// A hit can's emblem flies into the row of drawn boxes (#20).
+    @Namespace private var flight
+
+    /// Still under Reduce Motion and in Low Power Mode.
+    private var flies: Bool { !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled }
 
     var body: some View {
-        VStack(spacing: 8) {
-            StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
+        let title = StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
+        Group {
             if flow.manual {
-                boxGrid
+                VStack(spacing: 8) { title; boxGrid }
+            } else if sizeClass == .compact {
+                // a phone sideways (#22): the question and the drawn boxes beside the cans, which stand without their booth
+                HStack(spacing: 20) {
+                    VStack(spacing: 8) { title; picked }.frame(width: 240)
+                    cans
+                }
             } else {
-                toss
+                VStack(spacing: 8) {
+                    title
+                    picked
+                    Booth(sign: t("canSign")) { cans }
+                }
             }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in new > old }   // each box hit
@@ -57,27 +74,22 @@ struct BoxStage: View {
         .boxSheets()
     }
 
-    /// The box toss: the drawn boxes so far, and the cans in their booth.
-    private var toss: some View {
-        VStack(spacing: 8) {
-            picked
-            Booth(sign: t("canSign")) {
-                ZStack {
-                    WrapLayout(spacing: 16) {
-                        ForEach(Array(pyramids.enumerated()), id: \.offset) { _, pyramid in
-                            VStack(spacing: 3) {
-                                ForEach(Array(pyramid.enumerated()), id: \.offset) { _, tier in
-                                    HStack(spacing: 3) { ForEach(tier, id: \.self) { can($0) } }
-                                }
-                                shelf
-                            }
-                            .fixedSize()
+    /// The box toss: the cans on their shelves.
+    private var cans: some View {
+        ZStack {
+            WrapLayout(spacing: 16) {
+                ForEach(Array(pyramids.enumerated()), id: \.offset) { _, pyramid in
+                    VStack(spacing: 3) {
+                        ForEach(Array(pyramid.enumerated()), id: \.offset) { _, tier in
+                            HStack(spacing: 3) { ForEach(tier, id: \.self) { can($0) } }
                         }
+                        shelf
                     }
-                    .padding(.vertical, 6)
-                    Confetti(trigger: flow.celebration)
+                    .fixedSize()
                 }
             }
+            .padding(.vertical, 6)
+            Confetti(trigger: flow.celebration)
         }
     }
 
@@ -85,7 +97,7 @@ struct BoxStage: View {
     private var picked: some View {
         FlowRow(items: flow.hit) { id in
             HStack(spacing: 8) {
-                Emblem(box: id, size: 34)
+                Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
                 Text(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
             }
             .padding(.leading, 5)
@@ -93,7 +105,7 @@ struct BoxStage: View {
             .padding(.vertical, 5)
             .background(Capsule().fill(Theme.surface))
             .shadow(color: Theme.woodDark.opacity(0.15), radius: 6, y: 4)
-            .transition(.scale.combined(with: .opacity))
+            .transition(flies ? .identity : .scale.combined(with: .opacity))   // the emblem flies, the rest stands there
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 12)
@@ -141,6 +153,8 @@ struct BoxStage: View {
                 .overlay(alignment: .bottom) { lid(rim).offset(y: 4) }
                 .padding(.vertical, 4)
             Emblem(box: id, size: 36)
+            // a copy that takes off: gone once the can is hit, so the emblem in the row comes from here
+            if flies && !chosen { Emblem(box: id, size: 36).matchedGeometryEffect(id: id, in: flight) }
         }
         .frame(width: 44, height: 56)
         .shadow(color: chosen ? Color(hex: 0xF2B632).opacity(0.95) : .clear, radius: 8)
@@ -181,7 +195,9 @@ struct WrapLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
         let height = rows.map(\.height).reduce(0, +) + (lineSpacing ?? spacing) * CGFloat(max(0, rows.count - 1))
-        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
+        // an unbounded proposal (a row measuring its children) gets the widest row, never an infinite width
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? rows.map(\.width).max() ?? 0
+        return CGSize(width: width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

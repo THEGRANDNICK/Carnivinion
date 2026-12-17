@@ -15,6 +15,7 @@ struct KingdomView: View {
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
+    @Environment(\.verticalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
@@ -202,7 +203,7 @@ struct KingdomView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, sizeClass == .compact ? 4 : 10)   // a phone sideways keeps the room for the stage (#22)
         .frame(maxWidth: .infinity)
         .background(GeometryReader { Color.clear.preference(key: ActionBarHeight.self, value: $0.size.height) })
     }

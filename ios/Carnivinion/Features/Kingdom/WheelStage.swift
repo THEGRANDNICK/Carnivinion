@@ -7,9 +7,11 @@ struct WheelStage: View {
     /// The room above the action bar: the wheel shrinks so it is seen whole without scrolling.
     var height: CGFloat = .infinity
     var width: CGFloat = 0
+    @Environment(\.verticalSizeClass) private var sizeClass
 
-    /// A wide, low screen (iPad across, the open iPhone Duo): question on the left, wheel on the right, both seen whole.
-    private var wide: Bool { width > 700 && height < 800 }
+    /// A wide, low screen (iPad across, the open iPhone Duo, a phone sideways): question on the left, wheel on the right,
+    /// both seen whole.
+    private var wide: Bool { sizeClass == .compact || width > 700 && height < 800 }
     /// A short screen (the closed iPhone Duo): the step bar already asks "how many", so no title and no mode text,
     /// and the wheel stays in sight.
     private var short: Bool { !wide && height < 450 }
@@ -18,7 +20,7 @@ struct WheelStage: View {
         if wide {
             HStack(alignment: .center, spacing: 28) {
                 VStack(spacing: 8) { question; count }.frame(maxWidth: 420)
-                wheelOrDrum(room: height - 220)
+                wheelOrDrum(room: sizeClass == .compact ? height - 16 : height - 220)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 12)
@@ -58,18 +60,20 @@ struct WheelStage: View {
     @ViewBuilder private func wheelOrDrum(room: CGFloat) -> some View {
         if flow.pickCount && !flow.busy {
             drum
+        } else if sizeClass == .compact {
+            wheel(room: room)   // a phone sideways: no booth, so the face fits the height
         } else {
-            Booth(sign: t("wheelSign")) {
-                ZStack {
-                    WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
-                              busy: flow.busy)
-                        .frame(maxWidth: min(340, max(130, room)))   // the closed iPhone Duo is short: a smaller wheel, still whole
-                        .padding(.horizontal, 30)
-                        .padding(.bottom, -6)
-                    Confetti(trigger: flow.celebration)
-                }
-            }
-            .frame(maxWidth: 460)
+            Booth(sign: t("wheelSign")) { wheel(room: room) }.frame(maxWidth: 460)
+        }
+    }
+
+    private func wheel(room: CGFloat) -> some View {
+        ZStack {
+            WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } }, busy: flow.busy)
+                .frame(maxWidth: min(340, max(130, room)))   // the closed iPhone Duo is short: a smaller wheel, still whole
+                .padding(.horizontal, 30)
+                .padding(.bottom, -6)
+            Confetti(trigger: flow.celebration)
         }
     }
 
@@ -83,7 +87,7 @@ struct WheelStage: View {
         .pickerStyle(.wheel)
         .foregroundStyle(Theme.paleGold)
         .environment(\.colorScheme, .dark)
-        .frame(width: 280, height: 260)
+        .frame(width: 280, height: sizeClass == .compact ? 180 : 260)
         .background(LinearGradient(stops: [.init(color: Theme.ink, location: 0), .init(color: Theme.woodDark, location: 0.18),
                                            .init(color: Theme.woodMid, location: 0.5), .init(color: Theme.woodDark, location: 0.82),
                                            .init(color: Theme.ink, location: 1)], startPoint: .top, endPoint: .bottom))

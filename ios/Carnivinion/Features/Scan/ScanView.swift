@@ -8,6 +8,7 @@ import VisionKit
 struct ScanView: View {
     @Environment(AppModel.self) private var model
     @Environment(FriendsSync.self) private var friends
+    @Environment(\.verticalSizeClass) private var sizeClass
     @State private var found: [String] = []
     @State private var fresh: String?
     @State private var running = false
@@ -69,7 +70,7 @@ struct ScanView: View {
         } else {
             ZStack(alignment: .bottom) {
                 Scanner(running: running && allowed) { item in Task { @MainActor in await take(item) } }
-                    .frame(height: 360)
+                    .frame(height: sizeClass == .compact ? 220 : 360)   // a phone sideways sees the camera whole (#22)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.gold, lineWidth: 3))
                 Text(fresh.map { "+ \(model.cardName($0)) \(t("liveAdded"))" } ?? t("liveLooking"))

@@ -3,6 +3,7 @@ import SwiftUI
 /// The short tour on the first start, and again from Optionen › App (web `openTour`, `renderTour`): swipe or tap through, skip any time.
 struct TourView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var sizeClass
     @State private var page = 0
     /// The page's string id and its picture.
     private let pages = [("welcome", "brand"), ("wheel", "tab-kingdom"), ("table", "lock"), ("podium", "badge-first")]
@@ -22,7 +23,7 @@ struct TourView: View {
                         Image(pages[index].1)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 120, height: 120)
+                            .frame(width: sizeClass == .compact ? 64 : 120, height: sizeClass == .compact ? 64 : 120)   // sideways (#22)
                             .accessibilityHidden(true)
                         Text(t("tour.\(pages[index].0).t")).font(.fair(30))
                         Text(t("tour.\(pages[index].0).d")).font(.text(17)).foregroundStyle(Theme.muted)

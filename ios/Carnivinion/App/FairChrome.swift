@@ -9,6 +9,9 @@ struct FairBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @Environment(\.scenePhase) private var phase
+    /// A few points of depth when the phone is tilted (#20), only while the app is in front.
+    @State private var tilt = FairTilt()
 
     private var rise: CGFloat { reduceMotion || lowPower ? 0 : min(40, max(0, depth / 7)) }
 
@@ -17,8 +20,8 @@ struct FairBackground: View {
             LinearGradient(stops: [.init(color: Theme.sky1, location: 0), .init(color: Theme.sky2, location: 0.75)],
                            startPoint: .top, endPoint: .bottom)
             GeometryReader { geo in
-                // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene
-                let scale = max(geo.size.width / 1440, geo.size.height / 1000)
+                // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene, a little wider for the tilt
+                let scale = max((geo.size.width + 12) / 1440, geo.size.height / 1000)
                 TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion || lowPower)) { timeline in
                     let time = reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate
                     ZStack(alignment: .topLeading) {
@@ -31,7 +34,8 @@ struct FairBackground: View {
                     }
                     .frame(width: 1440, height: 1000, alignment: .topLeading)
                     .scaleEffect(scale, anchor: .topLeading)
-                    .offset(x: (geo.size.width - 1440 * scale) / 2, y: geo.size.height - 1000 * scale - rise)
+                    .offset(x: (geo.size.width - 1440 * scale) / 2 + tilt.shift.width,
+                            y: geo.size.height - 1000 * scale - rise + tilt.shift.height)
                 }
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
@@ -42,6 +46,8 @@ struct FairBackground: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
+        .onChange(of: !reduceMotion && !lowPower && phase == .active, initial: true) { _, moving in tilt.run(moving) }
+        .onDisappear { tilt.run(false) }
     }
 
     /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
@@ -93,20 +99,25 @@ struct FairBackground: View {
 struct FairHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(DrawFlow.self) private var flow
+    @Environment(\.verticalSizeClass) private var sizeClass
     @State private var musicOpen = false
+
+    /// A phone turned sideways (#22): one low row, the steps between the name and the buttons.
+    private var compact: Bool { sizeClass == .compact }
+    private var steps: Bool { model.tab == .kingdom && !model.playableBoxes.isEmpty }
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 10) {
+            HStack(spacing: compact ? 14 : 10) {
                 // back to the wheel, like the website's name at the top (web `goHome`)
                 Button {
                     model.tab = .kingdom
                     model.goHome = true
                 } label: {
                     HStack(spacing: 10) {
-                        Image("brand").resizable().frame(width: 34, height: 34).accessibilityHidden(true)
+                        Image("brand").resizable().frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
                         Text("Carnivinion")
-                            .font(.fair(27, relativeTo: .title2))
+                            .font(.fair(compact ? 22 : 27, relativeTo: .title2))
                             .foregroundStyle(Theme.redText)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
@@ -115,7 +126,7 @@ struct FairHeader: View {
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("Carnivinion")
                 .accessibilityAddTraits(.isHeader)
-                Spacer()
+                if compact && steps { StepBar(flow: flow) } else { Spacer() }
                 Button { musicOpen.toggle() } label: {
                     Image("lute").resizable().frame(width: 24, height: 24)
                         .frame(width: 40, height: 40)
@@ -134,11 +145,11 @@ struct FairHeader: View {
                 }
                 LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip().frame(minHeight: 44).contentShape(Rectangle()) }
             }
-            if model.tab == .kingdom && !model.playableBoxes.isEmpty { StepBar(flow: flow) }
+            if steps && !compact { StepBar(flow: flow) }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .padding(.top, compact ? 4 : 12)
+        .padding(.bottom, compact ? 2 : 8)
         // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
         .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
         .overlay(alignment: .bottom) {
@@ -255,6 +266,8 @@ struct Garland: View {
 struct FairTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A phone turned sideways (#22): the label beside the icon, a lower bar.
+    @Environment(\.verticalSizeClass) private var sizeClass
 
     /// Each tab with its web icon and label key.
     private let tabs: [(AppTab, [String])] = [(.kingdom, ["kingdom", "navKingdom"]), (.podium, ["saved", "navPodium"]),
@@ -266,7 +279,8 @@ struct FairTabBar: View {
                 let (tab, icon, label) = (tabs[index].0, tabs[index].1[0], tabs[index].1[1])
                 let current = model.tab == tab
                 Button { FairAudio.shared.play(.tap); model.tab = tab } label: {
-                    VStack(spacing: 2) {
+                    let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+                    layout {
                         Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26,
                             height: 26).accessibilityHidden(true)
                             .overlay(alignment: .top) {
@@ -282,8 +296,8 @@ struct FairTabBar: View {
                             .minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: 180)
-                    .padding(.top, 8)
-                    .padding(.bottom, 9)
+                    .padding(.top, sizeClass == .compact ? 5 : 8)
+                    .padding(.bottom, sizeClass == .compact ? 3 : 9)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -335,6 +349,9 @@ struct TentButton: View {
     /// For UI tests; the primary button is always "primaryAction".
     var id = ""
     let action: () -> Void
+    /// A phone turned sideways (#22): a lower roof.
+    @Environment(\.verticalSizeClass) private var sizeClass
+    private var roof: CGFloat { sizeClass == .compact ? (primary ? 28 : 22) : (primary ? 44 : 34) }
 
     var body: some View {
         Button(action: action) {
@@ -349,7 +366,7 @@ struct TentButton: View {
                 .background(TentBody(primary: primary))
                 .overlay(alignment: .top) {
                     TentRoof(primary: primary)
-                        .frame(height: primary ? 44 : 34)
+                        .frame(height: roof)
                         .padding(.horizontal, primary ? -11 : -9)
                         .alignmentGuide(.top) { $0[.bottom] - 1 }
                 }
@@ -358,7 +375,7 @@ struct TentButton: View {
                 .shadow(color: Color(hex: 0x1E1208).opacity(0.5), radius: 4, y: 6)
         }
         .buttonStyle(PressStyle())
-        .padding(.top, primary ? 44 : 34)
+        .padding(.top, roof)
         .accessibilityIdentifier(primary ? "primaryAction" : id)
     }
 

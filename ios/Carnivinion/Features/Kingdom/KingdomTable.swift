@@ -11,11 +11,15 @@ struct KingdomTable: View {
     let open: (String) -> Void
     let reroll: () -> Void
 
+    @Environment(\.verticalSizeClass) private var sizeClass
+
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
-    /// Two piles a row on a phone; as many as fit (up to five, the web's wide grid) on an iPad or the open iPhone Duo.
-    private var columns: Int { min(5, max(2, Int((inner - 8 + gap) / (190 + gap)))) }
-    private var kingdomWidth: CGFloat { min(190, (inner - 8 - gap * Double(columns - 1)) / Double(columns)) }
+    /// A pile at most this wide; a phone sideways keeps them as small as upright, so a whole pile fits the low screen (#22).
+    private var most: CGFloat { sizeClass == .compact ? 150 : 190 }
+    /// Two piles a row on a phone; as many as fit (up to five, the web's wide grid) on an iPad, the open iPhone Duo or a phone sideways.
+    private var columns: Int { min(5, max(2, Int((inner - 8 + gap) / (most + gap)))) }
+    private var kingdomWidth: CGFloat { min(most, (inner - 8 - gap * Double(columns - 1)) / Double(columns)) }
     private var smallWidth: CGFloat { min(128, (inner - 3 * gap) / 4) }
 
     var body: some View {

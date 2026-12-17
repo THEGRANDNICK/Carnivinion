@@ -11,6 +11,7 @@ struct KingdomView: View {
     @State private var askResult = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
+    @State private var sharing = false
 
     var body: some View {
         Group {
@@ -53,6 +54,9 @@ struct KingdomView: View {
                 ResultSheet(gameID: id).environment(model).overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
             }
         })
+        .sheet(isPresented: $sharing) {
+            if let kingdom = model.currentGame?.kingdom { ShareSheet(kingdom: kingdom).environment(model) }
+        }
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews { FameSheet(leader: news.leader, gained: news.gained) {} }
         })
@@ -159,9 +163,11 @@ struct KingdomView: View {
                         TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
                     }
                 case .kingdom:
+                    TentButton(title: t("result")) { resultFor = model.currentGameID.map { .result($0) } }
                     TentButton(title: t("newRound"), primary: true) {
                         if model.asksForResult { askResult = true } else { flow.newRound() }
                     }
+                    TentButton(title: t("share")) { sharing = true }
                 }
             }
         }

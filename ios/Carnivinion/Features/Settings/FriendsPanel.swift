@@ -11,6 +11,7 @@ struct FriendsPanel: View {
     @State private var name = ""
     @State private var working = false
     @State private var armed: String?
+    @State private var showCode = false
     @FocusState private var field: Field?
 
     private enum Field { case repo, token, name }
@@ -85,8 +86,10 @@ struct FriendsPanel: View {
                 }
             }
             PanelRow(title: "") {
+                Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
                 Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
             }
+            .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
         }
         .task(id: armed) {
             guard armed != nil else { return }
@@ -202,6 +205,24 @@ struct ClaimSheet: View {
             Button(t("syncNewDevice")) { Task { await sync.claim(nil, model: model) } }
                 .buttonStyle(StallButtonStyle())
                 .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// "Sync-Code für Freunde" (web `syncCodeSheet`): friends scan it once and are in the same sync.
+struct SyncCodeSheet: View {
+    let repo: String
+
+    var body: some View {
+        ParchmentSheet(title: t("syncCode")) {
+            VStack(spacing: 12) {
+                Text("🔄 " + repo).font(.fair(18))
+                if let token = FriendsSync.token, let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys]) {
+                    QRCodeView(text: websiteURL + "#y=" + ShareCode.base64URL([UInt8](json))).frame(width: 260, height: 260)
+                }
+                Text(t("syncCodeHint")).font(.text(15)).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 }

@@ -5,6 +5,8 @@ import SwiftUI
 struct FairBackground: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// In Low Power Mode the sky stands still.
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
         ZStack {
@@ -13,7 +15,7 @@ struct FairBackground: View {
             GeometryReader { geo in
                 // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene
                 let scale = max(geo.size.width / 1440, geo.size.height / 1000)
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+                TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion || lowPower)) { timeline in
                     let time = reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate
                     ZStack(alignment: .topLeading) {
                         clouds(time)
@@ -32,6 +34,9 @@ struct FairBackground: View {
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
     }
 
     /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
@@ -108,7 +113,9 @@ struct FairHeader: View {
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(t("music"))
                 .accessibilityValue(model.settings.music ? t("on") : t("off"))
-                .popover(isPresented: $musicOpen) { MusicPanel().presentationCompactAdaptation(.popover) }
+                .popover(isPresented: $musicOpen) {
+                    MusicPanel().presentationCompactAdaptation(.popover).presentationBackground(Theme.surface)
+                }
                 LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip() }
             }
             if model.tab == .kingdom && !model.playableBoxes.isEmpty { StepBar(flow: flow) }
@@ -229,6 +236,7 @@ struct Garland: View {
 /// The bottom bar (web `nav.tabs`): cream with a wooden edge, the web's icons, a raven on the open tab.
 struct FairTabBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Each tab with its web icon and label key.
     private let tabs: [(AppTab, [String])] = [(.kingdom, ["kingdom", "navKingdom"]), (.podium, ["saved", "navPodium"]),
@@ -269,7 +277,7 @@ struct FairTabBar: View {
         .background(Theme.surface.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(Theme.wood).frame(height: 3) }
         .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
-        .animation(.spring(duration: 0.45, bounce: 0.4), value: model.tab)
+        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
     }
 }
 
@@ -448,6 +456,7 @@ struct WoodSegment<Value: Hashable>: View {
                                     .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
                             }
                         }
+                        .contentShape(HitArea(dy: 10))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])

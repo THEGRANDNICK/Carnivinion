@@ -140,6 +140,7 @@ struct StepperRow: View {
                 .background(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 9, bottomTrailingRadius: 9,
                                                    topTrailingRadius: 4).fill(Theme.lightWood))
                 .shadow(color: .black.opacity(0.45), radius: 1.5, y: 2)
+                .contentShape(HitArea(dx: 5, dy: 5))
         }
         .buttonStyle(PressStyle())
     }
@@ -166,9 +167,11 @@ struct WoodSwitch: View {
                     .padding(3)
             }
             .frame(width: 58, height: 30)
+            .contentShape(HitArea(dy: 7))
             .animation(.spring(duration: 0.18, bounce: 0.4), value: isOn)
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isOn)
         .accessibilityRepresentation { Toggle(label, isOn: $isOn) }
     }
 }
@@ -195,9 +198,19 @@ struct StallButtonStyle: ButtonStyle {
             .clipShape(shape)
             .overlay(shape.strokeBorder(Theme.wood, lineWidth: 1.5))
             .shadow(color: .black.opacity(current ? 0.35 : 0.2), radius: 1.5, y: 2)
+            .contentShape(HitArea(dy: 4))
             .offset(y: configuration.isPressed ? 2 : 0)
             .onChange(of: configuration.isPressed) { _, pressed in if !pressed { FairAudio.shared.play(.tap) } }
     }
+}
+
+/// Where a small wooden control takes a tap: what is drawn plus some room around it, so the target is 44 points
+/// without making the control bigger.
+struct HitArea: Shape {
+    var dx: CGFloat = 0
+    var dy: CGFloat
+
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -dx, dy: -dy)) }
 }
 
 /// A big title on the sky for a settings group (web `.cathead`) and a smaller one inside it (web `.subhead`).

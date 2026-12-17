@@ -116,6 +116,13 @@ struct Randomizer<G: RandomNumberGenerator> {
         for card in cards { seen.lastGame[card] = seen.game }
     }
 
+    /// "n of m cards of your boxes were dealt in this round" (web `seenRotation`): the kingdom cards seen after the longest-waiting one.
+    func seenCount() -> (n: Int, m: Int) {
+        let own = Set(ownedBoxes().flatMap(boxCards)).filter(isKingdom)
+        let oldest = own.map { seen.lastGame[$0] ?? -1 }.min() ?? -1
+        return (own.filter { (seen.lastGame[$0] ?? -1) > oldest }.count, own.count)
+    }
+
     // MARK: rules
 
     func meets(_ rule: String, _ key: String) -> Bool {

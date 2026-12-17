@@ -11,10 +11,11 @@ struct PodiumView: View {
     @State private var armed: Sweep?
     @State private var sheet: PodiumSheet?
     @State private var fame = false
+    @State private var sharing = false
     @Environment(FriendsSync.self) private var friends
 
     enum Page: Hashable { case history, favorites, podium }
-    enum Sweep: Hashable { case noResult, all, game(UUID) }
+    enum Sweep: Hashable { case noResult, all, game(UUID), favorite(UUID) }
 
     var body: some View {
         ScrollView {
@@ -26,8 +27,15 @@ struct PodiumView: View {
                 case .podium:
                     PodiumStandings { sheet = $0 }
                         .task { await friends.sync(model) }   // the friends' newest results first, like the web
+                    if model.history.contains(where: { $0.result != nil }) {
+                        Button { sharing = true } label: { Label(t("shareScores"), systemImage: "square.and.arrow.up") }
+                            .buttonStyle(StallButtonStyle())
+                    }
                 case .history: list(model.history, empty: EmptyState(icon: "clock.arrow.circlepath", text: t("noHistory")))
-                case .favorites: list(model.history.filter(\.favorite), empty: EmptyState(icon: "star", text: t("noFav")))
+                case .favorites:
+                    ForEach(model.settings.favorites) { favoriteCard($0) }
+                    list(model.history.filter(\.favorite),
+                         empty: model.settings.favorites.isEmpty ? EmptyState(icon: "star", text: t("noFav")) : nil)
                 }
             }
             .padding(.horizontal, 14)
@@ -49,6 +57,7 @@ struct PodiumView: View {
             .environment(model)
             .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
         })
+        .sheet(isPresented: $sharing) { ScoreShareSheet().environment(model) }
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) { page = .podium }
@@ -64,7 +73,7 @@ struct PodiumView: View {
     }
 
     @ViewBuilder
-    private func list(_ games: [Game], empty: EmptyState) -> some View {
+    private func list(_ games: [Game], empty: EmptyState?) -> some View {
         if games.isEmpty {
             empty
         } else {
@@ -88,6 +97,7 @@ struct PodiumView: View {
             armed = nil
             switch sweep {
             case .game(let id): model.deleteGame(id)
+            case .favorite(let id): model.settings.favorites.removeAll { $0.id == id }
             case .noResult: model.deleteGamesWithoutResult()
             case .all: model.clearHistory()
             }
@@ -109,6 +119,8 @@ struct PodiumView: View {
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
             if let result = game.result { resultLine(result) }
+            // a friend's result without its kingdom has nothing to open (web `noKingdomShared`)
+            if game.kingdom.supply.isEmpty { Text(t("noKingdomShared")).font(.text(14)).foregroundStyle(Theme.muted) }
             // side by side, or one under the other at the largest text sizes so nothing is cut
             let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 : AnyLayout(WrapLayout(spacing: 8, leading: true))
@@ -119,24 +131,51 @@ struct PodiumView: View {
                         Label(t("result"), systemImage: "crown.fill")
                     }
                 }
-                Button { toggleFavorite(game) } label: {
-                    Label(t("favorite"), systemImage: game.favorite ? "star.fill" : "star")
+                if !game.kingdom.supply.isEmpty {
+                    Button { toggleFavorite(game) } label: {
+                        Label(t("favorite"), systemImage: game.favorite ? "star.fill" : "star")
+                    }
+                    .accessibilityAddTraits(game.favorite ? .isSelected : [])
                 }
-                .accessibilityAddTraits(game.favorite ? .isSelected : [])
                 if page == .history { sweepButton(.game(game.id), t("del")) }
             }
             .buttonStyle(StallButtonStyle())
             .padding(.top, 6)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .onTapGesture { model.open(game) }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: t("open")) { model.open(game) }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
-        .shadow(color: .black.opacity(0.18), radius: 8, y: 6)
+        .modifier(GameCard(open: game.kingdom.supply.isEmpty ? nil : { model.open(game) }))
+    }
+
+    /// A kingdom kept by name (web `ST.favorites`): it opens on the table; "Löschen" takes it away.
+    private func favoriteCard(_ favorite: Favorite) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            WrapLayout(spacing: 6, leading: true) {
+                ForEach(favorite.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
+            }
+            if !favorite.name.isEmpty { Text(favorite.name).font(.fair(19)).foregroundStyle(Theme.text) }
+            Text(summary(favorite.kingdom))
+                .font(.text(15.5))
+                .foregroundStyle(Theme.text)
+            sweepButton(.favorite(favorite.id), t("del")).padding(.top, 6)
+        }
+        .modifier(GameCard { model.open(favorite) })
+    }
+
+    /// The cream card of a game or favourite; tapping it opens the kingdom, if there is one.
+    private struct GameCard: ViewModifier {
+        let open: (() -> Void)?
+
+        func body(content: Content) -> some View {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { open?() }
+                .accessibilityAddTraits(open == nil ? [] : .isButton)
+                .accessibilityAction(named: t("open")) { open?() }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 6)
+        }
     }
 
     /// "👑 Ann with Ben (31), Cid (20)" (web `.resline`).

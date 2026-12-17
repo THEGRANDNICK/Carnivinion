@@ -4,6 +4,7 @@ import XCTest
 final class DrawUITests: XCTestCase {
     func testDrawAKingdom() {
         let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
         app.launch()
         let settings = app.buttons["tab-settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))

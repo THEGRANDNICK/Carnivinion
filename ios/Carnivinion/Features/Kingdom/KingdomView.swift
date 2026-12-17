@@ -110,6 +110,7 @@ struct KingdomView: View {
             } else if let game = model.currentGame {
                 VStack(spacing: 0) {
                     roundRow(game.kingdom).padding(.top, 8)
+                    if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) },
                                  reroll: { flow.rerollCards() })
@@ -128,15 +129,14 @@ struct KingdomView: View {
         }
         return HStack(spacing: 8) {
             ForEach(boxes.isEmpty ? kingdom.boxes : boxes, id: \.self) { box in
-                Emblem(box: box, size: 40).accessibilityLabel(model.boxName(box)).accessibilityHidden(false)
+                Emblem(box: box, size: 40)
             }
-            if let mode = kingdom.mode {
-                Plaque(text: kingdom.recommended ?? t("mode.\(mode).n"), size: 16).rotationEffect(.degrees(-0.5))
-            }
+            ModePlaque(kingdom: kingdom)
             Spacer(minLength: 0)
             WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
                 .accessibilityLabel(t("sortShort"))
         }
+        .boxSheets()
     }
 
     /// The owner's line and the data credits under the table (web `.copyline`).
@@ -322,6 +322,10 @@ struct CardSheet: View {
     let key: String
     @State private var picked: PhotosPickerItem?
     @State private var rulebook: RulebookKey?
+    /// A member of the card's group, tapped under "Part of".
+    @State private var member: CardKey?
+    @State private var choosing = false
+    @State private var chosen: String?
 
     var body: some View {
         NavigationStack {
@@ -339,13 +343,18 @@ struct CardSheet: View {
                             Text(card.t.map(model.typeName).joined(separator: " · "))
                                 .foregroundStyle(Palette.textSecondary)
                         }
-                        if let box = model.data.boxID(of: key) {
-                            Text(model.boxName(box))
+                        // the box and the name in the other language (web `.sub`)
+                        let other: String? = card.n.count > 1 ? card.n[1 - Lang.index] : nil
+                        let named: [String] = [model.data.boxID(of: key).map(model.boxName),
+                                               other.flatMap { $0 == model.cardName(key) ? nil : "(\($0))" }].compactMap { $0 }
+                        if !named.isEmpty {
+                            Text(named.joined(separator: " "))
                                 .font(.subheadline)
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         Text(Lang.plain(Lang.pick(card.d)))
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        extras(card)
                         links(card)
                     }
                     photoButtons
@@ -366,6 +375,28 @@ struct CardSheet: View {
             }
         }
         .overlay(alignment: .bottom) { ToastView(announce: false) }
+    }
+
+    /// The extra rules folded away, and the other cards of its group (web `details`, `partOf`).
+    @ViewBuilder private func extras(_ card: Card) -> some View {
+        let rules = card.x ?? []
+        let localized = Lang.index < rules.count ? rules[Lang.index] : nil
+        if let extra = [localized, rules.first ?? nil].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
+            DisclosureGroup(t("details")) {
+                Text(Lang.plain(extra)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+            }
+            .tint(Theme.text)
+        }
+        let members = card.g.flatMap { model.data.groups[$0] }?.filter { $0 != key && model.data.cards[$0] != nil } ?? []
+        if !members.isEmpty {
+            Text(t("partOf") + ":").font(.text(15).weight(.bold)).padding(.top, 4)
+            WrapLayout(spacing: 8, lineSpacing: 8, leading: true) {
+                ForEach(members, id: \.self) { other in
+                    Button(model.cardName(other)) { member = CardKey(id: other) }.woodChip()
+                }
+            }
+            .sheet(item: $member) { CardPager(start: $0.id, keys: []).environment(model).environment(assets) }
+        }
     }
 
     /// The Dominion Strategy wiki page and, when imported, the box's rulebook (owned edition first).
@@ -408,11 +439,22 @@ struct CardSheet: View {
         VStack(spacing: 8) {
             Button(kingdom.locked.contains(key) ? t("unkeep") : t("keep")) { model.toggleLock(key) }
                 .buttonStyle(StallButtonStyle())
-            Button(t("replace")) {
-                model.replace(key)
-                dismiss()
+            HStack(spacing: 8) {
+                Button(t("replace")) {
+                    model.replace(key)
+                    dismiss()
+                }
+                Button(t("replaceWith")) { choosing = true }
             }
             .buttonStyle(StallButtonStyle())
+            .sheet(isPresented: $choosing, onDismiss: {
+                guard let chosen else { return }
+                self.chosen = nil
+                model.replace(key, with: chosen)
+                dismiss()
+            }, content: {
+                ReplacePicker(key: key) { chosen = $0 }.environment(model).environment(assets)
+            })
             Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), role: .destructive) {
                 model.toggleBlock(key)
                 dismiss()

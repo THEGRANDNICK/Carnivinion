@@ -4,6 +4,7 @@ import XCTest
 final class SettingsUITests: XCTestCase {
     func testGroupButtonsScrollToTheirGroup() {
         let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
         app.launch()
         app.buttons["tab-settings"].tap()
         var shownButton = app.buttons["group-coll"]

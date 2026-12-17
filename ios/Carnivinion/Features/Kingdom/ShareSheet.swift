@@ -4,10 +4,13 @@ import SwiftUI
 /// The website's address; share links open there, and the app reads them back when scanned.
 let websiteURL = "https://thegrandnick.github.io/Carnivinion/"
 
-/// "Teilen" on the table (web `share`): the kingdom as QR code and link, the same `#c=` code as the website.
+/// "Teilen" on the table (web `share`): the kingdom as QR code and link, the same `#c=` code as the website,
+/// and "Favorit speichern" to keep it by name without playing it (web `favSheet`).
 struct ShareSheet: View {
     @Environment(AppModel.self) private var model
     let kingdom: Kingdom
+    @State private var favName = ""
+    @State private var saved = false
 
     var body: some View {
         let url = websiteURL + "#c=" + ShareCode(data: model.data).encode(kingdom)
@@ -28,9 +31,22 @@ struct ShareSheet: View {
                 .buttonStyle(StallButtonStyle())
                 Text(t("scanInApp")).font(.text(14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 Text(summary).font(.text(14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).textSelection(.enabled)
+                Text(t("saveFav")).font(.fair(20)).padding(.top, 10).accessibilityAddTraits(.isHeader)
+                HStack {
+                    TextField(t("favName"), text: $favName).fairField().submitLabel(.done)
+                    Button {
+                        model.saveFavorite(kingdom, name: favName)
+                        saved = true
+                    } label: {
+                        Label(t("favorite"), systemImage: saved ? "star.fill" : "star")
+                    }
+                    .buttonStyle(StallButtonStyle())
+                    .disabled(saved)
+                }
             }
             .frame(maxWidth: .infinity)
         }
+        .onAppear { favName = kingdom.boxes.map(model.boxName).joined(separator: " + ") }
         .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
     }
 

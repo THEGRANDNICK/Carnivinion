@@ -24,10 +24,10 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
                         section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { RulebooksPanel(); blocked }
+                        section("cards") { CatalogPanel(); RulebooksPanel(); blocked }
                         section("pics") { PicturesPanel() }
                         section("friends") { FriendsPanel() }
-                        section("app") { app }
+                        section("app") { app; BackupPanel() }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
                             .font(.text(13.5))
                             .foregroundStyle(Theme.muted)
@@ -114,6 +114,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .boxSheets()
         PanelHint(text: t("collectionHint"))
     }
 
@@ -259,7 +260,7 @@ struct SettingsView: View {
             PanelRow(title: t("sheltersS")) { WoodSegment(selection: $model.settings.shelters, options: choices) }
             SwitchRow(title: t("noAttacks"), isOn: $model.settings.noAttacks)
             SwitchRow(title: t("reactPair"), isOn: $model.settings.reactionWithAttack)
-            SwitchRow(title: t("noRepeat"), isOn: $model.settings.noRepeat)
+            SeenRows()
         }
     }
 
@@ -308,6 +309,7 @@ struct SettingsView: View {
             PanelRow(title: t("language")) {
                 LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
             }
+            PanelRow(title: t("tutAgain")) { Button(t("tutTitle")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()) }
             SwitchRow(title: t("sound"), isOn: $model.settings.sound)
             SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
             PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }

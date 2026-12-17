@@ -9,8 +9,12 @@ enum AppTab: Hashable {
 /// The app's state: card data, settings, seen rotation and history. Everything stays on the device.
 @Observable
 final class AppModel {
-    let data: CardData
-    var settings: Settings
+    /// The card data with the players' own cards added (web `registerCustom`).
+    private(set) var data: CardData
+    @ObservationIgnored private let baseData: CardData
+    var settings: Settings {
+        didSet { if settings.custom != oldValue.custom { data = baseData.adding(settings.custom, boxName: Self.customBoxName) } }
+    }
     var seen: SeenRotation
     var history: [Game]
     var currentGameID: UUID?
@@ -23,9 +27,11 @@ final class AppModel {
     private let directory: URL
 
     init(data: CardData = .load(), directory: URL = AppModel.defaultDirectory) {
-        self.data = data
+        baseData = data
         self.directory = directory
-        settings = Self.read(Settings.self, from: directory.appendingPathComponent("settings.json")) ?? Settings()
+        let settings = Self.read(Settings.self, from: directory.appendingPathComponent("settings.json")) ?? Settings()
+        self.settings = settings
+        self.data = data.adding(settings.custom, boxName: Self.customBoxName)
         seen = Self.read(SeenRotation.self, from: directory.appendingPathComponent("seen.json")) ?? SeenRotation()
         let games = Self.read([Game].self, from: directory.appendingPathComponent("history.json")) ?? []
         history = games
@@ -124,6 +130,7 @@ final class AppModel {
     func play(_ shared: Kingdom, scanned: Bool = false) {
         var engine = self.engine()
         var kingdom = shared
+        kingdom.shared = !scanned
         engine.resolve(&kingdom, pool: engine.pool(kingdom.boxes.isEmpty ? engine.ownedBoxes() : kingdom.boxes), fresh: false)
         if scanned {
             kingdom.players = settings.players
@@ -134,6 +141,60 @@ final class AppModel {
             toast = t("playersFrom", ["n": "\(kingdom.players)"])
         }
         let game = Game(kingdom: kingdom)
+        history.insert(game, at: 0)
+        trimHistory()
+        open(game)
+    }
+
+    /// "Play this" on a rulebook kingdom (web `data-playoff`): on the table, its cards count as seen.
+    func playRecommended(_ recommended: RecommendedKingdom) {
+        var engine = self.engine()
+        let kingdom = engine.kingdom(from: recommended, boxes: nil)
+        engine.markSeen(kingdom.supply + kingdom.landscapes)
+        seen = engine.seen
+        play(kingdom)
+    }
+
+    // MARK: own cards
+
+    /// Adds or changes an own card; its box counts as owned from then on (web `savecustom`).
+    func saveCustom(_ card: CustomCard) {
+        if let index = settings.custom.firstIndex(where: { $0.id == card.id }) {
+            settings.custom[index] = card
+        } else {
+            settings.custom.append(card)
+        }
+        settings.owned.insert("custom")
+    }
+
+    func deleteCustom(_ id: String) { settings.custom.removeAll { $0.id == id } }
+
+    /// "My cards" in English and German, for the box of the own cards.
+    private static var customBoxName: [String?] {
+        ["en", "de"].map { code in
+            Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:))?
+                .localizedString(forKey: "customBox", value: nil, table: nil)
+        }
+    }
+
+    /// A friend's results from a `#s=` code or file (web `mergeAny`): merged, with "3 games added · 2 already there".
+    /// Nil if it is no results code.
+    func mergeScores(_ code: String) -> ScoreShare.Unpacked? {
+        guard let shared = ScoreShare.unpack(code.removingPercentEncoding ?? code, codes: ShareCode(data: data)) else { return nil }
+        let (added, known) = ScoreShare.merge(shared, into: &history, people: &settings.people)
+        toast = "\(added) \(t("scoresMerged"))" + (known > 0 ? " · \(known) \(t("scoresKnown"))" : "")
+        return shared
+    }
+
+    /// Keeps a kingdom by name in the favourites, without playing it (web `savefav`).
+    func saveFavorite(_ kingdom: Kingdom, name: String) {
+        settings.favorites.insert(Favorite(name: name.trimmingCharacters(in: .whitespaces), kingdom: kingdom), at: 0)
+        toast = t("saved")
+    }
+
+    /// A favourite goes on the table as a new game (web `data-open` on a favourite).
+    func open(_ favorite: Favorite) {
+        let game = Game(kingdom: favorite.kingdom)
         history.insert(game, at: 0)
         trimHistory()
         open(game)
@@ -165,6 +226,31 @@ final class AppModel {
         history.removeAll { $0.id == id }
         syncLater()
     }
+
+    // MARK: backup
+
+    /// The json files of the backup .zip, as the website writes them (`exportPhotos`): own cards, and the games with a result.
+    var backupFiles: [String: Data] {
+        let encoder = JSONEncoder()
+        return ["carnivinion-custom.json": (try? encoder.encode(settings.custom)) ?? Data("[]".utf8),
+                "carnivinion-games.json": (try? encoder.encode(BackupGames(people: settings.people, history: history))) ?? Data("{}".utf8)]
+    }
+
+    /// Takes in a backup's json files like the web's import: own cards and games with the same id are replaced, the rest added.
+    func restore(_ files: [String: Data]) {
+        let decoder = JSONDecoder()
+        if let json = files["carnivinion-custom.json"], let cards = try? decoder.decode([CustomCard].self, from: json) {
+            cards.forEach(saveCustom)
+        }
+        if let json = files["carnivinion-games.json"], let games = try? decoder.decode(BackupGames.self, from: json) {
+            games.merge(into: &history, people: &settings.people)
+            settings.fame = Podium.fame(playedGames, owned: engine().ownedBoxes())
+        }
+    }
+
+    /// The tour on the first start (web `tutSeen`), not for someone who played before the app had it; or asked for again.
+    var showsTour: Bool { tourAgain || (!settings.tutSeen && history.isEmpty) }
+    var tourAgain = false
 
     // MARK: friends sync
 

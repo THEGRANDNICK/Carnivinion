@@ -12,6 +12,8 @@ final class Assets {
         var new = 0, updated = 0
         /// File name and the string key of the reason.
         var skipped: [(String, String)] = [], failed: [(String, String)] = []
+        /// The backup's `carnivinion-games.json` and `carnivinion-custom.json`, by name, for the app model to take in.
+        var backup: [String: Data] = [:]
     }
 
     private(set) var keys: Set<String> = []
@@ -112,7 +114,9 @@ final class Assets {
                     if entry.name.hasPrefix("/") || entry.name.split(separator: "/").contains("..") {
                         report.failed.append((entry.name, "rUnsafe"))
                     } else if let reason = AssetNames.systemReason(entry.name) {
-                        if !reason.isEmpty { report.skipped.append((entry.name, reason)) }
+                        if !reason.isEmpty { report.skipped.append((entry.name, reason)) } else {
+                            report.backup[String(entry.name.split(separator: "/").last ?? "")] = zip.contents(of: entry)
+                        }
                     } else {
                         await take(entry.name, names: names, into: &report) { zip.contents(of: entry) }
                     }
@@ -122,6 +126,31 @@ final class Assets {
             }
         }
         return report
+    }
+
+    /// Everything in one .zip like the web's "Save backup" (`exportPhotos`): pictures and rulebooks named by their key with ":"
+    /// written as "~", and the given json files. Nil when it could not be written.
+    func backup(_ files: [String: Data]) async -> URL? {
+        let pictures = keys.sorted().map { key in
+            (key.replacingOccurrences(of: ":", with: "~").replacingOccurrences(of: "[/\\\\*?\"<>|]", with: "-", options: .regularExpression)
+                + (key.hasPrefix("rule:") ? ".pdf" : ".jpg"), url(key))
+        }
+        return await Task.detached {
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent("carnivinion-kartenfotos.zip")
+            guard FileManager.default.createFile(atPath: out.path, contents: nil),
+                  let handle = try? FileHandle(forWritingTo: out) else { return nil }
+            defer { try? handle.close() }
+            var failed = false
+            var zip = ZipWriter { data in
+                do { try handle.write(contentsOf: data) } catch { failed = true }
+            }
+            for (name, file) in pictures {
+                if let data = try? Data(contentsOf: file) { zip.add(name, data) }
+            }
+            for (name, data) in files.sorted(by: { $0.key < $1.key }) { zip.add(name, data) }
+            zip.finish()
+            return failed ? nil : out
+        }.value
     }
 
     private func take(_ name: String, names: AssetNames, into report: inout Report, read: @escaping @Sendable () -> Data?) async {

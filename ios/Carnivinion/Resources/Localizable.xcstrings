@@ -1395,6 +1395,23 @@
         }
       }
     },
+    "backupHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder, Regelhefte, eigene Karten und die gespielten Partien in einer .zip – für ein anderes Handy oder für deine Freunde."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures, rulebooks, your own cards and the finished games in one .zip – to move them to another phone or give them to friends."
+          }
+        }
+      }
+    },
     "badgesT": {
       "extractionState": "manual",
       "localizations": {
@@ -7515,6 +7532,23 @@
         }
       }
     },
+    "restoreBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherung laden (.zip)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load backup (.zip)"
+          }
+        }
+      }
+    },
     "result": {
       "extractionState": "manual",
       "localizations": {
@@ -9721,6 +9755,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deal cards"
+          }
+        }
+      }
+    },
+    "tour.podium.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Spiel auf „Ergebnis“ tippen, Mitspieler wählen, Gewinner krönen. Das Podium zeigt, wer am häufigsten gewinnt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the game tap “Result”, pick the players and crown the winner. The Podium shows who wins most."
+          }
+        }
+      }
+    },
+    "tour.podium.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 · Wer hat gewonnen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 · Who won?"
+          }
+        }
+      }
+    },
+    "tour.table.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Königreich, Vorrat, Startdeck und alle Extras liegen bereit. Tippe eine Karte für den Text, sperre Karten, die bleiben sollen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kingdom, supply, starting deck and all extras lie ready. Tap a card for its text, lock cards you want to keep."
+          }
+        }
+      }
+    },
+    "tour.table.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 · Der Spieltisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 · The table"
+          }
+        }
+      }
+    },
+    "tour.welcome.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion stellt euch ein Dominion-Königreich zusammen – mit Glücksrad, Dosenwerfen und echtem Spieltisch. Hier eine kurze Tour."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion deals you a Dominion kingdom – with a wheel of fortune, a can toss and a real table. Here is a quick tour."
+          }
+        }
+      }
+    },
+    "tour.welcome.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen auf dem Jahrmarkt!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to the fair!"
+          }
+        }
+      }
+    },
+    "tour.wheel.d": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Rad entscheidet, wie viele Boxen ihr spielt, dann fallen die gezogenen Boxen vom Regal. Keine Zeit? Schalte in den Optionen den Schnellmodus ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wheel decides how many boxes you play, then the lucky boxes are knocked off the shelf. In a hurry? Switch on quick mode in the options."
+          }
+        }
+      }
+    },
+    "tour.wheel.t": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 · Glücksrad und Boxenwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 · Wheel and box toss"
           }
         }
       }

@@ -372,6 +372,9 @@ struct PlayerSheet: View {
                             }
                                 .joined(separator: ", "))
                                 .font(.text(13.5)).foregroundStyle(Theme.muted)
+                            // who entered it (web `addedBy`); older results do not know
+                            Text(game.result!.by.isEmpty ? t("addedUnknown") : t("addedBy", ["d": game.result!.by]))
+                                .font(.text(13.5)).foregroundStyle(Theme.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Button(t("result")) { show(.result(game.id)) }.buttonStyle(StallButtonStyle())

@@ -19,6 +19,15 @@ targets:
       - Carnivinion
     dependencies:
       - target: CarnivinionWidget   # the podium on the home screen
+    info:
+      path: Carnivinion/Info.plist   # written by xcodegen; merged with the INFOPLIST_KEY_ settings below
+      properties:
+        CFBundleDisplayName: Carnivinion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:   # carnivinion://…#c=… opens a kingdom, #s= results, #y= the friends sync
+          - CFBundleURLName: de.nicolasvogt.carnivinion
+            CFBundleURLSchemes: [carnivinion]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.nicolasvogt.carnivinion

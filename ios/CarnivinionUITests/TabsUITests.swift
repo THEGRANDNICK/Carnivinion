@@ -4,6 +4,7 @@ import XCTest
 final class TabsUITests: XCTestCase {
     func testAllFourTabsOpen() {
         let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
         app.launch()
         for tab in ["kingdom", "saved", "scan", "settings"] {
             let button = app.buttons["tab-\(tab)"]

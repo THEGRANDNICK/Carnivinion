@@ -4,6 +4,7 @@ import Foundation
 struct Card: Decodable {
     let n: [String?]   // name
     let d: [String?]   // card text (light HTML: <br>, <n>, <b> …)
+    let x: [String?]?  // extra rules, shown folded (web `c.x`)
     let t: [String]    // types, English
     let k: String      // K kingdom, L landscape, X extra, P prize, A ally, B boon/hex
     let c: String?     // cost, e.g. "4", "7*", "3+"

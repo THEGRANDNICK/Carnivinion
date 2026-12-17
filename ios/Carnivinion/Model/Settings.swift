@@ -77,8 +77,14 @@ struct Settings: Codable, Equatable {
     /// The number of boxes from the drum instead of the wheel (web `ST.pickManual`, `ST.pickN`).
     var pickManual = false
     var pickN = 2
+    /// The first-run tour was shown (web `ST.tutSeen`).
+    var tutSeen = false
     /// The friends sync of results (web `ST.sync`); repository and token are kept apart.
     var sync = SyncState()
+    /// Kingdoms kept by name, apart from the history (web `ST.favorites`).
+    var favorites: [Favorite] = []
+    /// The players' own cards (web `ST.custom`), dealt as the box "custom".
+    var custom: [CustomCard] = []
 
     init() {}
 
@@ -122,7 +128,10 @@ struct Settings: Codable, Equatable {
         fast = try c.decodeIfPresent(Bool.self, forKey: .fast) ?? d.fast
         pickManual = try c.decodeIfPresent(Bool.self, forKey: .pickManual) ?? d.pickManual
         pickN = try c.decodeIfPresent(Int.self, forKey: .pickN) ?? d.pickN
+        tutSeen = try c.decodeIfPresent(Bool.self, forKey: .tutSeen) ?? d.tutSeen
         sync = try c.decodeIfPresent(SyncState.self, forKey: .sync) ?? d.sync
+        favorites = try c.decodeIfPresent([Favorite].self, forKey: .favorites) ?? d.favorites
+        custom = try c.decodeIfPresent([CustomCard].self, forKey: .custom) ?? d.custom
     }
 }
 
@@ -155,6 +164,13 @@ struct Game: Codable, Equatable, Identifiable {
         result.map { PlayedGame(result: $0, date: $0.t > 0 ? Date(timeIntervalSince1970: $0.t / 1000) : date, boxes: kingdom.boxes,
                                 mode: kingdom.mode) }
     }
+}
+
+/// A kingdom saved by name (web `ST.favorites` entry `{id, name, k}`).
+struct Favorite: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name: String
+    var kingdom: Kingdom
 }
 
 /// The titles a player shows on the podium, chosen in the profile (web `ST.profiles[name]`).

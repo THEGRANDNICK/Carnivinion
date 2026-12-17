@@ -41,6 +41,7 @@ struct PicturesPanel: View {
             busy = true
             Task {
                 let done = await assets.importFiles(urls, names: AssetNames(data: model.data))
+                model.restore(done.backup)   // a backup zip also brings games and own cards
                 busy = false
                 report = ImportReport(report: done)
                 FairAudio.shared.fanfare()

@@ -1,9 +1,10 @@
 import AVFoundation
 import SwiftUI
+import UniformTypeIdentifiers
 import VisionKit
 
-/// Scannen (web `openScanner`): one camera for both, like the website. A QR code or link opens a kingdom or joins the
-/// friends sync; card names on the table are collected until "Königreich übernehmen".
+/// Scannen (web `openScanner`): one camera for both, like the website. A QR code or link opens a kingdom, joins the
+/// friends sync or brings in a friend's results (also as a file); card names on the table are collected until "Königreich übernehmen".
 struct ScanView: View {
     @Environment(AppModel.self) private var model
     @Environment(FriendsSync.self) private var friends
@@ -13,6 +14,10 @@ struct ScanView: View {
     @State private var allowed = false
     @State private var denied = false
     @State private var seen: Set<String> = []
+    /// The parts of a results code in several QR codes seen so far (web `SCANPARTS`).
+    @State private var parts: Set<Int> = []
+    @State private var partNote: String?
+    @State private var importing = false
 
     /// Built once: every card name folded and sorted.
     @State private var scan: TableScan?
@@ -28,6 +33,8 @@ struct ScanView: View {
                 }
                 .buttonBorderShape(.capsule)
                 .tint(Theme.red)
+                Button { importing = true } label: { Label(t("scanOpenFile"), systemImage: "doc") }
+                    .buttonStyle(StallButtonStyle())
                 if !found.isEmpty { foundList }
             }
             .padding(.horizontal, 14)
@@ -35,6 +42,10 @@ struct ScanView: View {
             .padding(.bottom, 20)
         }
         .fairParallax()
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            openFile(url)
+        }
         .task {
             if scan == nil { scan = TableScan(data: model.data) }
             // the scanner only starts once the camera may be used, so ask first
@@ -71,6 +82,7 @@ struct ScanView: View {
             }
             .onAppear { running = true }
             .onDisappear { running = false }
+            if let partNote { Text(partNote).font(.text(15).weight(.semibold)).foregroundStyle(Theme.text).halo() }
             Text(t("liveHint")).font(.text(14)).foregroundStyle(Theme.muted).halo()
         }
     }
@@ -115,11 +127,15 @@ struct ScanView: View {
         }
     }
 
-    /// A scanned or pasted code (web `handleScanned`): the sync link joins, a kingdom link goes on the table.
+    /// A scanned or pasted code (web `handleScanned`): the sync link joins, results are merged, a kingdom link goes on the table.
     private func handle(code text: String) async {
         if SyncCode.parse(text) != nil, text.contains("y=") || !text.contains("#") {
             running = false
             if await friends.join(text, model: model) { model.tab = .settings } else { running = true }
+            return
+        }
+        if let code = ShareCode.value(of: "s", in: text) {
+            mergeScores(code)
             return
         }
         guard let kingdom = ShareCode(data: model.data).kingdom(from: text) else {
@@ -130,6 +146,39 @@ struct ScanView: View {
         model.play(kingdom)
         FairAudio.shared.fanfare()
         model.toast = t("scanned")
+    }
+
+    /// Results from a code: merged at once; with more parts to come the camera keeps looking.
+    private func mergeScores(_ code: String) {
+        guard let shared = model.mergeScores(code) else {
+            model.toast = t("scanFail")
+            return
+        }
+        if shared.total > 1 {
+            parts.insert(shared.part)
+            if parts.count < shared.total {
+                partNote = t("codePart", ["i": "\(parts.count)", "n": "\(shared.total)"])
+                FairAudio.shared.play(.tin)
+                return
+            }
+        }
+        parts = []
+        partNote = nil
+        running = false
+        model.tab = .podium
+        FairAudio.shared.fanfare()
+    }
+
+    /// "Datei öffnen": the website's results file `carnivinion-….json` (web `data-scorefile`).
+    private func openFile(_ url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), let code = ScoreShare.code(inFile: data), model.mergeScores(code) != nil else {
+            model.toast = t("fileBad")
+            return
+        }
+        model.tab = .podium
+        FairAudio.shared.fanfare()
     }
 
     private func finish() {

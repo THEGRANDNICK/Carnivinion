@@ -213,6 +213,23 @@ struct ModeMenu: View {
             .rotationEffect(.degrees(-1.5))
         }
         .padding(.vertical, 4)
+        // what the mode does, and the box it still needs (web `modeGrid`)
+        Text(description)
+            .font(.text(14.5))
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .halo()
+            .padding(.horizontal, 20)
+    }
+
+    private var description: String {
+        let mode = model.settings.mode
+        let need: String? = switch model.engine().modeNeed(mode) {
+        case .box(let box): model.boxName(box)
+        case .landscapes: t("landscapes")
+        case nil: nil
+        }
+        return t("mode.\(mode).d") + (need.map { " – " + t("modeNeeds", ["x": $0]) } ?? "")
     }
 }
 

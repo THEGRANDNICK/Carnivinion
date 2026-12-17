@@ -47,6 +47,7 @@ struct BoxStage: View {
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 12)
+        .boxSheets()
     }
 
     /// Groups of six owned boxes as top, middle and bottom tier (web `pyramids`).

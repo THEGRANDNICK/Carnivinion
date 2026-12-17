@@ -64,6 +64,7 @@ struct RootView: View {
         .onChange(of: model.seen) { model.save() }
         .onChange(of: model.settings, initial: true) { syncAudio() }
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
+        .onOpenURL { url in Task { await openLink(url.absoluteString) } }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
@@ -75,6 +76,23 @@ struct RootView: View {
         // the picture offer waits until "Which device is this?" is answered
         .sheet(isPresented: Binding(get: { friends.offer && friends.claimable.isEmpty }, set: { if !$0 { friends.offer = false } })) {
             AssetOfferSheet().environment(model).environment(friends).environment(assets)
+        }
+        // the first-run tour; UI tests start with "-noTour"
+        .fullScreenCover(isPresented: Binding(get: { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") },
+                                              set: { if !$0 { model.settings.tutSeen = true; model.tourAgain = false } })) { TourView() }
+    }
+
+    /// A website link or `carnivinion://…` opened from outside, read like the website reads its address at start:
+    /// `#y=` joins the friends sync, `#s=` merges results, `#c=` / `#q=` put a kingdom on the table.
+    private func openLink(_ text: String) async {
+        if ShareCode.value(of: "y", in: text) != nil {
+            if await friends.join(text, model: model) { model.tab = .settings }
+        } else if let code = ShareCode.value(of: "s", in: text) {
+            if model.mergeScores(code) != nil { model.tab = .podium } else { model.toast = t("scanFail") }
+        } else if let kingdom = ShareCode(data: model.data).kingdom(from: text) {
+            model.play(kingdom)
+        } else {
+            model.toast = t("scanFail")
         }
     }
 

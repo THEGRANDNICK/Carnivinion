@@ -108,7 +108,31 @@ final class AppModel {
 
     func open(_ game: Game) {
         currentGameID = game.id
+        openedGame = game.id
         tab = .kingdom
+    }
+
+    /// A game opened from elsewhere (history, a code, a scan); the Königreich tab shows its table once.
+    var openedGame: UUID?
+
+    /// A kingdom from a link, QR code or the table scan goes on the table like a drawn one (web `loadShared`, `playKingdom`).
+    /// What it needs but does not say (a Bane, an Ally …) is filled in from the owned boxes.
+    func play(_ shared: Kingdom, scanned: Bool = false) {
+        var engine = self.engine()
+        var kingdom = shared
+        engine.resolve(&kingdom, pool: engine.pool(kingdom.boxes.isEmpty ? engine.ownedBoxes() : kingdom.boxes), fresh: false)
+        if scanned {
+            kingdom.players = settings.players
+            engine.markSeen(kingdom.supply + kingdom.landscapes)
+            seen = engine.seen
+        } else if kingdom.players != settings.players {
+            settings.players = kingdom.players
+            toast = t("playersFrom", ["n": "\(kingdom.players)"])
+        }
+        let game = Game(kingdom: kingdom)
+        history.insert(game, at: 0)
+        trimHistory()
+        open(game)
     }
 
     /// Games the Podium can sweep away: on the web the favourites are a list of their own and outlive

@@ -61,6 +61,27 @@ final class FriendsSync {
         todo = nil
     }
 
+    /// Connects with a repository and token, or with the website's sync link (`#y=`, also from a QR code), shares the
+    /// results and looks for the picture pack. False, with a toast, when it did not work.
+    func join(_ text: String, token: String = "", model: AppModel) async -> Bool {
+        let link = SyncCode.parse(text)
+        guard let name = SyncCode.repo(link?.repo ?? text) else {
+            model.toast = t("syncNeed")
+            return false
+        }
+        Self.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
+        model.settings.syncRepo = name
+        guard await reachable(name), await sync(model, joining: true) else {
+            disconnect(model)
+            model.toast = t("syncFail")
+            return false
+        }
+        model.toast = t("syncJoined")
+        FairAudio.shared.fanfare()
+        await check(model)
+        return true
+    }
+
     // MARK: results
 
     private static let file = "carnivinion-scores.json"

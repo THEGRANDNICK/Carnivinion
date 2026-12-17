@@ -139,24 +139,11 @@ struct FriendsPanel: View {
     /// Repository and token typed in, or the website's sync link pasted into the repository field.
     private func join() async {
         field = nil
-        let link = SyncCode.parse(repo)
-        guard let name = SyncCode.repo(link?.repo ?? repo) else {
-            model.toast = t("syncNeed")
-            return
-        }
         working = true
         defer { working = false }
-        FriendsSync.token = link?.token ?? token.trimmingCharacters(in: .whitespacesAndNewlines)
-        model.settings.syncRepo = name
-        if await sync.reachable(model.settings.syncRepo), await sync.sync(model, joining: true) {
+        if await sync.join(repo, token: token, model: model) {
             token = ""
             repo = ""
-            model.toast = t("syncJoined")
-            FairAudio.shared.fanfare()
-            await sync.check(model)
-        } else {
-            sync.disconnect(model)
-            model.toast = t("syncFail")
         }
     }
 

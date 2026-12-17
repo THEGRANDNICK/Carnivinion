@@ -37,6 +37,11 @@ struct KingdomView: View {
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id: awake || flow.stage == .kingdom) { await countTableTime() }
+        .onChange(of: model.openedGame, initial: true) {
+            guard model.openedGame != nil else { return }
+            flow.showCurrent()
+            model.openedGame = nil
+        }
         .alert(t("askResT"), isPresented: $askResult) {
             Button(t("askResYes")) { resultFor = model.currentGameID.map { .result($0) } }
             Button(t("askResNo")) { flow.newRound() }

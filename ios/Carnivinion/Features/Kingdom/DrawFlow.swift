@@ -71,6 +71,18 @@ final class DrawFlow {
         }
     }
 
+    /// Shows the table of the game opened from elsewhere, whatever step was on screen.
+    func showCurrent() {
+        guard !busy, let kingdom = model.currentGame?.kingdom else { return }
+        next = nil
+        pending = false
+        manual = false
+        picking = false
+        count = kingdom.boxes.count
+        boxes = kingdom.boxes
+        stage = .kingdom
+    }
+
     func newRound() {
         next = nil
         pending = false

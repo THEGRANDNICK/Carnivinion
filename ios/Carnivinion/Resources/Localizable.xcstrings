@@ -6223,6 +6223,23 @@
         }
       }
     },
+    "openSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
     "owned": {
       "extractionState": "manual",
       "localizations": {
@@ -7855,6 +7872,23 @@
         }
       }
     },
+    "scanDeniedApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kamerazugriff ist aus. Erlaube ihn in Einstellungen → Carnivinion → Kamera, oder füge unten einen Link ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access is off. Allow it in Settings → Carnivinion → Camera, or paste a link below."
+          }
+        }
+      }
+    },
     "scanFail": {
       "extractionState": "manual",
       "localizations": {
@@ -7936,6 +7970,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "The camera isn't available here. Use a photo of the QR code instead, or scan it with your phone's camera app."
+          }
+        }
+      }
+    },
+    "scanNoCamera": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät kann mit der Kamera nicht scannen. Füge stattdessen unten einen Link ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device cannot scan with its camera. Paste a link below instead."
           }
         }
       }

@@ -132,7 +132,7 @@ struct StepperRow: View {
     private func clamp(_ n: Int) -> Int { min(range.upperBound, max(range.lowerBound, n)) }
 
     private func step(_ label: String, _ by: Int) -> some View {
-        Button { withAnimation { value = clamp(value + by) } } label: {
+        Button { FairAudio.shared.play(.wood(on: true)); withAnimation { value = clamp(value + by) } } label: {
             Text(label)
                 .font(.text(18).weight(.heavy))
                 .foregroundStyle(Theme.goldInk)
@@ -151,7 +151,7 @@ struct WoodSwitch: View {
     var label = ""
 
     var body: some View {
-        Button { isOn.toggle() } label: {
+        Button { isOn.toggle(); FairAudio.shared.play(.wood(on: isOn)) } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 RoundedRectangle(cornerRadius: 7)
                     .fill(LinearGradient(colors: isOn ? [Color(hex: 0x2E5A2A), Theme.green] : [Theme.woodDark, Theme.woodMid],
@@ -196,6 +196,7 @@ struct StallButtonStyle: ButtonStyle {
             .overlay(shape.strokeBorder(Theme.wood, lineWidth: 1.5))
             .shadow(color: .black.opacity(current ? 0.35 : 0.2), radius: 1.5, y: 2)
             .offset(y: configuration.isPressed ? 2 : 0)
+            .onChange(of: configuration.isPressed) { _, pressed in if !pressed { FairAudio.shared.play(.tap) } }
     }
 }
 

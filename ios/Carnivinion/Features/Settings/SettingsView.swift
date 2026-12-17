@@ -284,6 +284,9 @@ struct SettingsView: View {
                     Link(destination: url) { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
                 }
             }
+            SwitchRow(title: t("sound"), isOn: $model.settings.sound)
+            SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
+            PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }
             SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
             PanelRow(title: t("sortBy")) {
                 WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])

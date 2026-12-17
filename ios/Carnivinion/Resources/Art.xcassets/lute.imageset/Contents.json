@@ -1,0 +1,25 @@
+{
+  "images": [
+    {
+      "filename": "lute.svg",
+      "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "lute-dark.svg",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "tools/export_data.js",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true
+  }
+}

@@ -41,7 +41,7 @@ struct PileCard: View {
             }
             .overlay(alignment: .topTrailing) {
                 if lock != .none {
-                    Button { model.toggleLock(pile.card) } label: {
+                    Button { FairAudio.shared.play(.wood(on: lock != .locked)); model.toggleLock(pile.card) } label: {
                         Image(lock == .locked ? "lock" : "unlock").resizable().frame(width: 21, height: 21).accessibilityHidden(true)
                             .frame(width: 30, height: 30)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))

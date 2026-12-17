@@ -25,6 +25,7 @@ struct CarnivinionApp: App {
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ZStack {
@@ -44,5 +45,14 @@ struct RootView: View {
         .onChange(of: model.settings) { model.save() }
         .onChange(of: model.history) { model.save() }
         .onChange(of: model.seen) { model.save() }
+        .onChange(of: model.settings, initial: true) { syncAudio() }
+        .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
+    }
+
+    private func syncAudio() {
+        let audio = FairAudio.shared
+        audio.soundOn = model.settings.sound
+        audio.volume = model.settings.volume
+        audio.musicOn = model.settings.music
     }
 }

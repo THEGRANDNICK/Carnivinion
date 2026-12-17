@@ -128,6 +128,8 @@ const ART = {
   coins: [sized(grab(/<div class="p-coins">(<svg.*?<\/svg>)/), 54, 40), null],
   candle: [sized(grab(/<div class="p-candle"><div class="glow"><\/div>(<svg.*?<\/svg>)/), 60, 90), null],
 };
+const LUTE = grab(/class="musicbtn"[^>]*>(<svg.*?<\/svg>)/);
+ART.lute = [sized(paint(LUTE, LIGHT, 'ink'), 24, 24), sized(paint(LUTE, DARK, 'ink'), 24, 24)];
 for (const id of ['kingdom', 'saved', 'scan', 'settings']) {
   ART[`tab-${id}`] = [sized(paint(ICONS[id], LIGHT, 'ink'), 24, 24), sized(paint(ICONS[id], DARK, 'ink'), 24, 24)];
   ART[`tab-${id}-off`] = [sized(paint(ICONS[id], LIGHT, 'muted'), 24, 24), sized(paint(ICONS[id], DARK, 'muted'), 24, 24)];

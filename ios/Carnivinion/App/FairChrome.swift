@@ -84,6 +84,7 @@ struct FairHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(DrawFlow.self) private var flow
     @Environment(\.openURL) private var openURL
+    @State private var musicOpen = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -95,6 +96,20 @@ struct FairHeader: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
+                Button { musicOpen.toggle() } label: {
+                    Image("lute").resizable().frame(width: 24, height: 24)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.surface)
+                        .overlay(alignment: .top) { Stripes(colours: [Theme.red, Color(hex: 0xF1E6C8)], width: 8).frame(height: 5) }
+                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                                          topTrailingRadius: 4))
+                        .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                                        topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t("music"))
+                .accessibilityValue(model.settings.music ? t("on") : t("off"))
+                .popover(isPresented: $musicOpen) { MusicPanel().presentationCompactAdaptation(.popover) }
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 } label: {
@@ -119,6 +134,38 @@ struct FairHeader: View {
             .allowsHitTesting(false)
         }
         .zIndex(1)
+    }
+}
+
+/// Fair music on or off and its volume (web `#musicpop`).
+struct MusicPanel: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(t("music")).font(.text(16).weight(.heavy))
+                Spacer()
+                WoodSegment(selection: $model.settings.music, options: [(true, t("on")), (false, t("off"))])
+            }
+            VolumeSlider(volume: $model.settings.volume)
+        }
+        .padding(14)
+        .frame(width: 260)
+        .foregroundStyle(Theme.text)
+    }
+}
+
+/// The volume, 0…100 % (web `input[data-vol]`).
+struct VolumeSlider: View {
+    @Binding var volume: Double
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(t("volume")).font(.text(15))
+            Slider(value: $volume, in: 0...1).tint(Theme.red).accessibilityLabel(t("volume"))
+        }
     }
 }
 
@@ -182,7 +229,7 @@ struct FairTabBar: View {
             ForEach(tabs.indices, id: \.self) { index in
                 let (tab, icon, label) = (tabs[index].0, tabs[index].1[0], tabs[index].1[1])
                 let current = model.tab == tab
-                Button { model.tab = tab } label: {
+                Button { FairAudio.shared.play(.tap); model.tab = tab } label: {
                     VStack(spacing: 2) {
                         Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26,
                             height: 26).accessibilityHidden(true)
@@ -376,7 +423,7 @@ struct WoodSegment<Value: Hashable>: View {
             ForEach(options.indices, id: \.self) { index in
                 let (value, label) = options[index]
                 let on = value == selection
-                Button { selection = value } label: {
+                Button { if !on { FairAudio.shared.play(.wood(on: true)) }; selection = value } label: {
                     Text(label)
                         .font(.text(14.5, relativeTo: .subheadline).weight(.heavy))
                         .foregroundStyle(on ? Theme.ink : Color(hex: 0xE9D6B4))

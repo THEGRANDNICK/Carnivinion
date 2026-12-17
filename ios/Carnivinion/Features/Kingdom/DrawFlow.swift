@@ -98,12 +98,14 @@ final class DrawFlow {
         busy = true
         skip = false
         count = nil
+        let start = rotation
         withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: duration)) { rotation = target }
-        await wait(duration)
+        await tick(from: start, to: target, segment: angle, duration: duration)
         if skip { withTransaction(Transaction(animation: nil)) { rotation = target } }
         busy = false
         count = values[index]
         celebration += 1
+        FairAudio.shared.fanfare()
         advance(after: skip ? 0.5 : 1.3) { await self.toBoxes() }
     }
 
@@ -139,17 +141,20 @@ final class DrawFlow {
                 let free = owned.filter { !hit.contains($0) }
                 while delay < 0.3 && !skip {
                     lit = free.filter { $0 != lit }.randomElement() ?? free.first
+                    FairAudio.shared.beep(Double.random(in: 900...1400), length: 0.025, volume: 0.04)
                     await wait(delay)
                     delay *= growth
                 }
                 lit = nil
             }
             withAnimation(.spring(duration: 0.4, bounce: 0.3)) { hit.append(target) }
+            FairAudio.shared.beep(1320, length: 0.12, volume: 0.07, wave: .triangle)
             if !reduceMotion && !skip { await wait(0.26) }
         }
         busy = false
         boxes = result
         celebration += 1
+        FairAudio.shared.fanfare()
         advance(after: skip ? 0.5 : 1.3) { self.dealCards() }
     }
 
@@ -163,6 +168,7 @@ final class DrawFlow {
         if model.currentGame?.kingdom.boxes == boxes {
             stage = .kingdom
             celebration += 1
+            FairAudio.shared.fanfare()
         }
     }
 
@@ -192,6 +198,24 @@ final class DrawFlow {
         case .wheel: Task { await toBoxes() }
         case .boxes: dealCards()
         case .kingdom: break
+        }
+    }
+
+    /// Waits for the wheel to stop, ticking each time a segment passes the pointer (web `beep(1500, .02, .05)`).
+    /// Follows the same curve as the animation, so the ticks slow down with it.
+    private func tick(from start: Double, to target: Double, segment: Double, duration: Double) async {
+        let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.9), endControlPoint: UnitPoint(x: 0.3, y: 1))
+        let began = Date()
+        var last = Int(start / segment)
+        while !skip {
+            let progress = min(1, Date().timeIntervalSince(began) / duration)
+            let now = Int((start + (target - start) * curve.value(at: progress)) / segment)
+            if now != last {
+                last = now
+                FairAudio.shared.beep(1500, length: 0.02, volume: 0.05)
+            }
+            if progress >= 1 { return }
+            try? await Task.sleep(for: .milliseconds(16))
         }
     }
 

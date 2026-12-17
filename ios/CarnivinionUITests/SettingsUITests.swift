@@ -8,7 +8,7 @@ final class SettingsUITests: XCTestCase {
         app.launch()
         app.buttons["tab-settings"].tap()
         var shownButton = app.buttons["group-coll"]
-        for group in ["game", "pics", "app", "coll"] {
+        for group in ["game", "cards", "app", "coll"] {
             let button = app.buttons["group-\(group)"]
             XCTAssertTrue(button.waitForExistence(timeout: 10), "no button \(group)")
             // the bar scrolls sideways: bring the button in from the side it waits on

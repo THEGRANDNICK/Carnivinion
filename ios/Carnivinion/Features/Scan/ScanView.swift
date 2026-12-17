@@ -3,12 +3,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 import VisionKit
 
-/// Scannen (web `openScanner`): one camera for both, like the website. A QR code or link opens a kingdom, joins the
-/// friends sync or brings in a friend's results (also as a file); card names on the table are collected until "Königreich übernehmen".
+/// Scannen (web `openScanner`), a sheet from Königreich's "More" menu: one camera for both, like the website.
+/// A QR code or link opens a kingdom, joins the friends sync or brings in a friend's results (also as a file); card names on the table are collected until "Königreich übernehmen".
 struct ScanView: View {
     @Environment(AppModel.self) private var model
     @Environment(FriendsSync.self) private var friends
     @Environment(\.verticalSizeClass) private var sizeClass
+    @Environment(\.dismiss) private var dismiss
     @State private var found: [String] = []
     @State private var fresh: String?
     @State private var running = false
@@ -27,7 +28,7 @@ struct ScanView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                StageTitle(title: t("scan"), lead: t("scanAll"))
+                StageTitle(title: t("scan"), lead: t("scanAllShort"))
                 camera
                 PasteButton(payloadType: String.self) { texts in
                     if let text = texts.first { Task { @MainActor in await handle(code: text) } }
@@ -84,7 +85,7 @@ struct ScanView: View {
             .onAppear { running = true }
             .onDisappear { running = false }
             if let partNote { Text(partNote).font(.text(15).weight(.semibold)).foregroundStyle(Theme.text).halo() }
-            Text(t("liveHint")).font(.text(14)).foregroundStyle(Theme.muted).halo()
+            Text(t("liveHintShort")).font(.text(14)).foregroundStyle(Theme.muted).halo()
         }
     }
 
@@ -132,7 +133,12 @@ struct ScanView: View {
     private func handle(code text: String) async {
         if SyncCode.parse(text) != nil, text.contains("y=") || !text.contains("#") {
             running = false
-            if await friends.join(text, model: model) { model.tab = .settings } else { running = true }
+            if await friends.join(text, model: model) {
+                model.tab = .settings
+                dismiss()
+            } else {
+                running = true
+            }
             return
         }
         if let code = ShareCode.value(of: "s", in: text) {
@@ -147,6 +153,7 @@ struct ScanView: View {
         model.play(kingdom)
         FairAudio.shared.fanfare()
         model.toast = t("scanned")
+        dismiss()
     }
 
     /// Results from a code: merged at once; with more parts to come the camera keeps looking.
@@ -168,6 +175,7 @@ struct ScanView: View {
         running = false
         model.tab = .podium
         FairAudio.shared.fanfare()
+        dismiss()
     }
 
     /// "Datei öffnen": the website's results file `carnivinion-….json` (web `data-scorefile`).
@@ -180,6 +188,7 @@ struct ScanView: View {
         }
         model.tab = .podium
         FairAudio.shared.fanfare()
+        dismiss()
     }
 
     private func finish() {
@@ -192,6 +201,7 @@ struct ScanView: View {
         found = []
         seen = []
         model.toast = t("tsTaken")
+        dismiss()
     }
 }
 

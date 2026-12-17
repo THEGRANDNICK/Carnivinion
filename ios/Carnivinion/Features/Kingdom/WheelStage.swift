@@ -38,8 +38,7 @@ struct WheelStage: View {
     @ViewBuilder private var question: some View {
         // on a phone the "Spin!" button says what the lead says, and the wheel gets the line
         if !short { StageTitle(title: t("q1"), lead: wide ? t("q1l") : "") }
-        // after the spin the count takes the place of the mode's description, so neither needs a line of its own
-        ModeMenu(explains: !short && flow.count == nil).padding(.top, short ? 16 : 0)   // clear of the garland
+        ModeMenu().padding(.top, short ? 16 : 0)   // clear of the garland
     }
 
     @ViewBuilder private var count: some View {
@@ -230,7 +229,6 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
-    var explains = true
 
     var body: some View {
         @Bindable var model = model
@@ -253,27 +251,6 @@ struct ModeMenu: View {
             .rotationEffect(.degrees(-1.5))
         }
         .padding(.vertical, 4)
-        // what the mode does, and the box it still needs (web `modeGrid`)
-        if explains {
-            Text(description)
-                .lineLimit(2)
-                .font(.text(14.5))
-                .foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .halo()
-                .padding(.horizontal, 20)
-                .frame(minHeight: 44, alignment: .top)   // as tall as the count that replaces it after the spin
-        }
-    }
-
-    private var description: String {
-        let mode = model.settings.mode
-        let need: String? = switch model.engine().modeNeed(mode) {
-        case .box(let box): model.boxName(box)
-        case .landscapes: t("landscapes")
-        case nil: nil
-        }
-        return t("mode.\(mode).d") + (need.map { " – " + t("modeNeeds", ["x": $0]) } ?? "")
     }
 }
 

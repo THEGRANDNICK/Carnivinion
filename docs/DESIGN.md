@@ -35,10 +35,10 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 
 | Tab | What it answers |
 |---|---|
-| **Königreich** (Kingdom) | What do we play tonight? Wheel → boxes → the kingdom on the table. |
-| **Podium** | What did we play, who won, who leads? History, favourites, podium, achievements. |
-| **Scannen** (Scan) | Read a shared kingdom (QR) or the cards lying on the table. |
-| **Optionen** (Options) | My boxes, how the draw works, cards, pictures and rules, friends, app. |
+| **Königreich** (Kingdom) | What do we play tonight? The last boxes are tapped already → "Los!" → the kingdom on the table. "Mehr" holds picking the cards, the wheel and **Scannen** (a sheet: a shared kingdom by QR, or the cards lying on the table). |
+| **Los!** (Go) | Not a place: the round red medallion between the tabs deals a new kingdom from wherever you are (owner decision 2026-12-17, like DominGen). |
+| **Podium** | What did we play, who won, who leads? Podium and history (a star shows only the favourites), achievements. |
+| **Optionen** (Options) | My boxes, players and mode (the rest under "Mehr Optionen"), cards, pictures and rules, friends, app. |
 
 At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
 

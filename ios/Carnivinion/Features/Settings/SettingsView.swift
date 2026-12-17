@@ -8,11 +8,13 @@ struct SettingsView: View {
     @State private var group = "coll"
     /// The group button tapped last: at the end of the page a short group cannot reach the top, so it stays marked.
     @State private var picked: String?
+    /// The game's rarer options, folded away (DESIGN §10 "Mehr Optionen").
+    @State private var moreGame = false
 
     /// Room for the header's garland, which hangs over the top of the page.
     static let garland: CGFloat = 64
 
-    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("pics", "photos"), ("friends", "catFriends"), ("app", "catApp")]
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "catFriends"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
@@ -23,9 +25,8 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
-                        section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { CatalogPanel(); RulebooksPanel(); blocked }
-                        section("pics") { PicturesPanel() }
+                        section("game") { players; modes; moreOptions }
+                        section("cards") { CatalogPanel(); PicturesPanel(); RulebooksPanel(); blocked }
                         section("friends") { FriendsPanel() }
                         section("app") { app; BackupPanel() }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
@@ -178,6 +179,24 @@ struct SettingsView: View {
 
     // MARK: Game
 
+    @ViewBuilder private var players: some View {
+        @Bindable var model = model
+        Panel { StepperRow(title: t("players"), value: $model.settings.players, range: 2...6) }
+    }
+
+    /// Everything but players and mode, folded away; the quick-mode and start switches are gone (their stored values stay).
+    private var moreOptions: some View {
+        DisclosureGroup(isExpanded: $moreGame) {
+            VStack(spacing: 0) { wheel; rules; requirements; landscapes }.padding(.horizontal, -14)
+        } label: {
+            Text(t("moreOpts")).font(.card(18)).foregroundStyle(Theme.text).halo()
+        }
+        .tint(Theme.text)
+        .padding(.horizontal, 14)
+        .padding(.top, 18)
+        .accessibilityIdentifier("moreOpts")
+    }
+
     @ViewBuilder private var wheel: some View {
         @Bindable var model = model
         GroupTitle(title: t("wheelS"), small: true)
@@ -186,10 +205,6 @@ struct SettingsView: View {
             StepperRow(title: t("maxBoxes"), value: $model.settings.maxBoxes,
                        range: model.settings.minBoxes...max(model.settings.minBoxes, model.data.boxes.count))
             SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
-            StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
-            SwitchRow(title: t("fast"), hint: t("fastHint"), isOn: $model.settings.fast)
-            SwitchRow(title: t("startPick"), hint: t("startPickHint"), isOn: $model.settings.startPick)
-            SwitchRow(title: t("pickToggle"), isOn: $model.settings.pickManual)
             SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
             StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
         }
@@ -312,7 +327,6 @@ struct SettingsView: View {
             }
             PanelRow(title: t("tutAgain")) { Button(t("tutTitle")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()) }
             SwitchRow(title: t("sound"), isOn: $model.settings.sound)
-            SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
             PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }
             SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
             PanelRow(title: t("sortBy")) {

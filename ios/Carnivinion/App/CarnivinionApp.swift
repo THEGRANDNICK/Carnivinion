@@ -45,7 +45,6 @@ struct RootView: View {
             switch model.tab {
             case .kingdom: KingdomView()
             case .podium: PodiumView()
-            case .scan: ScanView()
             case .settings: SettingsView()
             }
         }

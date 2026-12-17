@@ -3044,6 +3044,23 @@
         }
       }
     },
+    "go": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go!"
+          }
+        }
+      }
+    },
     "goSettings": {
       "extractionState": "manual",
       "localizations": {
@@ -3652,6 +3669,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move the camera slowly over the piles. Every name it recognises is added below – no need to take photos."
+          }
+        }
+      }
+    },
+    "liveHintShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsam über die Stapel fahren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move slowly over the piles."
           }
         }
       }
@@ -4927,6 +4961,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "More"
+          }
+        }
+      }
+    },
+    "moreOpts": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Optionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
           }
         }
       }
@@ -6461,6 +6512,23 @@
         }
       }
     },
+    "photoMenu": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo"
+          }
+        }
+      }
+    },
     "photoSaved": {
       "extractionState": "manual",
       "localizations": {
@@ -6729,6 +6797,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No results yet. Open a game and tap “Result”."
+          }
+        }
+      }
+    },
+    "podiumHow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So zählt das Podium"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the podium counts"
           }
         }
       }
@@ -7583,6 +7668,23 @@
         }
       }
     },
+    "resHintShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer hat mitgespielt? Krone = Sieger."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who played? Crown = winner."
+          }
+        }
+      }
+    },
     "resSaved": {
       "extractionState": "manual",
       "localizations": {
@@ -8004,6 +8106,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Point the camera at a QR code or at the cards on the table – Carnivinion recognises both."
+          }
+        }
+      }
+    },
+    "scanAllShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein QR-Code oder die Karten auf dem Tisch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A QR code or the cards on the table."
           }
         }
       }
@@ -8661,6 +8780,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überspringen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "skipShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Ergebnis"
           }
         },
         "en": {
@@ -9908,6 +10044,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deal cards"
+          }
+        }
+      }
+    },
+    "toTable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zum Tisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the table"
           }
         }
       }

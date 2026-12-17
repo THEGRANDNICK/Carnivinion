@@ -103,13 +103,13 @@ struct BoxSheet: View {
     }
 }
 
-/// The mode sign on the table; tapped, it tells what the mode does (web `data-modeinfo`).
+/// The mode sign on the table, only for a mode other than normal; tapped, it tells what the mode does (web `data-modeinfo`).
 struct ModePlaque: View {
     let kingdom: Kingdom
     @State private var info = false
 
     var body: some View {
-        if let mode = kingdom.mode {
+        if let mode = kingdom.mode, mode != "normal" {
             Button { info = true } label: {
                 Plaque(text: kingdom.recommended ?? t("mode.\(mode).n"), size: 16).rotationEffect(.degrees(-0.5))
             }

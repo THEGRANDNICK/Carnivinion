@@ -1,6 +1,6 @@
 import XCTest
 
-/// Turns the phone sideways and visits every tab and every step of a round, keeping a screenshot of each (#22).
+/// Turns the phone sideways and visits every tab, the scanner and every step of a round, keeping a screenshot of each (#22).
 final class LandscapeUITests: XCTestCase {
     override func tearDown() {
         XCUIDevice.shared.orientation = .portrait
@@ -20,14 +20,17 @@ final class LandscapeUITests: XCTestCase {
         selectAll.tap()
         keep("land-settings")
         app.buttons["tab-kingdom"].tap()
-        let toWheel = app.buttons["toWheel"]
-        if !toWheel.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
+        let more = app.buttons["moreMenu"]
+        if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
             app.buttons["primaryAction"].tap()
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }
-        XCTAssertTrue(toWheel.waitForExistence(timeout: 5))
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
         keep("land-pick-boxes")
+        more.tap()
+        let toWheel = app.buttons["toWheel"]
+        XCTAssertTrue(toWheel.waitForExistence(timeout: 5))
         toWheel.tap()
         let primary = app.buttons["primaryAction"]
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
@@ -40,10 +43,17 @@ final class LandscapeUITests: XCTestCase {
         keep("land-box-toss-hit")
         sleep(4)
         keep("land-table")
-        for tab in ["saved", "scan"] {
-            app.buttons["tab-\(tab)"].tap()
-            keep("land-\(tab)")
-        }
+        app.buttons["tableMore"].tap()
+        let scan = app.buttons["scanItem"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        scan.tap()
+        let close = app.buttons["closeScan"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        keep("land-scan")
+        close.tap()
+        app.buttons["tab-saved"].tap()
+        keep("land-saved")
+        XCTAssertTrue(app.buttons["tab-go"].isHittable, "the Go button is not reachable sideways")
     }
 
     private func keep(_ name: String) {

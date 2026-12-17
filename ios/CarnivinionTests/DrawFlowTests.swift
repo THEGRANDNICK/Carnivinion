@@ -42,6 +42,37 @@ struct DrawFlowTests {
         #expect(flow.stage == .wheel && !flow.manual)
     }
 
+    @Test func aNewRoundRemembersTheLastBoxes() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound(quick: false)
+        #expect(flow.stage == .boxes && flow.manual)
+        #expect(flow.boxes == ["dominion"] && flow.hit == ["dominion"])
+    }
+
+    @Test func goDealsFromTheLastBoxesWherever() {
+        let (model, dir) = model(startPick: false)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let first = model.currentGameID
+        let flow = DrawFlow(model: model)
+        flow.go(to: .wheel)
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && !flow.picking)
+        #expect(model.currentGameID != first && model.history.count == 2)
+        #expect(model.currentGame?.kingdom.boxes == ["dominion"])
+    }
+
+    @Test func goWithoutAnyKingdomAsksForBoxes() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        flow.dealNow()
+        #expect(flow.stage == .boxes && model.history.isEmpty && model.toast != nil)
+    }
+
     @Test func oldSettingsStartWithTheBoxes() throws {
         let settings = try JSONDecoder().decode(Settings.self, from: Data("{}".utf8))
         #expect(settings.startPick)

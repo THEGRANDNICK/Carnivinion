@@ -239,6 +239,7 @@ final class DrawFlow {
     // MARK: choose myself
 
     /// Starts the hand-picked way: tap the boxes, then deal or pick the cards (web `manual`).
+    /// The last kingdom's boxes are already tapped, so "Go!" deals from them at once.
     func startManual() {
         guard !busy else { return }
         next = nil
@@ -246,11 +247,23 @@ final class DrawFlow {
         manual = true
         picking = false
         count = nil
-        boxes = []
-        hit = []
+        let owned = model.playableBoxes
+        boxes = ((model.currentGame ?? model.history.first)?.kingdom.boxes ?? []).filter(owned.contains)
+        hit = boxes ?? []
         picks = []
         pickedLandscapes = []
         stage = .boxes
+    }
+
+    /// The big "Go" in the tab bar: new cards from the boxes on the grid, else from the last kingdom's boxes.
+    func dealNow() {
+        guard !busy else { return }
+        if stage != .boxes || (boxes ?? []).isEmpty { startManual() }
+        guard !(boxes ?? []).isEmpty else {
+            model.toast = t("pickBoxFirst")
+            return
+        }
+        dealCards()
     }
 
     func toggleBox(_ id: String) {

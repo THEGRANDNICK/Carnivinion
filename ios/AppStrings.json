@@ -29,5 +29,14 @@
   "cardsTotal": ["Cards in deck","Karten im Deck"],
   "actionCards": ["Action cards","Aktionskarten"],
   "differentCards": ["Differently named cards","Verschiedene Karten"],
-  "apply": ["Apply","Übernehmen"]
+  "apply": ["Apply","Übernehmen"],
+  "go": ["Go!","Los!"],
+  "moreOpts": ["More options","Mehr Optionen"],
+  "toTable": ["Back to the table","Zurück zum Tisch"],
+  "resHintShort": ["Who played? Crown = winner.","Wer hat mitgespielt? Krone = Sieger."],
+  "skipShort": ["Skip","Ohne Ergebnis"],
+  "podiumHow": ["How the podium counts","So zählt das Podium"],
+  "scanAllShort": ["A QR code or the cards on the table.","Ein QR-Code oder die Karten auf dem Tisch."],
+  "liveHintShort": ["Move slowly over the piles.","Langsam über die Stapel fahren."],
+  "photoMenu": ["Photo","Foto"]
 }

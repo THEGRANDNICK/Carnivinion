@@ -94,58 +94,51 @@ struct FairBackground: View {
     }
 }
 
-/// The sticky top of every screen (web `header.top`): crown, name, language, the steps on Königreich,
-/// then the scalloped valance and a garland hanging over the page.
+/// The sticky top of every screen (web `header.top`): crown, name and the lute, then the scalloped valance and a garland
+/// hanging over the page. The language is chosen in Optionen.
 struct FairHeader: View {
     @Environment(AppModel.self) private var model
-    @Environment(DrawFlow.self) private var flow
     @Environment(\.verticalSizeClass) private var sizeClass
-    @State private var musicOpen = false
 
-    /// A phone turned sideways (#22): one low row, the steps between the name and the buttons.
+    /// A phone turned sideways (#22): one low row.
     private var compact: Bool { sizeClass == .compact }
-    private var steps: Bool { model.tab == .kingdom && !model.playableBoxes.isEmpty }
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: compact ? 14 : 10) {
-                // back to the wheel, like the website's name at the top (web `goHome`)
-                Button {
-                    model.tab = .kingdom
-                    model.goHome = true
-                } label: {
-                    HStack(spacing: 10) {
-                        Image("brand").resizable().frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
-                        Text("Carnivinion")
-                            .font(.fair(compact ? 22 : 27, relativeTo: .title2))
-                            .foregroundStyle(Theme.redText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                    }
+        HStack(spacing: compact ? 14 : 10) {
+            // back to the wheel, like the website's name at the top (web `goHome`)
+            Button {
+                model.tab = .kingdom
+                model.goHome = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image("brand").resizable().frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
+                    Text("Carnivinion")
+                        .font(.fair(compact ? 22 : 27, relativeTo: .title2))
+                        .foregroundStyle(Theme.redText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("Carnivinion")
-                .accessibilityAddTraits(.isHeader)
-                if compact && steps { StepBar(flow: flow) } else { Spacer() }
-                Button { musicOpen.toggle() } label: {
-                    Image("lute").resizable().frame(width: 24, height: 24)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.surface)
-                        .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
-                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                                          topTrailingRadius: 4))
-                        .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                                        topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(t("music"))
-                .accessibilityValue(model.settings.music ? t("on") : t("off"))
-                .popover(isPresented: $musicOpen) {
-                    MusicPanel().presentationCompactAdaptation(.popover).presentationBackground(Theme.surface)
-                }
-                LanguageMenu { Text(Lang.index == 0 ? "EN ▾" : "DE ▾").woodChip().frame(minHeight: 44).contentShape(Rectangle()) }
             }
-            if steps && !compact { StepBar(flow: flow) }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Carnivinion")
+            .accessibilityAddTraits(.isHeader)
+            Spacer()
+            // the fair music on or off in one tap; its volume is in Optionen
+            Button { model.settings.music.toggle() } label: {
+                Image("lute").resizable().frame(width: 24, height: 24)
+                    .opacity(model.settings.music ? 1 : 0.4)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.surface)
+                    .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                                      topTrailingRadius: 4))
+                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                                    topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(t("music"))
+            .accessibilityValue(model.settings.music ? t("on") : t("off"))
+            .accessibilityIdentifier("music")
         }
         .padding(.horizontal, 16)
         .padding(.top, compact ? 4 : 12)
@@ -180,38 +173,6 @@ struct LanguageMenu<Chip: View>: View {
             }
         } label: { label }
         .accessibilityLabel(t("language"))
-    }
-}
-
-/// Fair music on or off and its volume (web `#musicpop`).
-struct MusicPanel: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(t("music")).font(.text(16).weight(.heavy))
-                Spacer()
-                WoodSegment(selection: $model.settings.music, options: [(true, t("on")), (false, t("off"))])
-            }
-            VolumeSlider(volume: $model.settings.volume)
-        }
-        .padding(14)
-        .frame(width: 260)
-        .foregroundStyle(Theme.text)
-    }
-}
-
-/// The volume, 0…100 % (web `input[data-vol]`).
-struct VolumeSlider: View {
-    @Binding var volume: Double
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Text(t("volume")).font(.text(15))
-            Slider(value: $volume, in: 0...1).tint(Theme.red).accessibilityLabel(t("volume"))
-        }
     }
 }
 
@@ -262,48 +223,20 @@ struct Garland: View {
     }
 }
 
-/// The bottom bar (web `nav.tabs`): cream with a wooden edge, the web's icons, a raven on the open tab.
+/// The bottom bar (web `nav.tabs`): cream with a wooden edge, the web's icons, a raven on the open tab,
+/// and the round red "Go" that deals a new kingdom from wherever you are.
 struct FairTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A phone turned sideways (#22): the label beside the icon, a lower bar.
     @Environment(\.verticalSizeClass) private var sizeClass
 
-    /// Each tab with its web icon and label key.
-    private let tabs: [(AppTab, [String])] = [(.kingdom, ["kingdom", "navKingdom"]), (.podium, ["saved", "navPodium"]),
-                                              (.scan, ["scan", "scan"]), (.settings, ["settings", "tSettings"])]
-
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(tabs.indices, id: \.self) { index in
-                let (tab, icon, label) = (tabs[index].0, tabs[index].1[0], tabs[index].1[1])
-                let current = model.tab == tab
-                Button { FairAudio.shared.play(.tap); model.tab = tab } label: {
-                    let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
-                    layout {
-                        Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26,
-                            height: 26).accessibilityHidden(true)
-                            .overlay(alignment: .top) {
-                                if current {
-                                    Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -27)
-                                        .transition(.scale.combined(with: .opacity))
-                                }
-                            }
-                        Text(t(label))
-                            .font(.text(12.5, relativeTo: .caption).weight(current ? .heavy : .bold))
-                            .foregroundStyle(current ? Theme.text : Theme.muted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: 180)
-                    .padding(.top, sizeClass == .compact ? 5 : 8)
-                    .padding(.bottom, sizeClass == .compact ? 3 : 9)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(current ? .isSelected : [])
-                .accessibilityIdentifier("tab-\(icon)")
-            }
+            tab(.kingdom, icon: "kingdom", label: "navKingdom")
+            goButton
+            tab(.podium, icon: "saved", label: "navPodium")
+            tab(.settings, icon: "settings", label: "tSettings")
         }
         .frame(maxWidth: .infinity)
         // the bar runs under a side status bar too (iPhone Duo open), like the awning at the top
@@ -312,6 +245,60 @@ struct FairTabBar: View {
         }
         .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
+    }
+
+    private func tab(_ tab: AppTab, icon: String, label: String) -> some View {
+        let current = model.tab == tab
+        return Button { FairAudio.shared.play(.tap); model.tab = tab } label: {
+            let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+            layout {
+                Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26,
+                    height: 26).accessibilityHidden(true)
+                    .overlay(alignment: .top) {
+                        if current {
+                            Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -27)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                Text(t(label))
+                    .font(.text(12.5, relativeTo: .caption).weight(current ? .heavy : .bold))
+                    .foregroundStyle(current ? Theme.text : Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: 180)
+            .padding(.top, sizeClass == .compact ? 5 : 8)
+            .padding(.bottom, sizeClass == .compact ? 3 : 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(current ? .isSelected : [])
+        .accessibilityIdentifier("tab-\(icon)")
+    }
+
+    /// A red medallion with a gold rim, standing higher than the bar.
+    private var goButton: some View {
+        let size: CGFloat = sizeClass == .compact ? 46 : 64
+        return Button {
+            FairAudio.shared.play(.tap)
+            model.tab = .kingdom
+            model.goDeal = true
+        } label: {
+            Text(t("go"))
+                .font(.fair(size * 0.36, relativeTo: .headline))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(6)
+                .frame(width: size, height: size)
+                .background(Circle().fill(Theme.red))
+                .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 3))
+                .shadow(color: Color(hex: 0x1E1208).opacity(0.45), radius: 4, y: 4)
+        }
+        .buttonStyle(PressStyle())
+        .frame(maxWidth: 180)
+        .offset(y: sizeClass == .compact ? -8 : -18)
+        .accessibilityIdentifier("tab-go")
     }
 }
 
@@ -349,34 +336,42 @@ struct TentButton: View {
     /// For UI tests; the primary button is always "primaryAction".
     var id = ""
     let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { TentFace(title: title, primary: primary) }
+            .buttonStyle(PressStyle())
+            .accessibilityIdentifier(primary ? "primaryAction" : id)
+    }
+}
+
+/// The look of a tent button, also the label of the action bar's "More" menu.
+struct TentFace: View {
+    let title: String
+    var primary = false
     /// A phone turned sideways (#22): a lower roof.
     @Environment(\.verticalSizeClass) private var sizeClass
     private var roof: CGFloat { sizeClass == .compact ? (primary ? 28 : 22) : (primary ? 44 : 34) }
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.text(primary ? 17.5 : 16, relativeTo: .headline).weight(.heavy))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(primary ? Color.white : Theme.ink)
-                .padding(.horizontal, primary ? 16 : 12)
-                .padding(.top, primary ? 12 : 10)
-                .padding(.bottom, primary ? 10 : 9)
-                .background(TentBody(primary: primary))
-                .overlay(alignment: .top) {
-                    TentRoof(primary: primary)
-                        .frame(height: roof)
-                        .padding(.horizontal, primary ? -11 : -9)
-                        .alignmentGuide(.top) { $0[.bottom] - 1 }
-                }
-                .overlay(alignment: .top) { Scallops(colour: primary ? Theme.gold : Theme.blue).padding(.horizontal, primary ? -11 : -9) }
-                .compositingGroup()
-                .shadow(color: Color(hex: 0x1E1208).opacity(0.5), radius: 4, y: 6)
-        }
-        .buttonStyle(PressStyle())
-        .padding(.top, roof)
-        .accessibilityIdentifier(primary ? "primaryAction" : id)
+        Text(title)
+            .font(.text(primary ? 17.5 : 16, relativeTo: .headline).weight(.heavy))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(primary ? Color.white : Theme.ink)
+            .padding(.horizontal, primary ? 16 : 12)
+            .padding(.top, primary ? 12 : 10)
+            .padding(.bottom, primary ? 10 : 9)
+            .background(TentBody(primary: primary))
+            .overlay(alignment: .top) {
+                TentRoof(primary: primary)
+                    .frame(height: roof)
+                    .padding(.horizontal, primary ? -11 : -9)
+                    .alignmentGuide(.top) { $0[.bottom] - 1 }
+            }
+            .overlay(alignment: .top) { Scallops(colour: primary ? Theme.gold : Theme.blue).padding(.horizontal, primary ? -11 : -9) }
+            .compositingGroup()
+            .shadow(color: Color(hex: 0x1E1208).opacity(0.5), radius: 4, y: 6)
+            .padding(.top, roof)
     }
 
     private struct TentBody: View {

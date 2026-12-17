@@ -72,7 +72,7 @@ struct ResultSheet: View {
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
-            Text(t("resHint")).font(.text(15)).foregroundStyle(Theme.muted)
+            Text(t("resHintShort")).font(.text(15)).foregroundStyle(Theme.muted)
             FlowRow(items: names) { name in
                 let on = result.p.contains(name)
                 Button(name) { toggle(name) }
@@ -93,7 +93,6 @@ struct ResultSheet: View {
                 }
                 .padding(.horizontal, -10)
                 if !result.manual && result.w.count > 1 { tieBox }
-                Text(t("autoCrownHint")).font(.text(14)).foregroundStyle(Theme.muted)
             }
             WrapLayout(spacing: 8, leading: true) {
                 Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
@@ -128,9 +127,6 @@ struct ResultSheet: View {
             .accessibilityAddTraits(crowned ? .isSelected : [])
             Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
             ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
-            Button("±") { flipSign(name) }
-                .buttonStyle(StallButtonStyle())
-                .accessibilityLabel(Text(verbatim: "±"))
             TextField(t("ptsShort"), text: Binding(get: { points[name] ?? "" }, set: { points[name] = $0; readPoints() }))
                 .keyboardType(.numbersAndPunctuation)
                 .multilineTextAlignment(.trailing)
@@ -191,12 +187,6 @@ struct ResultSheet: View {
         FairAudio.shared.play(.tin)
     }
 
-    private func flipSign(_ name: String) {
-        let value = (points[name] ?? "").trimmingCharacters(in: .whitespaces)
-        points[name] = value.hasPrefix("-") ? String(value.dropFirst()) : "-" + value
-        readPoints()
-    }
-
     /// Like the web's `readPts`: a comma counts as a point, anything else that is no number is no points.
     private func readPoints() {
         result.pts = [:]
@@ -225,6 +215,7 @@ struct PodiumStandings: View {
     @Environment(AppModel.self) private var model
     let show: (PodiumSheet) -> Void
     @State private var celebration = 0
+    @State private var rule = false
 
     var body: some View {
         let all = Podium.standings(model.playedGames)
@@ -262,10 +253,20 @@ struct PodiumStandings: View {
                         }
                     }
                 }
-                Text(t("tapPlayer")).font(.text(14)).foregroundStyle(Theme.muted)
-                Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
-                    .buttonStyle(StallButtonStyle())
-                Text(t("podiumRule")).font(.text(14)).foregroundStyle(Theme.muted).halo()
+                HStack(spacing: 10) {
+                    Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
+                    // how the podium counts, only when asked
+                    Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)) }
+                        .accessibilityLabel(t("podiumHow"))
+                        .accessibilityIdentifier("podiumHow")
+                        .popover(isPresented: $rule) {
+                            Text(t("podiumRule")).font(.text(15)).foregroundStyle(Theme.text)
+                                .fixedSize(horizontal: false, vertical: true).padding(16).frame(width: 300)
+                                .presentationCompactAdaptation(.popover)
+                                .presentationBackground(Theme.surface)
+                        }
+                }
+                .buttonStyle(StallButtonStyle())
             }
             .onAppear {
                 celebration += 1

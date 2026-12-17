@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Podium: what did we play, who won? Laid out like the web's history page: a wooden switch between
-/// history and favourites, the podium sign, and one cream card per game with stall buttons.
+/// Podium: what did we play, who won? Laid out like the web's history page: a wooden switch between the podium and
+/// the history (a star shows only the favourites), and one cream card per game with stall buttons.
 /// A game's result, the podium itself, players and their titles open as sheets.
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var page = Page.podium
+    /// The history shows only the favourites: the kingdoms kept by name and the starred games.
+    @State private var favOnly = false
     /// The delete button tapped once: it reads "Sicher?" and disarms after three seconds (web `clearhist`).
     @State private var armed: Sweep?
     @State private var sheet: PodiumSheet?
@@ -17,14 +19,14 @@ struct PodiumView: View {
     @State private var newName = ""
     @Environment(FriendsSync.self) private var friends
 
-    enum Page: Hashable { case history, favorites, podium }
+    enum Page: Hashable { case history, podium }
     enum Sweep: Hashable { case noResult, all, game(UUID), favorite(UUID) }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 // the podium first: it is what the tab is named after
-                WoodSegment(selection: $page, options: [(.podium, t("podium")), (.history, t("history")), (.favorites, t("favorites"))])
+                WoodSegment(selection: $page, options: [(.podium, t("podium")), (.history, t("history"))])
                     .padding(.top, SettingsView.garland)
                 switch page {
                 case .podium:
@@ -34,11 +36,7 @@ struct PodiumView: View {
                         Button { sharing = true } label: { Label(t("shareScores"), systemImage: "square.and.arrow.up") }
                             .buttonStyle(StallButtonStyle())
                     }
-                case .history: list(model.history, empty: EmptyState(icon: "clock.arrow.circlepath", text: t("noHistory")))
-                case .favorites:
-                    ForEach(model.settings.favorites) { favoriteCard($0) }
-                    list(model.history.filter(\.favorite),
-                         empty: model.settings.favorites.isEmpty ? EmptyState(icon: "star", text: t("noFav")) : nil)
+                case .history: history
                 }
             }
             .padding(.horizontal, 14)
@@ -73,11 +71,28 @@ struct PodiumView: View {
             }
         })
         .onChange(of: page) { armed = nil }
+        .onChange(of: favOnly) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {
             guard armed != nil else { return }
             try? await Task.sleep(for: .seconds(3))
             if !Task.isCancelled { armed = nil }
+        }
+    }
+
+    /// The games, or with the star only the favourites.
+    @ViewBuilder private var history: some View {
+        Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
+            .buttonStyle(StallButtonStyle(current: favOnly))
+            .accessibilityAddTraits(favOnly ? .isSelected : [])
+            .accessibilityIdentifier("favFilter")
+            .frame(maxWidth: .infinity, alignment: .leading)
+        if favOnly {
+            ForEach(model.settings.favorites) { favoriteCard($0) }
+            let none = model.settings.favorites.isEmpty
+            list(model.history.filter(\.favorite), empty: none ? EmptyState(icon: "star", text: t("noFav")) : nil)
+        } else {
+            list(model.history, empty: EmptyState(icon: "clock.arrow.circlepath", text: t("noHistory")))
         }
     }
 
@@ -87,11 +102,11 @@ struct PodiumView: View {
             empty
         } else {
             let open = model.gamesWithoutResult.count
-            if page == .history, open > 0 {
+            if !favOnly, open > 0 {
                 sweepButton(.noResult, "\(t("delNoRes")) (\(open))").frame(maxWidth: .infinity)
             }
             ForEach(games) { gameCard($0) }
-            if page == .history, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
+            if !favOnly, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
                 sweepButton(.all, t("clearAll"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
@@ -135,7 +150,7 @@ struct PodiumView: View {
                 : AnyLayout(WrapLayout(spacing: 8, leading: true))
             // the card itself opens the game; the row keeps only what is done to it
             buttons {
-                if page == .history {
+                if !favOnly {
                     Button { sheet = .result(game.id) } label: {
                         Label(t("result"), systemImage: "crown.fill")
                     }
@@ -146,7 +161,7 @@ struct PodiumView: View {
                     }
                     .accessibilityAddTraits(game.favorite ? .isSelected : [])
                 }
-                if page == .history { sweepButton(.game(game.id), t("del")) }
+                if !favOnly { sweepButton(.game(game.id), t("del")) }
             }
             .buttonStyle(StallButtonStyle())
             .padding(.top, 6)

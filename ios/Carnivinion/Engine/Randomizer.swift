@@ -463,3 +463,15 @@ extension Randomizer {
         return k
     }
 }
+
+// MARK: Black Market
+
+extension Randomizer {
+
+    /// The Black Market deck (rulebook): owned, unblocked kingdom cards that are not otherwise in the game, shuffled.
+    /// The web app only names the deck; nothing is stored.
+    mutating func blackMarketDeck(count: Int = 15, for k: Kingdom) -> [String] {
+        let used = Set(k.inGame)
+        return Array(ownedPool().kingdom.filter { !used.contains($0) }.shuffled(using: &rng).prefix(count))
+    }
+}

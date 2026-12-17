@@ -6,12 +6,16 @@ struct KingdomView: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
+    @Environment(FriendsSync.self) private var friends
     @State private var shownCard: CardKey?
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
     @State private var askChoice: AskResultSheet.Choice?
     /// The question came from the name at the top: "no" goes to the wheel even in quick mode.
     @State private var askHome = false
+    /// The question came from the "Go" in the tab bar: "no" deals the new kingdom at once.
+    @State private var askDeal = false
+    @State private var scanning = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
@@ -60,6 +64,16 @@ struct KingdomView: View {
                 flow.newRound(quick: false)
             }
         }
+        .onChange(of: model.goDeal, initial: true) {
+            guard model.goDeal else { return }
+            model.goDeal = false
+            if flow.stage == .kingdom, !flow.picking, model.asksForResult {
+                askDeal = true
+                askResult = true
+            } else {
+                flow.dealNow()
+            }
+        }
         .onChange(of: model.openedGame, initial: true) {
             guard model.openedGame != nil else { return }
             flow.showCurrent()
@@ -69,13 +83,14 @@ struct KingdomView: View {
         .sheet(isPresented: $askResult, onDismiss: {
             switch askChoice {
             case .result: resultFor = model.currentGameID.map { .result($0) }
-            case .skip: flow.newRound(quick: !askHome)
+            case .skip: if askDeal { flow.dealNow() } else { flow.newRound(quick: !askHome) }
             case nil: break
             }
             askChoice = nil
             askHome = false
+            askDeal = false
         }, content: {
-            AskResultSheet { askChoice = $0 }.environment(model)
+            AskResultSheet { askChoice = $0 }
         })
         .sheet(item: $resultFor, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             if case .result(let id) = sheet {
@@ -88,6 +103,29 @@ struct KingdomView: View {
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews { FameSheet(leader: news.leader, gained: news.gained) {} }
         })
+        .sheet(isPresented: $scanning) { scanSheet }
+    }
+
+    /// Scannen, out of the tab bar: over the box grid or the table, closed by ✕ or once a code is taken.
+    private var scanSheet: some View {
+        ScanView()
+            .background(FairBackground())
+            .overlay(alignment: .topTrailing) {
+                Button { scanning = false } label: {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).accessibilityHidden(true)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(Theme.surface))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.text)
+                .accessibilityLabel(t("closeS"))
+                .accessibilityIdentifier("closeScan")
+                .padding(12)
+            }
+            .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+            .environment(model)
+            .environment(friends)
+            .environment(assets)
     }
 
     /// Every 15 seconds with the kingdom in front of the players, like the web; background time does not count.
@@ -115,15 +153,13 @@ struct KingdomView: View {
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) },
                                  reroll: { flow.rerollCards() })
-                    copyLine.padding(.top, 40)
                 }
             }
         }
     }
 
-    /// The boxes in play, the mode sign and the sort switch above the table (web `.roundrow`).
+    /// The boxes in play and the mode sign above the table (web `.roundrow`); the sort is in Optionen.
     private func roundRow(_ kingdom: Kingdom) -> some View {
-        @Bindable var model = model
         var boxes: [String] = []
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
@@ -134,22 +170,8 @@ struct KingdomView: View {
             }
             ModePlaque(kingdom: kingdom)
             Spacer(minLength: 0)
-            WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
-                .accessibilityLabel(t("sortShort"))
         }
         .boxSheets()
-    }
-
-    /// The owner's line and the data credits under the table (web `.copyline`).
-    private var copyLine: some View {
-        (Text("© 2026 Nicolas Vogt · Carnivinion\n").fontWeight(.bold) + Text(t("credit")))
-            .font(.text(14))
-            .foregroundStyle(Theme.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface.opacity(0.92)))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.wood, lineWidth: 1.5))
     }
 
     /// The tent buttons of each step, like the web's action bar.
@@ -163,10 +185,13 @@ struct KingdomView: View {
                 switch flow.stage {
                 case .boxes where flow.manual:
                     let none = (flow.boxes ?? []).isEmpty
-                    TentButton(title: t("toWheel"), id: "toWheel") { flow.go(to: .wheel) }
-                    // the boxes are tapped by default now, so dealing the cards at random is the main way on
-                    TentButton(title: t("pickCards")) { flow.toPick() }.disabled(none).grayscale(none ? 1 : 0)
-                    TentButton(title: t("randomCards"), primary: true) { flow.dealCards() }.disabled(none).grayscale(none ? 1 : 0)
+                    moreMenu("moreMenu") {
+                        Button(t("pickCards")) { flow.toPick() }.disabled(none)
+                        Button(t("toWheel")) { flow.go(to: .wheel) }.accessibilityIdentifier("toWheel")
+                        Button(t("toTable")) { flow.showCurrent() }.disabled(model.currentGame == nil)
+                    }
+                    // the last kingdom's boxes are tapped already, so one tap deals the cards
+                    TentButton(title: t("go"), primary: true) { flow.dealCards() }.disabled(none).grayscale(none ? 1 : 0)
                 case .kingdom where flow.picking:
                     TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
                     TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
@@ -194,11 +219,11 @@ struct KingdomView: View {
                         TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
                     }
                 case .kingdom:
-                    TentButton(title: t("result")) { resultFor = model.currentGameID.map { .result($0) } }
+                    TentButton(title: t("result"), id: "result") { resultFor = model.currentGameID.map { .result($0) } }
                     TentButton(title: t("newRound"), primary: true) {
                         if model.asksForResult { askResult = true } else { flow.newRound() }
                     }
-                    TentButton(title: t("share")) { sharing = true }
+                    moreMenu("tableMore") { Button(t("share")) { sharing = true } }
                 }
             }
         }
@@ -208,62 +233,27 @@ struct KingdomView: View {
         .background(GeometryReader { Color.clear.preference(key: ActionBarHeight.self, value: $0.size.height) })
     }
 
-    private func kingdomList(_ kingdom: Kingdom) -> some View {
-        List {
-            Section { roundRow(kingdom) }.listRowBackground(Color.clear)
-            Section(t("st2")) {
-                Text(kingdom.boxes.map(model.boxName).joined(separator: " · "))
-                    .foregroundStyle(Palette.textSecondary)
-            }
-            Section(t("supplyT")) {
-                ForEach(sorted(kingdom.piles), id: \.self) { key in
-                    cardRow(key, note: key == kingdom.bane ? t("bane") : key == kingdom.army ? t("army") : nil)
-                }
-            }
-            let extras = sorted(kingdom.landscapes) + [kingdom.ally, kingdom.prophecy].compactMap { $0 }
-            if !extras.isEmpty {
-                Section(t("landTitle")) {
-                    ForEach(extras, id: \.self) { key in
-                        let target = kingdom.traits[key] ?? (key == "Obelisk" ? kingdom.obelisk : nil)
-                        cardRow(key, note: target.map(model.cardName))
-                    }
-                }
-            }
-            let aside = [(kingdom.ferry, "ferry"), (kingdom.mouse, "mouse"), (kingdom.river, "river")].compactMap { card, label in
-                card.map { ($0, t(label)) }
-            }
-            if !aside.isEmpty {
-                Section(t("setAside")) {
-                    ForEach(aside, id: \.0) { card, label in cardRow(card, note: label) }
-                }
-            }
-            if !kingdom.boons.isEmpty {
-                Section(t("boonsDeck")) {
-                    ForEach(kingdom.boons, id: \.self) { key in cardRow(key) }
-                }
-            }
-            Section(t("setup")) {
-                let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
-                ForEach(table.notes.map { setupText($0) }, id: \.self) { Text($0) }
-                PlayerStepper(onWood: false)
-            }
+    /// The ghost "More ▾" of the action bar: what is needed less often, and the scanner.
+    private func moreMenu(_ id: String, @ViewBuilder items: () -> some View) -> some View {
+        Menu {
+            items()
+            Button(t("scan")) { scanning = true }.accessibilityIdentifier("scanItem")
+        } label: {
+            TentFace(title: t("more") + " ▾")
         }
-        .scrollContentBackground(.hidden)
+        .accessibilityIdentifier(id)
     }
 
-    private func cardRow(_ key: String, note: String? = nil) -> some View {
-        Button { shownCard = CardKey(id: key, all: model.currentGame.map { tableKeys($0.kingdom) } ?? []) } label: {
-            HStack(spacing: 12) {
-                if let card = model.data.cards[key] { CostBadge(card: card) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.cardName(key) + (model.currentGame?.kingdom.locked.contains(key) == true ? " 🔒" : ""))
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Palette.text)
-                    Text(([note].compactMap { $0 } + (model.data.cards[key]?.t ?? []).map(model.typeName)).joined(separator: " · "))
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.textSecondary)
-                }
+    /// The list view: the kingdom as a compact playset instead of the table.
+    private func kingdomList(_ kingdom: Kingdom) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                roundRow(kingdom)
+                Playset(kingdom: kingdom, order: sorted) { shownCard = CardKey(id: $0, all: tableKeys(kingdom)) }
             }
+            .padding(EdgeInsets(top: 26, leading: 16, bottom: 16, trailing: 16))   // below the bunting, like the table
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -332,6 +322,7 @@ struct CardSheet: View {
     /// The pile's picture swiped to; the photo buttons are for it.
     @State private var shown: String?
     @State private var camera = false
+    @State private var picking = false
 
     var body: some View {
         NavigationStack {
@@ -360,7 +351,7 @@ struct CardSheet: View {
                     }
                     photoButtons
                     if let kingdom = model.currentGame?.kingdom, model.engine().slot(of: key, in: kingdom) != nil {
-                        actions(kingdom)
+                        actions
                     }
                 }
                 .padding(18)
@@ -473,22 +464,29 @@ struct CardSheet: View {
         }
     }
 
-    /// Take or pick a picture for the card (or the pile's card swiped to), or remove it
+    /// Take or pick a picture for the card (or the pile's card swiped to), or remove it, in one menu
     /// (web `addPhoto`, `replacePhoto`, `fromGallery`, `removePhoto`).
     private var photoButtons: some View {
         let target = target, has = assets.keys.contains(target)
-        return WrapLayout(spacing: 8, lineSpacing: 8, leading: true) {
+        return Menu {
             if CameraPicker.available {
-                Button { camera = true } label: {
-                    Label(t(has ? "replacePhoto" : "addPhoto") + (items.count > 1 ? " – " + name(target) : ""), systemImage: "camera")
+                Button(t(has ? "replacePhoto" : "addPhoto") + (items.count > 1 ? " – " + name(target) : ""), systemImage: "camera") {
+                    camera = true
                 }
             }
-            PhotosPicker(selection: $picked, matching: .images) { Text(t("fromGallery")) }
+            Button(t("fromGallery"), systemImage: "photo.on.rectangle") { picking = true }
             if has {
-                Button(t("removePhoto")) { assets.remove(target) }.buttonStyle(StallButtonStyle(danger: true))
+                Button(t("removePhoto"), systemImage: "trash", role: .destructive) { assets.remove(target) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(t("photoMenu"))
+                Image(systemName: "chevron.down").accessibilityHidden(true)
             }
         }
+        .menuStyle(.button)
         .buttonStyle(StallButtonStyle())
+        .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .camera(isPresented: $camera) { save($0, for: target) }
         .onChange(of: picked) {
             guard let picked else { return }
@@ -505,33 +503,34 @@ struct CardSheet: View {
         }
     }
 
-    /// Keep, replace, block: the web app's card sheet actions. Block is destructive and sits last.
-    private func actions(_ kingdom: Kingdom) -> some View {
-        VStack(spacing: 8) {
-            Button(kingdom.locked.contains(key) ? t("unkeep") : t("keep")) { model.toggleLock(key) }
-                .buttonStyle(StallButtonStyle())
-            HStack(spacing: 8) {
-                Button(t("replace")) {
-                    model.replace(key)
+    /// Replace, and in "…" choose the replacement or block it (web card sheet); keeping a card is the lock on its pile.
+    private var actions: some View {
+        HStack(spacing: 8) {
+            Button(t("replace")) {
+                model.replace(key)
+                dismiss()
+            }
+            Menu {
+                Button(t("replaceWith"), systemImage: "list.bullet") { choosing = true }
+                Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), systemImage: "nosign", role: .destructive) {
+                    model.toggleBlock(key)
                     dismiss()
                 }
-                Button(t("replaceWith")) { choosing = true }
+            } label: {
+                Image(systemName: "ellipsis").accessibilityHidden(true)
             }
-            .buttonStyle(StallButtonStyle())
-            .sheet(isPresented: $choosing, onDismiss: {
-                guard let chosen else { return }
-                self.chosen = nil
-                model.replace(key, with: chosen)
-                dismiss()
-            }, content: {
-                ReplacePicker(key: key) { chosen = $0 }.environment(model).environment(assets)
-            })
-            Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), role: .destructive) {
-                model.toggleBlock(key)
-                dismiss()
-            }
-            .buttonStyle(StallButtonStyle(danger: true))
+            .accessibilityLabel(t("more"))
         }
+        .menuStyle(.button)
+        .buttonStyle(StallButtonStyle())
+        .sheet(isPresented: $choosing, onDismiss: {
+            guard let chosen else { return }
+            self.chosen = nil
+            model.replace(key, with: chosen)
+            dismiss()
+        }, content: {
+            ReplacePicker(key: key) { chosen = $0 }.environment(model).environment(assets)
+        })
         .frame(maxWidth: .infinity)
         .padding(.top, 12)
     }
@@ -574,7 +573,6 @@ struct ToastView: View {
 /// "Who won the last game?" before a new round: enter the result, or go on without one (web `askResult`).
 struct AskResultSheet: View {
     enum Choice { case result, skip }
-    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let choose: (Choice) -> Void
 
@@ -582,16 +580,8 @@ struct AskResultSheet: View {
         VStack(spacing: 14) {
             Image(systemName: "crown.fill").font(.system(size: 30)).foregroundStyle(Theme.gold).accessibilityHidden(true)
             Text(t("askResT")).font(.fair(24)).multilineTextAlignment(.center)
-            Text(t("askResD")).font(.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Button(t("askResYes")) { pick(.result) }.buttonStyle(StallButtonStyle(current: true))
-            Button(t("askResNo")) { pick(.skip) }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("askResNo")
-            Button(t("askResNever")) {
-                model.settings.askRes = false
-                pick(.skip)
-            }
-            .font(.text(14))
-            .foregroundStyle(Theme.muted)
-            .frame(minHeight: 44)
+            Button(t("skipShort")) { pick(.skip) }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("askResNo")
         }
         .padding(20)
         .frame(maxWidth: .infinity)

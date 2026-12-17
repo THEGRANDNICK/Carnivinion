@@ -14,7 +14,7 @@ struct KingdomView: View {
                 EmptyState(icon: "shippingbox", text: t("noBoxes"), actionTitle: t("goSettings")) {
                     model.tab = .settings
                 }
-            } else if flow.stage == .kingdom, model.settings.listView, let game = model.currentGame {
+            } else if flow.stage == .kingdom, !flow.picking, model.settings.listView, let game = model.currentGame {
                 kingdomList(game.kingdom)
             } else {
                 GeometryReader { geo in
@@ -42,7 +42,9 @@ struct KingdomView: View {
         case .wheel: WheelStage(flow: flow)
         case .boxes: BoxStage(flow: flow)
         case .kingdom:
-            if let game = model.currentGame {
+            if flow.picking {
+                PickStage(flow: flow, width: width) { shownCard = CardKey(id: $0) }
+            } else if let game = model.currentGame {
                 VStack(spacing: 0) {
                     roundRow(game.kingdom).padding(.top, 8)
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted, open: { shownCard = CardKey(id: $0) },
@@ -94,15 +96,26 @@ struct KingdomView: View {
                 TentButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
             } else {
                 switch flow.stage {
+                case .boxes where flow.manual:
+                    let none = (flow.boxes ?? []).isEmpty
+                    TentButton(title: t("randomCards")) { flow.dealCards() }.disabled(none).grayscale(none ? 1 : 0)
+                    TentButton(title: t("pickCards"), primary: true) { flow.toPick() }.disabled(none).grayscale(none ? 1 : 0)
+                case .kingdom where flow.picking:
+                    TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
+                    TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
+                        .disabled(flow.picks.count < 10).grayscale(flow.picks.count < 10 ? 1 : 0)
                 case .wheel:
                     if flow.pickCount {
+                        TentButton(title: t("manualS")) { flow.startManual() }
                         TentButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
                             Task { await flow.usePickedCount() }
                         }
                     } else if flow.count != nil {
+                        TentButton(title: t("manualS")) { flow.startManual() }
                         TentButton(title: t("spinAgain")) { Task { await flow.spin() } }
                         TentButton(title: t("toBoxes"), primary: true) { flow.advanceNow() }
                     } else {
+                        TentButton(title: t("manual")) { flow.startManual() }
                         TentButton(title: t("spin"), primary: true) { Task { await flow.spin() } }
                     }
                 case .boxes:
@@ -110,6 +123,7 @@ struct KingdomView: View {
                         TentButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
                         TentButton(title: t("toCards"), primary: true) { flow.dealCards() }
                     } else {
+                        TentButton(title: t("manual")) { flow.startManual() }
                         TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
                     }
                 case .kingdom:

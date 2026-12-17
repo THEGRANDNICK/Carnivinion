@@ -49,24 +49,29 @@ final class AppModel {
     }
 
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
-    func deal(boxes: [String]) {
+    /// With `picked` the cards chosen by hand are dealt (web "Selbst wählen"); the rest of the ten is filled at random.
+    @discardableResult
+    func deal(boxes: [String], picked: (supply: [String], landscapes: [String])? = nil) -> Bool {
         var engine = self.engine()
         let current = currentGame?.kingdom
-        let keepSupply = current?.locked.filter { current?.supply.contains($0) ?? false } ?? []
-        let keepLand = current?.locked.filter { current?.landscapes.contains($0) ?? false } ?? []
+        let keepSupply = picked?.supply ?? current?.locked.filter { current?.supply.contains($0) ?? false } ?? []
+        let keepLand = picked?.landscapes ?? current?.locked.filter { current?.landscapes.contains($0) ?? false } ?? []
         do {
-            let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand)
+            let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
+                                                  manual: picked != nil, exactLandscapes: picked != nil)
             seen = engine.seen
             let game = Game(kingdom: kingdom)
             history.insert(game, at: 0)
             trimHistory()
             currentGameID = game.id
             toast = note.map { text($0) }
+            return true
         } catch let error as DealError {
             toast = text(error)
         } catch {
             toast = nil
         }
+        return false
     }
 
     func replace(_ card: String, with chosen: String? = nil) {

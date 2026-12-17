@@ -107,7 +107,7 @@ struct FriendsPanel: View {
     }
 }
 
-private extension View {
+extension View {
     /// A text field on the panel: sunk cream, a thin line, the app's text face.
     func fairField() -> some View {
         font(.text(16))

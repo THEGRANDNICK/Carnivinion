@@ -8,7 +8,7 @@ struct BoxStage: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            StageTitle(title: t("q2"), lead: "\(flow.count ?? 1) " + t("q2l"))
+            StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
             if !flow.busy { ModeMenu() }
             picked
             Booth(sign: t("canSign")) {
@@ -76,7 +76,7 @@ struct BoxStage: View {
     private func can(_ id: String) -> some View {
         let chosen = flow.hit.contains(id)
         let lit = flow.lit == id
-        let done = !flow.busy && flow.boxes != nil
+        let done = !flow.busy && flow.boxes != nil && !flow.manual
         let silver = LinearGradient(stops: [.init(color: Color(hex: 0x7E868D), location: 0), .init(color: Color(hex: 0xE9EDF0),
             location: 0.28),
                                             .init(color: Color(hex: 0xBCC3C9), location: 0.55), .init(color: Color(hex: 0x8A9299),
@@ -97,11 +97,14 @@ struct BoxStage: View {
         .rotationEffect(.degrees(lit ? -8 : done && !chosen ? 12 : 0))
         .scaleEffect(chosen ? 1.1 : lit ? 1.08 : 1)
         .offset(y: chosen ? -8 : lit ? -4 : done && !chosen ? 4 : 0)
-        .opacity(done && !chosen ? 0.35 : 1)
+        .opacity(done && !chosen ? 0.35 : flow.manual && !chosen ? 0.7 : 1)
         .animation(.spring(duration: 0.3), value: lit)
+        .contentShape(Rectangle())
+        .onTapGesture { flow.toggleBox(id) }
+        .allowsHitTesting(flow.manual)
         .accessibilityElement()
         .accessibilityLabel(model.boxName(id))
-        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityAddTraits(flow.manual ? chosen ? [.isButton, .isSelected] : .isButton : chosen ? .isSelected : [])
     }
 }
 

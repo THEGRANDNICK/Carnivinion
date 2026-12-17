@@ -284,6 +284,7 @@ struct StepBar: View {
     }
 
     private func label(_ stage: DrawFlow.Stage, done: Bool) -> String {
+        if stage == .wheel, flow.manual { return t("stManual") }
         if stage == .wheel, done, let count = flow.count { return "\(count) " + t(count == 1 ? "oneBox" : "nBoxes") }
         return t(["st1", "st2", "st3"][stage.rawValue])
     }

@@ -29,6 +29,13 @@ final class DrawFlow {
     /// A moment ended and the next step follows by itself in a moment; the action bar offers "Next" meanwhile.
     var pending = false
 
+    /// "Selbst wählen" (web `flow.manual`): the boxes are tapped instead of drawn, then the cards are dealt or picked by hand.
+    var manual = false
+    /// The third step shows the card picker instead of the table (web stage `pick`).
+    var picking = false
+    var picks: [String] = []
+    var pickedLandscapes: [String] = []
+
     @ObservationIgnored private var skip = false
     @ObservationIgnored private var next: Task<Void, Never>? {
         didSet { oldValue?.cancel() }
@@ -51,20 +58,24 @@ final class DrawFlow {
         guard !busy, canReach(target) else { return }
         next = nil
         pending = false
+        if target == .wheel { manual = false }
+        picking = manual && target == .kingdom && model.currentGame?.kingdom.boxes != boxes
         stage = target
     }
 
     func canReach(_ target: Stage) -> Bool {
         switch target {
         case .wheel: return true
-        case .boxes: return count != nil
-        case .kingdom: return boxes != nil && model.currentGame != nil
+        case .boxes: return count != nil || manual
+        case .kingdom: return manual ? !(boxes ?? []).isEmpty : boxes != nil && model.currentGame != nil
         }
     }
 
     func newRound() {
         next = nil
         pending = false
+        manual = false
+        picking = false
         count = nil
         boxes = nil
         hit = []
@@ -170,8 +181,8 @@ final class DrawFlow {
         guard let boxes else { return }
         next = nil
         pending = false
-        model.deal(boxes: boxes)
-        if model.currentGame?.kingdom.boxes == boxes {
+        if model.deal(boxes: boxes) {
+            picking = false
             stage = .kingdom
             celebration += 1
             FairAudio.shared.fanfare()
@@ -182,6 +193,71 @@ final class DrawFlow {
     func rerollCards() {
         guard let kingdom = model.currentGame?.kingdom else { return }
         model.deal(boxes: kingdom.boxes)
+    }
+
+    // MARK: choose myself
+
+    /// Starts the hand-picked way: tap the boxes, then deal or pick the cards (web `manual`).
+    func startManual() {
+        guard !busy else { return }
+        next = nil
+        pending = false
+        manual = true
+        picking = false
+        count = nil
+        boxes = []
+        hit = []
+        picks = []
+        pickedLandscapes = []
+        stage = .boxes
+    }
+
+    func toggleBox(_ id: String) {
+        guard manual, stage == .boxes else { return }
+        var chosen = boxes ?? []
+        if let index = chosen.firstIndex(of: id) { chosen.remove(at: index) } else { chosen.append(id) }
+        boxes = chosen
+        withAnimation(.spring(duration: 0.3)) { hit = chosen }
+        FairAudio.shared.play(.tin)
+    }
+
+    /// The cards of the chosen boxes that can be picked (web `poolFor`).
+    var pickPool: Pool { model.engine().pool(boxes ?? []) }
+
+    func toPick() {
+        guard let boxes, !boxes.isEmpty else {
+            model.toast = t("pickBoxFirst")
+            return
+        }
+        let pool = pickPool
+        picks = picks.filter(pool.kingdom.contains)
+        pickedLandscapes = pickedLandscapes.filter(pool.landscapes.contains)
+        picking = true
+        stage = .kingdom
+    }
+
+    func togglePick(_ key: String, landscape: Bool) {
+        if landscape {
+            if let index = pickedLandscapes.firstIndex(of: key) { pickedLandscapes.remove(at: index) } else { pickedLandscapes.append(key) }
+        } else if let index = picks.firstIndex(of: key) {
+            picks.remove(at: index)
+        } else if picks.count >= 10 {
+            model.toast = t("max10")
+            return
+        } else {
+            picks.append(key)
+        }
+        FairAudio.shared.play(.card)
+    }
+
+    /// Deals the picked cards; `fill` completes fewer than ten at random (web `finishManual`).
+    func finishPick(fill: Bool) {
+        guard let boxes, fill || picks.count >= 10 else { return }
+        guard model.deal(boxes: boxes, picked: (picks, pickedLandscapes)) else { return }
+        picking = false
+        stage = .kingdom
+        celebration += 1
+        FairAudio.shared.fanfare()
     }
 
     // MARK: timing

@@ -215,4 +215,21 @@ final class RandomizerTests: XCTestCase {
         XCTAssertEqual(model.history.count, 2)
         try? FileManager.default.removeItem(at: dir)
     }
+
+    // MARK: choose myself
+
+    func testPickedCardsAreDealtAndTheRestFilled() throws {
+        var engine = engine()
+        let pool = engine.pool(["dominion"])
+        let ten = Array(pool.kingdom.prefix(10)), land = Array(engine.pool(["adventures"]).landscapes.prefix(1))
+        let (all, _) = try engine.deal(boxes: ["dominion", "adventures"], keepSupply: ten, keepLandscapes: land, manual: true, exactLandscapes: true)
+        XCTAssertEqual(Set(all.supply), Set(ten))
+        XCTAssertEqual(all.landscapes, land)
+        XCTAssertTrue(all.locked.isEmpty)
+        let three = Array(ten.prefix(3))
+        let (some, _) = try engine.deal(boxes: ["dominion"], keepSupply: three, manual: true, exactLandscapes: true)
+        XCTAssertEqual(some.supply.count, 10)
+        XCTAssertTrue(Set(three).isSubset(of: some.supply))
+        XCTAssertTrue(some.landscapes.isEmpty)
+    }
 }

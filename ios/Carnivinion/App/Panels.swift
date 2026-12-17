@@ -1,0 +1,233 @@
+import SwiftUI
+
+/// A cream panel in a double wooden frame (web `.panel`). Its rows draw dashed lines between them.
+struct Panel<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .padding(.bottom, -1)   // hides the last row's dashed line, like `.row:last-child`
+            .background(Theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 11.5).strokeBorder(Theme.woodMid, lineWidth: 3).padding(-3))
+            .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Theme.woodDark, lineWidth: 2).padding(-5))
+            .shadow(color: .black.opacity(0.25), radius: 10, y: 10)
+            .padding(.horizontal, 10)
+    }
+}
+
+/// One line of a panel (web `.row`): optional emblem, label with a small hint, the control on the right.
+struct PanelRow<Trailing: View>: View {
+    var title: String
+    var hint = ""
+    var emblem: String?
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        // one line when it fits, else the controls wrap under the label (web `.row{flex-wrap:wrap}`)
+        RowLayout {
+            HStack(spacing: 12) { label }
+            HStack(spacing: 10) { trailing }
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { DashedLine() }
+    }
+}
+
+private extension PanelRow {
+    @ViewBuilder var label: some View {
+        if let emblem { Emblem(box: emblem, size: 36) }
+        if !title.isEmpty || !hint.isEmpty {
+            VStack(alignment: .leading, spacing: 1) {
+                if !title.isEmpty { Text(title).font(.text(16.5).weight(.semibold)) }
+                if !hint.isEmpty { Text(hint).font(.text(14)).foregroundStyle(Theme.muted) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Label and controls side by side; the controls drop under the label when the label would get narrower than 150 points.
+struct RowLayout: Layout {
+    private let minLabel: CGFloat = 150
+    private let gap: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 360
+        let controls = subviews[1].sizeThatFits(.unspecified)
+        if fitsBeside(controls, in: width) {
+            let label = subviews[0].sizeThatFits(ProposedViewSize(width: width - controls.width - gap, height: nil))
+            return CGSize(width: width, height: max(label.height, controls.height))
+        }
+        let label = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        return CGSize(width: width, height: label.height + 8 + controls.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let controls = subviews[1].sizeThatFits(.unspecified)
+        if fitsBeside(controls, in: bounds.width) {
+            let labelWidth = bounds.width - controls.width - gap
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: labelWidth, height: nil))
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
+        } else {
+            subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.maxY), anchor: .bottomTrailing, proposal: .unspecified)
+        }
+    }
+
+    private func fitsBeside(_ controls: CGSize, in width: CGFloat) -> Bool { width - controls.width - gap >= minLabel }
+}
+
+/// The dashed divider under a panel row.
+struct DashedLine: View {
+    var body: some View {
+        Line()
+            .stroke(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            .frame(height: 1)
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { $0.addLines([CGPoint(x: 0, y: rect.midY), CGPoint(x: rect.maxX, y: rect.midY)]) }
+        }
+    }
+}
+
+/// A panel row with the wooden switch.
+struct SwitchRow: View {
+    let title: String
+    var hint = ""
+    var emblem: String?
+    @Binding var isOn: Bool
+
+    var body: some View {
+        PanelRow(title: title, hint: hint, emblem: emblem) { WoodSwitch(isOn: $isOn, label: title) }
+    }
+}
+
+/// A panel row with − n + (web `.stepper`).
+struct StepperRow: View {
+    let title: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    var body: some View {
+        PanelRow(title: title) {
+            HStack(spacing: 6) {
+                step("−", -1)
+                Text("\(value)").font(.fair(21)).frame(minWidth: 26).contentTransition(.numericText())
+                step("+", 1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue("\(value)")
+            .accessibilityAdjustableAction { value = clamp(value + ($0 == .increment ? 1 : -1)) }
+        }
+    }
+
+    private func clamp(_ n: Int) -> Int { min(range.upperBound, max(range.lowerBound, n)) }
+
+    private func step(_ label: String, _ by: Int) -> some View {
+        Button { withAnimation { value = clamp(value + by) } } label: {
+            Text(label)
+                .font(.text(18).weight(.heavy))
+                .foregroundStyle(Theme.goldInk)
+                .frame(width: 34, height: 34)
+                .background(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 9, bottomTrailingRadius: 9,
+                                                   topTrailingRadius: 4).fill(Theme.lightWood))
+                .shadow(color: .black.opacity(0.45), radius: 1.5, y: 2)
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// The web's wooden switch: a brass-studded slider in a dark groove, green when on (web `.toggle`).
+struct WoodSwitch: View {
+    @Binding var isOn: Bool
+    var label = ""
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(LinearGradient(colors: isOn ? [Color(hex: 0x2E5A2A), Theme.green] : [Theme.woodDark, Theme.woodMid],
+                                         startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .black.opacity(0.6), radius: 2.5, y: 2)
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Theme.lightWood)
+                    .overlay(Circle().fill(Color(hex: 0x9A7020)).frame(width: 7))
+                    .overlay(Circle().fill(Color(hex: 0xF3D27A)).frame(width: 5))
+                    .frame(width: 26, height: 24)
+                    .shadow(color: .black.opacity(0.5), radius: 1.5, y: 2)
+                    .padding(3)
+            }
+            .frame(width: 58, height: 30)
+            .animation(.spring(duration: 0.18, bounce: 0.4), value: isOn)
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation { Toggle(label, isOn: $isOn) }
+    }
+}
+
+/// A small market-stall button (web `.btn.small`): striped edge on top, wooden rim.
+struct StallButtonStyle: ButtonStyle {
+    var current = false
+    /// Red text for deleting (web `.btn.danger`).
+    var danger = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 4)
+        configuration.label
+            .font(.text(15, relativeTo: .subheadline).weight(.bold))
+            .lineLimit(1)
+            .foregroundStyle(current ? Color.white : danger ? Theme.red : Theme.text)
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            .padding(.bottom, 7)
+            .background(current ? Theme.red : Theme.surface)
+            .overlay(alignment: .top) {
+                Stripes(colours: [current ? Theme.gold : Theme.red, Color(hex: 0xF1E6C8)], width: 9).frame(height: 6)
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Theme.wood, lineWidth: 1.5))
+            .shadow(color: .black.opacity(current ? 0.35 : 0.2), radius: 1.5, y: 2)
+            .offset(y: configuration.isPressed ? 2 : 0)
+    }
+}
+
+/// A big title on the sky for a settings group (web `.cathead`) and a smaller one inside it (web `.subhead`).
+struct GroupTitle: View {
+    let title: String
+    var small = false
+
+    var body: some View {
+        Text(title)
+            .font(small ? .card(18) : .fair(27))
+            .foregroundStyle(Theme.text)
+            .halo()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, small ? 14 : 12)
+            .padding(.top, small ? 14 : 10)
+            .padding(.bottom, small ? 6 : 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A muted note under a panel (web `.hint`).
+struct PanelHint: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.text(14.5))
+            .foregroundStyle(Theme.muted)
+            .halo()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+    }
+}

@@ -1,79 +1,116 @@
 import SwiftUI
 
-/// Podium: what did we play, who won? Rough version: history and favourites.
-/// Results, podium and achievements follow (milestone 4).
+/// Podium: what did we play, who won? Laid out like the web's history page: a wooden switch between
+/// history and favourites, the podium sign, and one cream card per game with stall buttons.
+/// Results, the podium itself and achievements follow (milestone 4).
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
-    @State private var view = Page.history
+    @State private var page = Page.history
+    @State private var clearArmed = false
 
     enum Page: Hashable { case history, favorites, podium }
 
     var body: some View {
-        VStack(spacing: 0) {
-            StageTitle(title: t("podium")).padding(.bottom, 12)
-            Picker(t("podium"), selection: $view) {
-                Text(t("history")).tag(Page.history)
-                Text(t("favorites")).tag(Page.favorites)
-                Text(t("podium")).tag(Page.podium)
+        ScrollView {
+            VStack(spacing: 14) {
+                WoodSegment(selection: $page, options: [(.history, t("history")), (.favorites, t("favorites"))])
+                    .padding(.top, SettingsView.garland)
+                if page != .favorites {
+                    Button { page = page == .podium ? .history : .podium } label: {
+                        Label { Text(t("podium")).font(.card(18)) } icon: { Image(systemName: "crown.fill").accessibilityHidden(true) }
+                            .foregroundStyle(Theme.paleGold)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.red))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.gold, lineWidth: 2))
+                            .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
+                            .rotationEffect(.degrees(-1.5))
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityAddTraits(page == .podium ? .isSelected : [])
+                }
+                switch page {
+                case .podium: empty(t("podiumEmpty") + "\n" + t("comingSoon"))
+                case .history: list(model.history, empty: t("noHistory"))
+                case .favorites: list(model.history.filter(\.favorite), empty: t("noFav"))
+                }
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 18)
-            .padding(.bottom, 8)
-
-            switch view {
-            case .history:
-                gameList(model.history, empty: t("historyEmpty"))
-            case .favorites:
-                gameList(model.history.filter(\.favorite), empty: t("favoritesEmpty"))
-            case .podium:
-                EmptyState(icon: "trophy", text: t("podiumEmpty") + "\n" + t("comingSoon"))
-            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 24)
         }
+    }
+
+    private func empty(_ text: String) -> some View {
+        Text(text)
+            .font(.text(16).weight(.semibold))
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .halo()
+            .padding(.vertical, 26)
+            .padding(.horizontal, 8)
     }
 
     @ViewBuilder
-    private func gameList(_ games: [Game], empty: String) -> some View {
+    private func list(_ games: [Game], empty text: String) -> some View {
         if games.isEmpty {
-            EmptyState(icon: "clock.arrow.circlepath", text: empty)
+            empty(text)
         } else {
-            List {
-                ForEach(games) { game in row(game).listRowBackground(Theme.surface) }
-                    .onDelete { offsets in
-                        let ids = offsets.map { games[$0].id }
-                        model.history.removeAll { ids.contains($0.id) }
-                    }
+            ForEach(games) { gameCard($0) }
+            if page == .history {
+                Button(clearArmed ? t("confirmDelete") : t("clearAll")) {
+                    if clearArmed { model.history.removeAll() }
+                    clearArmed.toggle()
+                }
+                .buttonStyle(StallButtonStyle(danger: true))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
             }
-            .scrollContentBackground(.hidden)
         }
     }
 
-    private func row(_ game: Game) -> some View {
-        HStack(spacing: 12) {
-            Button { model.open(game) } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(game.date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Palette.text)
-                    Text(game.kingdom.supply.map(model.cardName).joined(separator: ", "))
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.textSecondary)
-                        .lineLimit(2)
+    /// One played game (web `.saveditem`): emblems, date, the cards, and what you can do with it.
+    private func gameCard(_ game: Game) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
+            }
+            Text(game.date.formatted(date: .abbreviated, time: .shortened))
+                .font(.text(14).weight(.semibold))
+                .foregroundStyle(Theme.muted)
+            Text(summary(game.kingdom))
+                .font(.text(15.5))
+                .foregroundStyle(Theme.text)
+            HStack(spacing: 8) {
+                Button(t("open")) { model.open(game) }
+                if page == .history {
+                    Button("\(game.favorite ? "★" : "☆") \(t("favorite"))") { toggleFavorite(game) }
+                        .accessibilityAddTraits(game.favorite ? .isSelected : [])
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Button(t("del")) { delete(game) }.buttonStyle(StallButtonStyle(danger: true))
             }
-            .buttonStyle(.plain)
-            Button { toggleFavorite(game) } label: {
-                Image(systemName: game.favorite ? "star.fill" : "star")
-                    .accessibilityHidden(true)
-                    .frame(width: 40, height: 40)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(t("favorites"))
+            .buttonStyle(StallButtonStyle())
+            .padding(.top, 6)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 6)
+    }
+
+    /// The kingdom cards, then the landscapes after a bar (web `kingdomSummary`).
+    private func summary(_ kingdom: Kingdom) -> String {
+        let cards = kingdom.supply.map(model.cardName).joined(separator: ", ")
+        return kingdom.landscapes.isEmpty ? cards : cards + " | " + kingdom.landscapes.map(model.cardName).joined(separator: ", ")
     }
 
     private func toggleFavorite(_ game: Game) {
         guard let i = model.history.firstIndex(where: { $0.id == game.id }) else { return }
         model.history[i].favorite.toggle()
+    }
+
+    /// In the history a game goes away; in the favourites it is only no longer kept.
+    private func delete(_ game: Game) {
+        if page == .favorites { toggleFavorite(game) } else { model.history.removeAll { $0.id == game.id } }
     }
 }

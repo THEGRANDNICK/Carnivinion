@@ -22,6 +22,8 @@ enum Theme {
     static let gold = Color(hex: 0xD6A032)
     static let goldInk = Color(hex: 0x3A2606)
     static let paleGold = Color(hex: 0xF6D98E)
+    /// Light planed wood of chips, sliders and stepper buttons.
+    static let lightWood = LinearGradient(colors: [Color(hex: 0xE6BD86), Color(hex: 0xBE8A55)], startPoint: .top, endPoint: .bottom)
     static let cream = Color(hex: 0xF1E6C8)
     static let paper = Color(hex: 0xFBF6E9)
     static let red = Color(hex: 0xA8322D)

@@ -41,6 +41,7 @@ struct SettingsView: View {
                         Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
                     })
                 }
+                .fairParallax()
                 .scrollDismissesKeyboard(.interactively)
                 .coordinateSpace(.named("panels"))
                 .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["height": $0.size.height]) })

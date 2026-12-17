@@ -32,6 +32,7 @@ struct ScanView: View {
             .padding(.top, SettingsView.garland - 34)
             .padding(.bottom, 20)
         }
+        .fairParallax()
         .task { denied = AVCaptureDevice.authorizationStatus(for: .video) == .denied }
     }
 

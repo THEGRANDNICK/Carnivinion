@@ -3,10 +3,14 @@ import SwiftUI
 /// The sky and the fairground behind every screen (web `body` gradient and `buildScene`): hills, windmill, castle,
 /// tents and garlands from `Art.xcassets`, with drifting clouds, birds and turning sails drawn here.
 struct FairBackground: View {
+    /// How far the page in front is scrolled: the scene rises at a seventh of that, at most 40 points (#20).
+    var depth: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    private var rise: CGFloat { reduceMotion || lowPower ? 0 : min(40, max(0, depth / 7)) }
 
     var body: some View {
         ZStack {
@@ -27,12 +31,13 @@ struct FairBackground: View {
                     }
                     .frame(width: 1440, height: 1000, alignment: .topLeading)
                     .scaleEffect(scale, anchor: .topLeading)
-                    .offset(x: (geo.size.width - 1440 * scale) / 2, y: geo.size.height - 1000 * scale)
+                    .offset(x: (geo.size.width - 1440 * scale) / 2, y: geo.size.height - 1000 * scale - rise)
                 }
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
         }
         .ignoresSafeArea()
+        .animation(.easeOut(duration: 0.12), value: rise)
         .accessibilityHidden(true)
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -468,4 +473,37 @@ struct WoodSegment<Value: Hashable>: View {
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.black.opacity(0.35), lineWidth: 1))
         .animation(.spring(duration: 0.2), value: selection)
     }
+}
+
+/// How far the page in front is scrolled, for the background's depth (#20).
+private struct ScrollDepthKey: EnvironmentKey {
+    static let defaultValue: (CGFloat) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    var scrollDepth: (CGFloat) -> Void {
+        get { self[ScrollDepthKey.self] }
+        set { self[ScrollDepthKey.self] = newValue }
+    }
+}
+
+private struct FairParallax: ViewModifier {
+    @Environment(\.scrollDepth) private var report
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, depth in
+                    report(depth)
+                }
+                .onDisappear { report(0) }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// The fairground behind moves a little with this scroll view (iOS 18 and later).
+    func fairParallax() -> some View { modifier(FairParallax()) }
 }

@@ -29,6 +29,7 @@ struct KingdomView: View {
                             .padding(.top, 26)
                             .padding(.bottom, 24)
                     }
+                    .fairParallax()
                 }
             }
         }

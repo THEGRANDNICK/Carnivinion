@@ -92,8 +92,8 @@ struct ShareCode {
         let part = { (i: Int) in i < parts.count ? parts[i] : "" }
         let card = { (x: Substring) -> String? in Int(x, radix: 36).flatMap { $0 < index.count ? index[$0] : nil } }
         let list = { (x: String) in x.split(separator: "-").compactMap(card) }
-        var kingdom = Kingdom(boxes: part(1).split(separator: "-").compactMap { Int($0, radix: 36) }.compactMap { $0 < boxes.count ? boxes[$0] : nil },
-                              supply: list(part(2)), landscapes: list(part(3)))
+        let boxIDs = part(1).split(separator: "-").compactMap { Int($0, radix: 36) }.compactMap { $0 < boxes.count ? boxes[$0] : nil }
+        var kingdom = Kingdom(boxes: boxIDs, supply: list(part(2)), landscapes: list(part(3)))
         kingdom.singles = (0..<8).map { i in
             let fields = part(4).components(separatedBy: "-")
             return i < fields.count ? card(Substring(fields[i])) : nil

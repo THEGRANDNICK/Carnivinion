@@ -153,7 +153,8 @@ final class FriendsSync {
 
     private func local(_ model: AppModel, codes: ShareCode) -> SyncLocal {
         let name = model.settings.sync.name.isEmpty ? model.settings.lastPlayers.first ?? "" : model.settings.sync.name
-        return SyncLocal(state: model.settings.sync, history: model.history, people: model.settings.people, profiles: model.settings.profiles,
+        return SyncLocal(state: model.settings.sync, history: model.history, people: model.settings.people,
+                         profiles: model.settings.profiles,
                          deviceID: Self.deviceID, deviceName: name, kind: Self.kind, now: (Date().timeIntervalSince1970 * 1000).rounded(),
                          decode: codes.decode, encode: codes.encode)
     }
@@ -243,7 +244,8 @@ final class FriendsSync {
             busy = t("assetsDl", ["f": file.name])
             defer { busy = nil }
             do {
-                let (download, response) = try await URLSession.shared.download(for: request(file.path, repo: model.settings.syncRepo, raw: true))
+                let (download, response) = try await URLSession.shared.download(
+                    for: request(file.path, repo: model.settings.syncRepo, raw: true))
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
                 let local = FileManager.default.temporaryDirectory.appendingPathComponent(file.name)
                 try? FileManager.default.removeItem(at: local)

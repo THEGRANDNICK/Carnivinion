@@ -32,12 +32,13 @@ struct RootView: View {
     @Environment(FriendsSync.self) private var friends
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
+    @State private var depth: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
     @State private var keyboard = false
 
     var body: some View {
         ZStack {
-            FairBackground()
+            FairBackground(depth: depth)
             switch model.tab {
             case .kingdom: KingdomView()
             case .podium: PodiumView()
@@ -46,6 +47,7 @@ struct RootView: View {
             }
         }
         .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
+        .environment(\.scrollDepth) { depth = $0 }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }

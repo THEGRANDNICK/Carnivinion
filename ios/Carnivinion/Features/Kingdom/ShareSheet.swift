@@ -37,7 +37,8 @@ struct ShareSheet: View {
     /// "Village, Smithy … | Alms" (web `kingdomSummary`).
     private var summary: String {
         kingdom.piles.sorted { (model.data.cards[$0]?.costKey ?? 0, $0) < (model.data.cards[$1]?.costKey ?? 0, $1) }.map(model.cardName)
-            .joined(separator: ", ") + (kingdom.landscapes.isEmpty ? "" : " | " + kingdom.landscapes.map(model.cardName).joined(separator: ", "))
+            .joined(separator: ", ")
+            + (kingdom.landscapes.isEmpty ? "" : " | " + kingdom.landscapes.map(model.cardName).joined(separator: ", "))
     }
 }
 

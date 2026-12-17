@@ -42,7 +42,8 @@ final class ShareCodeTests: XCTestCase {
         var text = witch
         text.players = 3
         XCTAssertEqual(code.decodeText("3.0-2.ky-hw-cl-31-c8-bt-m9-93-ba-mh.a.cl-------...5.a"), text)
-        let link = "https://thegrandnick.github.io/carnivinion/#q=" + "3.b-f-e-g.5j-1d-79-2c-75-1c-d4-88-9n-gf.3b.-m9----eg-k-.je-jg-jf.3b_1d.0.0"
+        let link = "https://thegrandnick.github.io/carnivinion/#q="
+            + "3.b-f-e-g.5j-1d-79-2c-75-1c-d4-88-9n-gf.3b.-m9----eg-k-.je-jg-jf.3b_1d.0.0"
         var risingText = rising
         risingText.players = 3
         risingText.boxes = ["nocturne", "plunder", "allies", "risingSun"]   // the text code keeps the order

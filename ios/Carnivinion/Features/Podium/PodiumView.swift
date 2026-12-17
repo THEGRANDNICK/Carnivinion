@@ -48,6 +48,7 @@ struct PodiumView: View {
             .contentShape(Rectangle())
             .onTapGesture { armed = nil }
         }
+        .fairParallax()
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
         .onChange(of: model.hasFameNews, initial: true) { if model.hasFameNews, sheet == nil { fame = true } }
         .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in

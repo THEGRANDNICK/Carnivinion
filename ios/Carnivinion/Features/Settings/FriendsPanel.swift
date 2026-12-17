@@ -217,7 +217,8 @@ struct SyncCodeSheet: View {
         ParchmentSheet(title: t("syncCode")) {
             VStack(spacing: 12) {
                 Text("🔄 " + repo).font(.fair(18))
-                if let token = FriendsSync.token, let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys]) {
+                if let token = FriendsSync.token,
+                   let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys]) {
                     QRCodeView(text: websiteURL + "#y=" + ShareCode.base64URL([UInt8](json))).frame(width: 260, height: 260)
                 }
                 Text(t("syncCodeHint")).font(.text(15)).multilineTextAlignment(.center)

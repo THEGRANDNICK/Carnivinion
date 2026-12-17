@@ -50,7 +50,8 @@ final class ScoreSyncTests: XCTestCase {
         me.merge(try file(webFile))
         XCTAssertEqual(me.history.count, 1, "the same game, not a second one")
         XCTAssertEqual(me.history[0].result?.w, ["Ann"], "the newer result from the file wins")
-        let ours = Game(kingdom: Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: []), result: GameResult(p: ["Cid"], w: ["Cid"], t: 9))
+        let ours = Game(kingdom: Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: []),
+                        result: GameResult(p: ["Cid"], w: ["Cid"], t: 9))
         me.history.append(ours)
         XCTAssertTrue(me.payload.games.contains { $0.id == ours.syncKey && $0.res.w == ["Cid"] })
     }

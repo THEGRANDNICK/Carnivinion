@@ -186,15 +186,9 @@ struct SyncCommit: Equatable, Identifiable {
 
     /// GitHub's list of commits (`/commits?path=…`), newest first as GitHub sends it.
     static func list(_ data: Data) throws -> [SyncCommit] {
-        struct Item: Decodable {
-            struct Commit: Decodable {
-                struct Author: Decodable { var date: String? }
-                var author: Author?
-                var message: String?
-            }
-            var sha: String
-            var commit: Commit
-        }
+        struct Author: Decodable { var date: String? }
+        struct Commit: Decodable { var author: Author?; var message: String? }
+        struct Item: Decodable { var sha: String; var commit: Commit }
         let dates = ISO8601DateFormatter()
         return try JSONDecoder().decode([Item].self, from: data).map { item in
             let message = item.commit.message ?? ""

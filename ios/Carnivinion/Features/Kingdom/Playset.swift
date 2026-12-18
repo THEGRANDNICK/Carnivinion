@@ -5,12 +5,11 @@ import SwiftUI
 struct Playset: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
+    @Environment(DrawFlow.self) private var flow
     let kingdom: Kingdom
     let order: ([String]) -> [String]
     let open: (String) -> Void
     @State private var blackMarket = false
-    /// The Black Market deck of this kingdom, kept while the kingdom stays on the table.
-    @State private var blackMarketDeck: [String] = []
 
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
@@ -26,9 +25,10 @@ struct Playset: View {
                         + kingdom.boons.map { ($0, t("boonsDeck") + ": " + model.cardName($0)) }
                     if !aside.isEmpty || table.setupFlags.contains("blackmarket") {
                         WrapLayout(spacing: Theme.Space.s, leading: true) {
-                            ForEach(aside, id: \.0) { card, text in Button(text) { open(card) }.woodChip() }
-                            if table.setupFlags.contains("blackmarket") { Button(t("mat.blackmarket")) { blackMarket = true }.woodChip() }
+                            ForEach(aside, id: \.0) { card, text in Button(text) { open(card) } }
+                            if table.setupFlags.contains("blackmarket") { Button(t("mat.blackmarket")) { blackMarket = true } }
                         }
+                        .buttonStyle(StallButtonStyle())
                     }
                     Text(t("setup")).font(.fair(20)).padding(.top, Theme.Space.s)
                     ForEach(table.notes.map { setupText($0) }, id: \.self) { Text($0).font(.text(15)) }
@@ -40,9 +40,8 @@ struct Playset: View {
             }
         }
         .sheet(isPresented: $blackMarket) {
-            BlackMarketSheet(kingdom: kingdom, deck: $blackMarketDeck).environment(model).environment(assets)
+            BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
-        .onChange(of: kingdom.inGame) { blackMarketDeck = [] }   // a new kingdom, a new deck
     }
 
     /// A kingdom card cut to its title strip and art; its name on the type colours while it has no picture.

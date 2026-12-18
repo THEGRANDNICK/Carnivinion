@@ -81,7 +81,7 @@ struct CardSheet: View {
             Text(t("partOf") + ":").font(.text(15).weight(.bold)).padding(.top, 4)
             WrapLayout(spacing: 8, lineSpacing: 8, leading: true) {
                 ForEach(members, id: \.self) { other in
-                    Button(model.cardName(other)) { member = CardKey(id: other) }.woodChip()
+                    Button(model.cardName(other)) { member = CardKey(id: other) }.buttonStyle(StallButtonStyle())
                 }
             }
             .sheet(item: $member) { CardPager(start: $0.id, keys: []).environment(model).environment(assets) }
@@ -216,7 +216,7 @@ struct CardSheet: View {
                     dismiss()
                 }
             } label: {
-                Image(systemName: "ellipsis").accessibilityHidden(true)
+                Text(Image(systemName: "ellipsis")).accessibilityHidden(true)   // in a text line: as tall as "Replace" beside it
             }
             .accessibilityLabel(t("more"))
         }

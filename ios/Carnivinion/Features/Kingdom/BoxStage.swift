@@ -69,7 +69,7 @@ struct BoxStage: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 8)
-        .padding(.bottom, 40)
+        .padding(.bottom, Theme.Space.xxl)
         .frame(maxWidth: 760)
         .boxSheets()
     }

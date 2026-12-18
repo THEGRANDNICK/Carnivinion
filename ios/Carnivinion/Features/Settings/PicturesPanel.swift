@@ -95,7 +95,7 @@ struct RulebookRow: View {
     var body: some View {
         let editions = assets.rulebooks(box: box)
         PanelRow(title: model.boxName(box), emblem: box) {
-            HStack(spacing: 6) {
+            HStack(spacing: Theme.Space.s) {
                 ForEach(editions, id: \.self) { edition in
                     Button(editions.count > 1 || edition != "1" ? editionLabel(edition) : t("rulebook")) { open("rule:\(box):\(edition)") }
                         .buttonStyle(StallButtonStyle())

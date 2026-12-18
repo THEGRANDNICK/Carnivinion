@@ -192,15 +192,14 @@ final class FriendsSync {
         return try? SyncCommit.list(answer.0)
     }
 
-    /// Brings back all results of an earlier version for everyone (web `syncRestore`). How many, or nil on failure.
-    func restore(_ sha: String, model: AppModel) async -> Int? {
+    /// Brings back all results of an earlier version for everyone (web `syncRestore`). How many and whether the friends
+    /// have them already (else the next sync takes them along), or nil when the old version could not be read.
+    func restore(_ sha: String, model: AppModel) async -> (count: Int, synced: Bool)? {
         guard let old = try? await fetch(model.settings.syncRepo, ref: sha).0 else { return nil }
         var local = local(model, codes: ShareCode(data: model.data))
         let count = local.restore(old)
         apply(local, to: model)
-        // restored here only is not restored for the friends: that counts as failed
-        guard await sync(model) else { return nil }
-        return count
+        return (count, await sync(model))
     }
 
     /// The shared file and its sha; an empty file when there is none yet (404). With `ref`, the file as it was then.

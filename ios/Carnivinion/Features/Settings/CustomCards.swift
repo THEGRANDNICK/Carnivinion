@@ -73,7 +73,7 @@ struct CustomCardSheet: View {
     }
 
     private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
             Text(title).font(.text(15).weight(.semibold))
             content()
         }

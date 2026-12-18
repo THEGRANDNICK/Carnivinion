@@ -78,7 +78,7 @@ struct ScanView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(.black.opacity(0.55)))
-                    .padding(10)
+                    .padding(Theme.Space.s)
                     .accessibilityAddTraits(.updatesFrequently)
             }
             .onAppear { running = true }
@@ -95,7 +95,7 @@ struct ScanView: View {
                 Text("\(kingdomCards) \(t("tsCount", ["l": "\(found.count - kingdomCards)"]))").font(.text(16).weight(.bold))
                 FlowRow(items: found) { key in
                     Button { found.removeAll { $0 == key }; seen.remove(key) } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Theme.Space.xs) {
                             if let box = model.boxOf(key) { Emblem(box: box, size: 20) }
                             Text(model.cardName(key))
                             Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)

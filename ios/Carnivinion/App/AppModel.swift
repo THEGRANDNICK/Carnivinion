@@ -53,13 +53,6 @@ final class AppModel {
     var playableBoxes: [String] { engine().ownedBoxes() }
     var currentGame: Game? { history.first { $0.id == currentGameID } }
 
-    /// Wheel, boxes and cards in one go (the web app's quick mode).
-    func drawKingdom() {
-        var engine = self.engine()
-        let count = Int.random(in: engine.wheelRange())
-        deal(boxes: engine.drawBoxes(count))
-    }
-
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
     /// With `picked` the cards chosen by hand are dealt (web "Selbst wählen"); the rest of the ten is filled at random.
     @discardableResult

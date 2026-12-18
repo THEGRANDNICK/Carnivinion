@@ -3,7 +3,6 @@ import SwiftUI
 /// Role colours from docs/DESIGN.md section 5 (light and dark live in Assets.xcassets).
 enum Palette {
     static let accent = Color("AccentColor")
-    static let accentFill = Color("AccentFill")
     static let ground = Color("Ground")
     static let surface = Color("Surface")
     static let softFill = Color("SoftFill")

@@ -16,6 +16,22 @@ final class SpacingTests: XCTestCase {
         XCTAssertEqual(Panel<EmptyView>.textInset, Panel<EmptyView>.frame + Theme.Space.m)
     }
 
+    /// Cards and Friends start with a section heading: right under the group title it adds no space, like Game's panel.
+    func testAHeadingRightUnderTheGroupTitleAddsNoSpace() {
+        XCTAssertEqual(GroupTitle(title: "", small: true, first: true).top, 0)
+        XCTAssertEqual(GroupTitle(title: "", small: true).top, Theme.Space.xl)
+        XCTAssertEqual(GroupTitle(title: "").top, Theme.Space.xxl)
+    }
+
+    func testFoldAndRestoreTextsInBothLanguages() {
+        Lang.chosen = "de"
+        XCTAssertEqual([t("expanded"), t("collapsed")], ["Ausgeklappt", "Eingeklappt"])
+        XCTAssertTrue(t("syncRestoredLater", ["n": "3"]).hasPrefix("3 Ergebnisse"))
+        Lang.chosen = "en"
+        XCTAssertEqual([t("expanded"), t("collapsed")], ["Expanded", "Collapsed"])
+        XCTAssertTrue(t("syncRestoredLater", ["n": "3"]).hasPrefix("3 results"))
+    }
+
     func testNewHeadingsInBothLanguages() {
         Lang.chosen = "de"
         XCTAssertEqual([t("picturesT"), t("backupT")], ["Bilder", "Sicherung"])

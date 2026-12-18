@@ -54,7 +54,7 @@ final class DrawFlow {
         if let kingdom = model.currentGame?.kingdom {
             count = kingdom.boxes.count
             boxes = kingdom.boxes
-        } else if model.settings.startPick {
+        } else {
             startManual()
         }
     }
@@ -63,25 +63,34 @@ final class DrawFlow {
 
     // MARK: steps
 
-    func go(to target: Stage) {
-        guard !busy, canReach(target) else { return }
+    /// "Random": from the boxes tapped by hand to the wheel, for a fresh draw.
+    func toWheel() {
+        guard !busy else { return }
         next = nil
         pending = false
-        if target == .wheel, manual {   // from the boxes tapped by hand to the wheel: a fresh draw
-            manual = false
-            boxes = nil
-            hit = []
-        }
-        picking = manual && target == .kingdom && model.currentGame?.kingdom.boxes != boxes
-        stage = target
+        manual = false
+        picking = false
+        count = nil
+        boxes = nil
+        hit = []
+        stage = .wheel
     }
 
-    func canReach(_ target: Stage) -> Bool {
-        switch target {
-        case .wheel: return true
-        case .boxes: return count != nil || manual
-        case .kingdom: return manual ? !(boxes ?? []).isEmpty : boxes != nil && model.currentGame != nil
-        }
+    /// "Who won?" comes first before the next round or Go: the game on the table was played and has no result,
+    /// whatever step is on screen (only the card picker deals without asking).
+    var asksForResult: Bool { model.asksForResult && !picking }
+
+    /// The Black Market deck of the game on the table, kept until it is drawn anew or another kingdom is on the table.
+    /// Not stored: a restart draws a new one.
+    @ObservationIgnored private var blackMarket: (cards: [String], game: UUID, deck: [String])?
+
+    func blackMarketDeck(redraw: Bool = false) -> [String] {
+        guard let game = model.currentGame else { return [] }
+        if !redraw, let kept = blackMarket, kept.game == game.id, kept.cards == game.kingdom.inGame { return kept.deck }
+        var engine = model.engine()
+        let deck = engine.byCost(engine.blackMarketDeck(for: game.kingdom), name: model.cardName)
+        blackMarket = (game.kingdom.inGame, game.id, deck)
+        return deck
     }
 
     /// Shows the table of the game opened from elsewhere, whatever step was on screen.
@@ -96,18 +105,8 @@ final class DrawFlow {
         stage = .kingdom
     }
 
-    /// A new round starts on the boxes to tap, or on the wheel when the settings ask for it.
-    func newRound() {
-        next = nil
-        pending = false
-        manual = false
-        picking = false
-        count = nil
-        boxes = nil
-        hit = []
-        stage = .wheel
-        if model.settings.startPick { startManual() }
-    }
+    /// A new round starts on the boxes to tap; the wheel is one tap away ("Random").
+    func newRound() { startManual() }
 
     func skipMoment() { skip = true }
 
@@ -245,7 +244,10 @@ final class DrawFlow {
     /// The big "Go" in the tab bar: new cards from the boxes on the grid, else from the last kingdom's boxes;
     /// in the card picker it deals the picked cards and the rest at random, like "Fill the rest".
     func dealNow() {
-        guard !busy else { return }
+        guard !busy else {   // a moment is running: Go hurries it on, and deals nothing extra
+            skipMoment()
+            return
+        }
         if picking {
             finishPick(fill: true)
             return

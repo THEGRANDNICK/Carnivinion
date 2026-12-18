@@ -53,7 +53,7 @@ struct PickStage: View {
             .foregroundStyle(Theme.text)
             .halo()
             .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: 18) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: Theme.Space.l) {
                 ForEach(cards, id: \.self) { key in tileView(key, landscape: landscape, width: tile) }
             }
         }

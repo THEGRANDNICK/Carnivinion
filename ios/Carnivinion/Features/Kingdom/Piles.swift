@@ -92,7 +92,9 @@ struct PileCard: View {
                     Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
-                            if let box = model.data.boxID(of: pile.card) { Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4) }
+                            if let box = model.data.boxID(of: pile.card) {
+                                Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
+                            }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
                     Emblem(box: box, size: width * 0.44).opacity(0.9)
@@ -159,7 +161,7 @@ struct PileMenu: ViewModifier {
                         FairAudio.shared.play(.wood(on: !kept))
                         model.toggleLock(card)
                     }
-                    Button(t("block"), systemImage: "nosign", role: .destructive) {
+                    Button(t(model.settings.blocked.contains(card) ? "unblock" : "block"), systemImage: "nosign", role: .destructive) {
                         FairAudio.shared.play(.card)
                         model.toggleBlock(card)
                     }

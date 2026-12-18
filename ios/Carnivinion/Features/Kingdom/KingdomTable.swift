@@ -5,6 +5,7 @@ import SwiftUI
 struct KingdomTable: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
+    @Environment(DrawFlow.self) private var flow
     let kingdom: Kingdom
     /// Width of the page; the piles are sized from it like the web's grid.
     let width: CGFloat
@@ -14,8 +15,6 @@ struct KingdomTable: View {
 
     @Environment(\.verticalSizeClass) private var sizeClass
     @State private var blackMarket = false
-    /// The Black Market deck of this kingdom, kept while the kingdom stays on the table.
-    @State private var blackMarketDeck: [String] = []
 
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
@@ -28,9 +27,10 @@ struct KingdomTable: View {
 
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
-        VStack(alignment: .leading, spacing: 30) {
+        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
             section(t("kingdomT")) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: columns), spacing: 26) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: columns),
+                          spacing: Theme.Space.xl) {
                     ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
                         PileCard(pile: pile, marks: pileMarks(pile.card, in: kingdom, name: model.cardName), lock: lockState(pile.card),
                                  width: kingdomWidth) { open(pile.card) }
@@ -66,9 +66,8 @@ struct KingdomTable: View {
         .overlay(alignment: .topTrailing) { refill }
         .padding(.top, 22)
         .sheet(isPresented: $blackMarket) {
-            BlackMarketSheet(kingdom: kingdom, deck: $blackMarketDeck).environment(model).environment(assets)
+            BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
-        .onChange(of: kingdom.inGame) { blackMarketDeck = [] }   // a new kingdom, a new deck
     }
 
     /// The tent-topped reshuffle button on the roof (web `.refill`).
@@ -94,7 +93,7 @@ struct KingdomTable: View {
 
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
                                         @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: 8) {
                 (Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold)))
                     .foregroundStyle(Color(hex: 0xFFF1D6))

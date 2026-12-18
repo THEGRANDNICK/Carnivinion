@@ -64,7 +64,7 @@ A sheet may open one more sheet or an overlay. Needing a fourth level means it i
 - **One left edge, one baseline per row.**
 - **Space instead of lines;** 1 px dividers only inside a card or list.
 - **Safe areas** respected; floating things measured from the safe edge.
-- **Spacing: one scale, `Theme.Space`** – 4 · 8 · 12 · 16 · 24 · 32, nothing in between:
+- **Spacing: one scale, `Theme.Space`** – 4 · 8 · 12 · 16 · 24 · 32; page, section and panel gaps use the scale:
   - 4 (`xs`) inside a label: a title and its hint;
   - 8 (`s`) small neighbours: buttons in a row, a section heading and its panel, a panel and its hint;
   - 12 (`m`) inside a panel (row and content padding), between the cards of a list and the parts of a sheet;

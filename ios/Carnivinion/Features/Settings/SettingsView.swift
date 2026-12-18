@@ -207,7 +207,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("moreOpts")
-            .accessibilityAddTraits(moreGame ? .isSelected : [])
+            .accessibilityValue(t(moreGame ? "expanded" : "collapsed"))
         }
         .padding(.top, Theme.Space.xl)
         if moreGame { wheel; rules; requirements; landscapes }

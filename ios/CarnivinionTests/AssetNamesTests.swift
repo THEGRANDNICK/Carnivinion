@@ -21,6 +21,7 @@ final class AssetNamesTests: XCTestCase {
         XCTAssertEqual(names.classify("Dame Anna.jpg"), .asset(.card, keys: ["Knights#Dame Anna"]))
         XCTAssertEqual(names.classify("Kings-Castle.png"), .asset(.card, keys: ["Castles#King's Castle"]))
         XCTAssertEqual(names.classify("Village#Nobody.jpg"), .skip("rCard"))
+        XCTAssertEqual(names.classify("Knights#Sir Nobody.jpg"), .skip("rCard"), "only a card the pile has")
     }
 
     func testBundleFiles() {

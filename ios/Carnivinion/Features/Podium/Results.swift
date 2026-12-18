@@ -7,34 +7,6 @@ enum PodiumSheet: Identifiable, Hashable {
     var id: Self { self }
 }
 
-/// A sheet on parchment with a title and a ✕ (DESIGN §11): the page margin around, the parts a step apart.
-struct ParchmentSheet<Content: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.m) { content }
-                    .padding(Theme.Space.l)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Theme.surface)
-            .foregroundStyle(Theme.text)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }.accessibilityLabel(t("closeS"))
-                }
-                ToolbarItem(placement: .principal) { SheetTitle(title: title) }
-            }
-        }
-        .presentationDetents([.large])
-    }
-}
-
 /// A title's medal: the web's cream medal with a bronze, silver or gold ring (`.badge.t?`).
 struct Medal: View {
     let id: String
@@ -70,6 +42,7 @@ struct ResultSheet: View {
     @State private var result = GameResult()
     @State private var points: [String: String] = [:]
     @State private var newName = ""
+    @State private var deleteArmed = false
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
@@ -100,12 +73,22 @@ struct ResultSheet: View {
                 Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
                 // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
-                    Button(t("delResult")) { model.removeResult(for: gameID); dismiss() }.buttonStyle(StallButtonStyle(danger: true))
+                    Button(deleteArmed ? t("sure") : t("delResult")) {
+                        guard deleteArmed else { deleteArmed = true; return }
+                        model.removeResult(for: gameID)
+                        dismiss()
+                    }
+                    .buttonStyle(StallButtonStyle(danger: true))
                 }
             }
             .buttonStyle(StallButtonStyle())
         }
         .onAppear(perform: load)
+        .task(id: deleteArmed) {
+            guard deleteArmed else { return }
+            try? await Task.sleep(for: .seconds(3))
+            deleteArmed = false
+        }
     }
 
     private var names: [String] {
@@ -116,7 +99,7 @@ struct ResultSheet: View {
 
     private func row(_ name: String) -> some View {
         let crowned = result.w.contains(name)
-        return HStack(spacing: 10) {
+        return HStack(spacing: Theme.Space.s) {
             Button { crown(name) } label: {
                 Image(systemName: crowned ? "crown.fill" : "crown")
                     .font(.system(size: 20))
@@ -351,7 +334,7 @@ struct PlayerSheet: View {
         let shown = Podium.shown(earned, picked: model.settings.profiles[name]?.show)
         ParchmentSheet(title: t("playerT").replacingOccurrences(of: "{p}", with: name)) {
             heading(t("achShow"))
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.s) {
                 ForEach(0..<3, id: \.self) { i in
                     if i < shown.count { Medal(id: shown[i], size: 44) } else {
                         Circle().strokeBorder(Theme.line, lineWidth: 2).background(Circle().fill(Theme.sunk)).frame(width: 44, height: 44)
@@ -401,7 +384,7 @@ struct PlayerSheet: View {
                 dismiss()
             }
             .buttonStyle(StallButtonStyle(danger: true))
-            .padding(.top, 8)
+            .padding(.top, Theme.Space.s)
         }
         .task(id: deleteArmed) {
             guard deleteArmed else { return }
@@ -411,7 +394,7 @@ struct PlayerSheet: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(.fair(19)).padding(.top, 6).accessibilityAddTraits(.isHeader)
+        Text(text).font(.fair(19)).padding(.top, Theme.Space.s).accessibilityAddTraits(.isHeader)
     }
 
     private func dateText(_ game: Game) -> String {
@@ -435,7 +418,7 @@ struct TitleGrid: View {
     let open: (String) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
             ForEach(ids, id: \.self) { id in
                 Button { open(id) } label: {
                     VStack(spacing: 4) {

@@ -54,7 +54,7 @@ struct KingdomView: View {
             model.goHome = false
             guard !flow.busy else { return }
             // a game on the table that was played and has no result asks first, as on the website
-            if flow.stage == .kingdom, !flow.picking, model.asksForResult {
+            if flow.asksForResult {
                 askResult = true
             } else {
                 flow.newRound()
@@ -63,7 +63,7 @@ struct KingdomView: View {
         .onChange(of: model.goDeal, initial: true) {
             guard model.goDeal else { return }
             model.goDeal = false
-            if flow.stage == .kingdom, !flow.picking, model.asksForResult {
+            if !flow.busy, flow.asksForResult {
                 askDeal = true
                 askResult = true
             } else {
@@ -117,10 +117,10 @@ struct KingdomView: View {
                         .background(Circle().fill(Theme.surface))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.redText)   // red like every sheet's ✕
                 .accessibilityLabel(t("closeS"))
                 .accessibilityIdentifier("closeScan")
-                .padding(12)
+                .padding(Theme.Space.m)
             }
             .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
             .environment(model)
@@ -176,7 +176,7 @@ struct KingdomView: View {
 
     /// The tent buttons of each step, like the web's action bar.
     private var actionBar: some View {
-        HStack(alignment: .bottom, spacing: 14) {
+        HStack(alignment: .bottom, spacing: Theme.Space.m) {
             if flow.busy {
                 TentButton(title: t("skipAnim"), primary: true) { flow.skipMoment() }
             } else if flow.pending {
@@ -187,7 +187,7 @@ struct KingdomView: View {
                     // the round Go in the tab bar deals the cards of the tapped boxes
                     moreMenu("moreMenu") {
                         Button(t("pickCards")) { flow.toPick() }.disabled((flow.boxes ?? []).isEmpty)
-                        Button(t("toWheel")) { flow.go(to: .wheel) }.accessibilityIdentifier("toWheel")
+                        Button(t("toWheel")) { flow.toWheel() }.accessibilityIdentifier("toWheel")
                         Button(t("toTable")) { flow.showCurrent() }.disabled(model.currentGame == nil)
                     }
                 case .kingdom where flow.picking:
@@ -220,17 +220,14 @@ struct KingdomView: View {
                     moreMenu("tableMore") {
                         Button(t("share")) { sharing = true }
                         Button(t("st2")) { flow.startManual() }.accessibilityIdentifier("toBoxes")
-                        Button(t("toWheel")) {
-                            flow.startManual()
-                            flow.go(to: .wheel)
-                        }
+                        Button(t("toWheel")) { flow.toWheel() }
                     }
                 }
             }
         }
         .padding(.horizontal, Theme.Space.l)
-        .padding(.top, sizeClass == .compact ? 4 : 10)   // a phone sideways keeps the room for the stage (#22)
-        .padding(.bottom, sizeClass == .compact ? 10 : 24)   // above the Go, which stands out of the tab bar
+        .padding(.top, sizeClass == .compact ? Theme.Space.xs : Theme.Space.s)   // a phone sideways keeps the room for the stage (#22)
+        .padding(.bottom, sizeClass == .compact ? Theme.Space.m : Theme.Space.xl)   // above the Go, which stands out of the tab bar
         .frame(maxWidth: .infinity)
         .background(GeometryReader { Color.clear.preference(key: ActionBarHeight.self, value: $0.size.height) })
     }

@@ -17,26 +17,26 @@ struct WheelStage: View {
 
     var body: some View {
         if wide {
-            HStack(alignment: .center, spacing: 28) {
+            // from the top: the wheel's stand reaches below the action bar, and the question with its switch stays above it
+            HStack(alignment: .top, spacing: 28) {
                 VStack(spacing: 8) { question; count }.frame(maxWidth: 420)
-                wheelOrDrum(room: sizeClass == .compact ? height - 16 : height - 220)
+                wheelOrDrum(room: sizeClass == .compact ? height - 16 : height - 220).padding(.top, Theme.Space.m)
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 12)
         } else {
             VStack(spacing: 8) {
                 question
                 count
                 // the face must be seen whole; its stand and the counter may stand behind the buttons
-                wheelOrDrum(room: height - (short ? 270 : 390))
+                wheelOrDrum(room: height - (short ? 270 : 310))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
     }
 
     @ViewBuilder private var question: some View {
-        // on a phone the "Spin!" button says what the lead says, and the wheel gets the line
-        StageTitle(title: t("q1"), lead: wide ? t("q1l") : "")
+        // on a phone, upright or sideways, the "Spin!" button says what the lead says, and the wheel and the switch get the line
+        StageTitle(title: t("q1"), lead: wide && sizeClass != .compact ? t("q1l") : "")
         ModeMenu()
         // the number picked by hand instead of the wheel, next to it as on the web (`.picktog`)
         if !flow.busy { Toggle(t("pickToggle"), isOn: $flow.pickCount).toggleStyle(WoodToggleStyle()) }

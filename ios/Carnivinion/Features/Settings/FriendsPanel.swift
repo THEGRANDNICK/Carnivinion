@@ -18,7 +18,7 @@ struct FriendsPanel: View {
     private enum Field { case repo, token, name }
 
     var body: some View {
-        GroupTitle(title: t("syncT"), small: true)
+        GroupTitle(title: t("syncT"), small: true, first: true)
         Panel {
             if model.settings.syncRepo.isEmpty { connect } else { connected }
         }
@@ -28,7 +28,9 @@ struct FriendsPanel: View {
         Group {
             PanelRow(title: t("syncHint"), hint: t("syncSteps")) { EmptyView() }
             if let url = URL(string: "https://github.com/settings/personal-access-tokens/new") {
-                PanelRow(title: "") { Link(t("syncTokenLink"), destination: url).font(.text(15).weight(.semibold)) }
+                PanelRow(title: "") {   // red like every link (the generator's under own cards)
+                    Link(t("syncTokenLink"), destination: url).font(.text(15).weight(.semibold)).foregroundStyle(Theme.redText)
+                }
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("syncRepo")).font(.text(15).weight(.semibold))
@@ -202,8 +204,8 @@ extension View {
     /// A text field on the panel: sunk cream, a thin line, the app's text face.
     func fairField() -> some View {
         font(.text(16))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.s)
             .background(RoundedRectangle(cornerRadius: 8).fill(Theme.sunk))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1))
     }
@@ -312,12 +314,12 @@ struct SyncHistorySheet: View {
     private func restore(_ sha: String) async {
         restoring = sha
         defer { restoring = nil }
-        guard let count = await sync.restore(sha, model: model) else {
+        guard let restored = await sync.restore(sha, model: model) else {
             model.toast = t("syncFail")
             return
         }
         FairAudio.shared.fanfare()
-        model.toast = t("syncRestored", ["n": "\(count)"])
+        model.toast = t(restored.synced ? "syncRestored" : "syncRestoredLater", ["n": "\(restored.count)"])
         dismiss()
     }
 }
@@ -334,7 +336,7 @@ struct AssetOfferSheet: View {
         ParchmentSheet(title: t("assetsT")) {
             Text(sync.busy ?? t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.s) {
                 if working {
                     ProgressView(value: sync.progress ?? 0).tint(Theme.red).frame(maxWidth: 240)
                 } else {

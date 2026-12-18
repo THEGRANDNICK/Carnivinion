@@ -229,6 +229,10 @@ struct HitArea: Shape {
 struct GroupTitle: View {
     let title: String
     var small = false
+    /// Right under the group's big title: no space of its own above, so every group starts the same.
+    var first = false
+
+    var top: CGFloat { first ? 0 : small ? Theme.Space.xl : Theme.Space.xxl }
 
     var body: some View {
         Text(title)
@@ -237,7 +241,7 @@ struct GroupTitle: View {
             .halo()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Panel<EmptyView>.textInset)
-            .padding(.top, small ? Theme.Space.xl : Theme.Space.xxl)
+            .padding(.top, top)
             .padding(.bottom, Theme.Space.s)
             .accessibilityAddTraits(.isHeader)
     }
@@ -269,5 +273,35 @@ struct SheetTitle: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A sheet on parchment with a title and a ✕ (DESIGN §11): the page margin around, the parts a step apart.
+struct ParchmentSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.m) { content }
+                    .padding(Theme.Space.l)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.surface)
+            .foregroundStyle(Theme.text)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    // red like every sheet's ✕, also in a sheet opened from this one's text colour (the score pad)
+                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.red).accessibilityHidden(true) }
+                        .accessibilityLabel(t("closeS"))
+                }
+                ToolbarItem(placement: .principal) { SheetTitle(title: title) }
+            }
+        }
+        .presentationDetents([.large])
     }
 }

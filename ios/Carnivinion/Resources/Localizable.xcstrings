@@ -1990,6 +1990,23 @@
         }
       }
     },
+    "collapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
     "collection": {
       "extractionState": "manual",
       "localizations": {
@@ -2785,6 +2802,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Expansions"
+          }
+        }
+      }
+    },
+    "expanded": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeklappt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
           }
         }
       }
@@ -9585,6 +9619,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "{n} results restored for everyone"
+          }
+        }
+      }
+    },
+    "syncRestoredLater": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} Ergebnisse hier wiederhergestellt; die Freunde bekommen sie beim nächsten Sync"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} results restored here; your friends get them with the next sync"
           }
         }
       }

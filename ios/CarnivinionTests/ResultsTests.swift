@@ -38,7 +38,7 @@ final class ResultsTests: XCTestCase {
         model.history = [kept] + (0..<70).map { _ in Game(kingdom: kingdom) }
         model.history.swapAt(0, 70)
         model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: kept.id)
-        model.drawKingdom()
+        model.deal(boxes: ["dominion"])
         XCTAssertTrue(model.history.contains { $0.id == kept.id })
         XCTAssertEqual(model.history.filter { $0.result == nil }.count, 60)
         model.deleteGamesWithoutResult()

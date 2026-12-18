@@ -1,4 +1,5 @@
 {
+  "reallyDelete": ["Really delete?", "Wirklich löschen?"],
   "today": ["today", "heute"],
   "winnerOf": ["Winner: {n}", "Sieger: {n}"],
   "myBoxes": ["My boxes", "Meine Boxen"],

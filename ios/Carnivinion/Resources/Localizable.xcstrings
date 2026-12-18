@@ -7532,6 +7532,23 @@
         }
       }
     },
+    "reallyDelete": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wirklich löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Really delete?"
+          }
+        }
+      }
+    },
     "refill": {
       "extractionState": "manual",
       "localizations": {

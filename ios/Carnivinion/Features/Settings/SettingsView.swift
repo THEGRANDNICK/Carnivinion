@@ -113,17 +113,33 @@ struct SettingsView: View {
                     .accessibilityIdentifier("selectAll")
                 Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
             }
-            ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in
-                PanelRow(title: Lang.pick(box.n), emblem: box.id) {
-                    if box.e.count > 1 && model.settings.owned.contains(box.id) {
-                        WoodSegment(selection: edition(box), options: [("1", t("ed1")), ("2", t("ed2")), ("b", t("edBoth"))])
-                    }
-                    WoodSwitch(isOn: owned(box.id), label: Lang.pick(box.n))
-                }
-            }
+            ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in boxRow(box) }
         }
         .boxSheets()
         PanelHint(text: t("collectionHint"))
+    }
+
+    /// Every box the same way: name and switch on one line, the edition picker under the name where a box has editions.
+    private func boxRow(_ box: Box) -> some View {
+        let name = Lang.pick(box.n)
+        return HStack(spacing: Theme.Space.m) {
+            Emblem(box: box.id, size: 36)
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                Text(name).font(.text(16.5).weight(.semibold))
+                if box.e.count > 1 && model.settings.owned.contains(box.id) {
+                    WoodSegment(selection: edition(box), options: [("1", t("ed1")), ("2", t("ed2")), ("b", t("edBoth"))])
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(t("editionOf", ["b": name]))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            WoodSwitch(isOn: owned(box.id), label: name)
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.s)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { DashedLine() }
     }
 
     private func owned(_ id: String) -> Binding<Bool> {

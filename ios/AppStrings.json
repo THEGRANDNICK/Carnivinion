@@ -1,4 +1,5 @@
 {
+  "editionOf": ["Edition, {b}", "Edition, {b}"],
   "podiumWaiting": ["The podium fills up once someone has played {n} games.", "Das Podium füllt sich, sobald jemand {n} Spiele gespielt hat."],
   "colWins": ["Wins", "Siege"],
   "colGames": ["Games", "Spiele"],

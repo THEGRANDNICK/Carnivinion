@@ -45,8 +45,10 @@ struct PileCard: View {
             .overlay(alignment: .topTrailing) {
                 if lock != .none {
                     Button { FairAudio.shared.play(.wood(on: lock != .locked)); model.toggleLock(pile.card) } label: {
-                        Image(lock == .locked ? "lock" : "unlock").resizable().frame(width: 21, height: 21).accessibilityHidden(true)
-                            .frame(width: 30, height: 30)
+                        // small on three-a-row piles (#33), so it sits on the corner and not on the name; the tap area stays 44 pt
+                        Image(lock == .locked ? "lock" : "unlock").resizable().frame(width: lockSize * 0.7, height: lockSize * 0.7)
+                            .accessibilityHidden(true)
+                            .frame(width: lockSize, height: lockSize)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))
                             .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
                             .frame(width: 44, height: 44)
@@ -54,7 +56,7 @@ struct PileCard: View {
                     }
                     .buttonStyle(.plain)
                     .sensoryFeedback(.selection, trigger: lock)
-                    .offset(x: 17, y: -17)
+                    .offset(x: 22 - lockSize / 6, y: -(22 - lockSize / 6))
                     .accessibilityLabel("\(model.cardName(pile.card)): \(t(lock == .locked ? "unkeep" : "keep"))")   // "Moat: keep"
                 }
             }
@@ -68,6 +70,8 @@ struct PileCard: View {
             ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
     }
 
+    private var lockSize: CGFloat { width < 130 ? 24 : 30 }
+
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
 
     private func face(_ card: Card?, types: [String], height: CGFloat) -> some View {
@@ -78,7 +82,7 @@ struct PileCard: View {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
                 .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.55)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 3)
@@ -86,7 +90,7 @@ struct PileCard: View {
                 .frame(maxWidth: .infinity, minHeight: height * 0.18)
                 .background(Stripes(colours: band, width: width / Double(band.count)))
             ZStack {
-                HStack(spacing: 0) { ForEach(Array(band.enumerated()), id: \.offset) { $0.element } }.opacity(0.55)
+                // the type shows in the name band only (#33): the art stays cream, so three small piles a row stay calm
                 if let photo = picture(card) {
                     // web `.part img`: fills the art box, kept to the top; the box emblem small on the right
                     Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }

@@ -68,46 +68,21 @@ struct PileCard: View {
             ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
     }
 
+    /// The art of a photographed card: below its name banner, above its text box, inside its frame.
+    /// A fixed share of the picture, so a photo with a wide border or taken askew is cut a little off.
+    static func art(of photo: UIImage) -> UIImage {
+        guard let cg = photo.cgImage else { return photo }
+        let w = Double(cg.width), h = Double(cg.height)
+        let rect = CGRect(x: w * 0.075, y: h * 0.115, width: w * 0.85, height: h * 0.41).integral
+        return cg.cropping(to: rect).map { UIImage(cgImage: $0) } ?? photo
+    }
+
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
 
     private func face(_ card: Card?, types: [String], height: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 6)
-        return Group {
-            if let photo = picture(card), !wide {
-                // the player's own picture is the card already: shown alone, its name, cost and types printed on it;
-                // the box emblem small on the left, clear of the lock; a tap opens the card big as before
-                Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
-                    .clipped()
-                    .overlay(alignment: .topLeading) {
-                        if let box = model.data.boxID(of: pile.card) {
-                            Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
-                        }
-                    }
-            } else {
-                framed(card, types: types, height: height)
-            }
-        }
-        .frame(width: width, height: height)
-        .background(Theme.paper)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
-        .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
-        .background {
-            if pile.count > 1 {
-                ForEach((1...6).reversed(), id: \.self) { step in
-                    shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
-                        .offset(x: Double(step), y: Double(step) * 1.5)
-                }
-            }
-        }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
-    }
-
-    /// The drawn card: coloured name band, emblem or the player's picture, types and cost coin.
-    private func framed(_ card: Card?, types: [String], height: CGFloat) -> some View {
         let band = Theme.band(types)
         let coin = min(32, max(20, width * 0.24))
+        let shape = RoundedRectangle(cornerRadius: 6)
         return VStack(spacing: 0) {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
@@ -122,8 +97,9 @@ struct PileCard: View {
             ZStack {
                 HStack(spacing: 0) { ForEach(Array(band.enumerated()), id: \.offset) { $0.element } }.opacity(0.55)
                 if let photo = picture(card) {
-                    // web `.part img`: fills the art box, kept to the top; the box emblem small on the right
-                    Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
+                    // only the art of the player's own picture (its name and text are on the pile already),
+                    // filling the art box; the box emblem small on the right; a tap shows the whole picture
+                    Color.clear.overlay { Image(uiImage: Self.art(of: photo)).resizable().scaledToFill() }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
                             if let box = model.data.boxID(of: pile.card) {
@@ -153,9 +129,23 @@ struct PileCard: View {
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
         }
         .frame(width: width, height: height)
+        .background(Theme.paper)
         .overlay(alignment: .bottomLeading) {
             if let card { CostCoin(card: card, size: coin).padding(2) }
         }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
+        .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
+        .background {
+            if pile.count > 1 {
+                ForEach((1...6).reversed(), id: \.self) { step in
+                    shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
+                        .offset(x: Double(step), y: Double(step) * 1.5)
+                }
+            }
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
     }
 }
 

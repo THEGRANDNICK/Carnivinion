@@ -9521,6 +9521,23 @@
         }
       }
     },
+    "syncJoinScan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends)."
+          }
+        }
+      }
+    },
     "syncJoined": {
       "extractionState": "manual",
       "localizations": {
@@ -9670,6 +9687,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync only works in the website version."
+          }
+        }
+      }
+    },
+    "syncOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder selbst einrichten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or set it up yourself"
           }
         }
       }

@@ -27,19 +27,26 @@ struct CardSheet: View {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     gallery
                     if let card = model.data.cards[key] {
+                        // the same coin as on the table, and the type in the card's colour (#35, D21)
                         HStack(spacing: Theme.Space.m) {
-                            CostBadge(card: card)
+                            if card.c != nil { CostCoin(card: card, size: 30) }
                             Text(card.t.map(model.typeName).joined(separator: " · "))
-                                .foregroundStyle(Theme.muted)
+                                .font(.text(16).weight(.heavy))
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Capsule().fill(Theme.band(card.t).first ?? Theme.sunk))
+                                .foregroundStyle(Theme.ink)
                         }
-                        // the box and the name in the other language (web `.sub`)
+                        // the box with its emblem, and the name in the other language (web `.sub`)
                         let other: String? = card.n.count > 1 ? card.n[1 - Lang.index] : nil
                         let named: [String] = [model.data.boxID(of: key).map(model.boxName),
                                                other.flatMap { $0 == model.cardName(key) ? nil : "(\($0))" }].compactMap { $0 }
                         if !named.isEmpty {
-                            Text(named.joined(separator: " "))
-                                .font(.text(14.5))
-                                .foregroundStyle(Theme.muted)
+                            HStack(spacing: Theme.Space.s) {
+                                if let box = model.data.boxID(of: key) { Emblem(box: box, size: 26) }
+                                Text(named.joined(separator: " "))
+                                    .font(.text(14.5))
+                                    .foregroundStyle(Theme.muted)
+                            }
                         }
                         Text(Lang.plain(Lang.pick(card.d)))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,7 +67,7 @@ struct CardSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }
+                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.red).accessibilityHidden(true) }
                         .accessibilityLabel(t("closeS"))
                 }
                 ToolbarItem(placement: .principal) { SheetTitle(title: model.cardName(key)) }

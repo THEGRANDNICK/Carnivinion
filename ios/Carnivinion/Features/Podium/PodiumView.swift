@@ -12,6 +12,7 @@ struct PodiumView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Theme.Space.m) {
+                StageTitle(title: t("podium"))   // every tab names itself (#35, D9)
                 PodiumStandings { sheet = $0 }
                     .task { await friends.sync(model) }   // the friends' newest results first, like the web
                 if model.history.contains(where: { $0.result != nil }) {
@@ -22,6 +23,10 @@ struct PodiumView: View {
                 Button(t("history") + " ▸") { model.showHistory() }
                     .buttonStyle(StallButtonStyle())
                     .accessibilityIdentifier("toHistory")
+                // a friend's results as a QR code (#35, U14)
+                Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
+                    .buttonStyle(StallButtonStyle())
+                    .accessibilityIdentifier("podiumScan")
             }
             .padding(.top, Theme.Space.garland)
             .padding(.horizontal, Theme.Space.l)

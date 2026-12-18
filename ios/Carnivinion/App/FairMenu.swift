@@ -24,15 +24,7 @@ struct FairSmallSheet<Content: View>: View {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
                     SheetTitle(title: title).frame(maxWidth: .infinity, alignment: .leading)
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).accessibilityHidden(true)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(Theme.sunk))
-                            .contentShape(Circle().inset(by: -2))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.redText)   // red like every sheet's ✕
-                    .accessibilityLabel(t("closeS"))
+                    CloseButton { dismiss() }
                 }
                 content
             }
@@ -117,5 +109,25 @@ extension View {
     /// The fairground's menu instead of the system one (web `openSheet` with a list of rows).
     func fairMenu(_ isPresented: Binding<Bool>, title: String, choices: @escaping () -> [FairChoice]) -> some View {
         modifier(FairMenu(isPresented: isPresented, title: title, choices: choices))
+    }
+}
+
+/// The ✕ of every sheet and page of its own (#35, D17): red on a sunk disc, 44 points to tap.
+struct CloseButton: View {
+    var id = ""
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).accessibilityHidden(true)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(Theme.sunk))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.redText)
+        .accessibilityLabel(t("closeS"))
+        .accessibilityIdentifier(id)
     }
 }

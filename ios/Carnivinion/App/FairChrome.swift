@@ -167,6 +167,13 @@ struct FairHeader: View {
                 .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
                 .accessibilityIdentifier("reroll")
             }
+            // on the expansion grid the wheel of fortune is one tap away, instead of under "Mehr"
+            if model.tab == .kingdom, flow.onGrid, !flow.busy {
+                Button { flow.toWheel() } label: { stall(WheelIcon().frame(width: 26, height: 26).padding(.top, 3)) }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel(t("toWheel"))
+                    .accessibilityIdentifier("headerWheel")
+            }
             // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
             LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
                 .buttonStyle(PressStyle())
@@ -645,4 +652,25 @@ private struct FairParallax: ViewModifier {
 extension View {
     /// The fairground behind moves a little with this scroll view (iOS 18 and later).
     func fairParallax() -> some View { modifier(FairParallax()) }
+}
+
+/// A small wheel of fortune for the header: red and cream wedges in a gold rim.
+struct WheelIcon: View {
+    var body: some View {
+        Canvas { context, size in
+            let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2 - 1.5
+            for wedge in 0..<8 {
+                var path = Path()
+                path.move(to: centre)
+                path.addArc(center: centre, radius: radius, startAngle: .degrees(Double(wedge) * 45 - 90),
+                            endAngle: .degrees(Double(wedge + 1) * 45 - 90), clockwise: false)
+                path.closeSubpath()
+                context.fill(path, with: .color(wedge.isMultiple(of: 2) ? Theme.red : Theme.cream))
+            }
+            let rim = Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
+            context.stroke(rim, with: .color(Theme.gold), lineWidth: 2.5)
+            context.fill(Path(ellipseIn: CGRect(x: centre.x - 3, y: centre.y - 3, width: 6, height: 6)), with: .color(Theme.gold))
+        }
+        .accessibilityHidden(true)
+    }
 }

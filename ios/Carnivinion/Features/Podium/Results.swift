@@ -78,7 +78,7 @@ struct ResultSheet: View {
                     .opacity(result.missing != nil ? 0.5 : 1)
                 // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
-                    Button(deleteArmed ? t("sure") : t("delResult")) {
+                    Button(deleteArmed ? t("reallyDelete") : t("delResult")) {
                         guard deleteArmed else { deleteArmed = true; return }
                         model.removeResult(for: gameID)
                         dismiss()
@@ -91,7 +91,7 @@ struct ResultSheet: View {
         .onAppear(perform: load)
         .task(id: deleteArmed) {
             guard deleteArmed else { return }
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(4))
             deleteArmed = false
         }
     }
@@ -391,7 +391,7 @@ struct PlayerSheet: View {
                 TextField(name, text: $newName).fairField().submitLabel(.done).onSubmit(rename)
                 Button(t("renameDo"), action: rename).buttonStyle(StallButtonStyle())
             }
-            Button(deleteArmed ? t("sure") : t("delPlayerGames").replacingOccurrences(of: "{p}", with: name)) {
+            Button(deleteArmed ? t("reallyDelete") : t("delPlayerGames").replacingOccurrences(of: "{p}", with: name)) {
                 guard deleteArmed else { deleteArmed = true; return }
                 let gone = model.deletePlayer(name)
                 model.toast = t("deletedN").replacingOccurrences(of: "{n}", with: "\(gone)")
@@ -402,7 +402,7 @@ struct PlayerSheet: View {
         }
         .task(id: deleteArmed) {
             guard deleteArmed else { return }
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(4))
             deleteArmed = false
         }
     }

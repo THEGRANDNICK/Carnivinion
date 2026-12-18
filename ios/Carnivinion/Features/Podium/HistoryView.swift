@@ -108,7 +108,7 @@ struct HistoryView: View {
             WrapLayout(spacing: Theme.Space.xs, leading: true) {
                 ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
-            Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
+            Text(GameDate.text(game.date, today: t("today"), language: Lang.code))
                 .font(.text(14).weight(.semibold))
                 .foregroundStyle(Theme.muted)
             Text(summary(game.kingdom))

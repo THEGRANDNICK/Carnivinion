@@ -123,4 +123,22 @@ final class CatalogTests: XCTestCase {
         XCTAssertNotNil(model.seen.lastGame["Cellar"])
         XCTAssertFalse(model.currentGame?.kingdom.shared ?? true, "a rulebook kingdom did not come from a link")
     }
+
+    // MARK: pictures of a pile
+
+    func testPileMembersAreItsCardsCheapestFirst() {
+        XCTAssertEqual(data.pileMembers("Augurs"), ["Herb Gatherer", "Acolyte", "Sorceress", "Sibyl"])
+        XCTAssertEqual(data.pileMembers("Catapult - Rocks"), ["Catapult", "Rocks"])
+        XCTAssertEqual(data.pileMembers("Knights").first, "Knights#Dame Anna")
+        XCTAssertEqual(data.pileMembers("Castles").count, 8)
+        XCTAssertEqual(data.pileMembers("Village"), [])
+        XCTAssertEqual(data.pileMembers("Hermit"), [], "a group member is no pile of its own")
+    }
+
+    func testPhotoItemsPutThePilesOwnPictureFirst() {
+        XCTAssertEqual(data.photoItems("Village", hasPicture: { _ in true }), ["Village"])
+        XCTAssertEqual(data.photoItems("Catapult - Rocks", hasPicture: { _ in false }), ["Catapult", "Rocks"])
+        XCTAssertEqual(data.photoItems("Catapult - Rocks", hasPicture: { $0 == "Catapult - Rocks" }),
+                       ["Catapult - Rocks", "Catapult", "Rocks"])
+    }
 }

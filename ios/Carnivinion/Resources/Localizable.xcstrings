@@ -205,6 +205,23 @@
         }
       }
     },
+    "actionCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionskarten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action cards"
+          }
+        }
+      }
+    },
     "addPhoto": {
       "extractionState": "manual",
       "localizations": {
@@ -371,6 +388,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sound and screen"
+          }
+        }
+      }
+    },
+    "apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
           }
         }
       }
@@ -1412,6 +1446,23 @@
         }
       }
     },
+    "backupT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup"
+          }
+        }
+      }
+    },
     "badgesT": {
       "extractionState": "manual",
       "localizations": {
@@ -1718,6 +1769,23 @@
         }
       }
     },
+    "cardsTotal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karten im Deck"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards in deck"
+          }
+        }
+      }
+    },
     "catApp": {
       "extractionState": "manual",
       "localizations": {
@@ -1918,6 +1986,23 @@
           "stringUnit": {
             "state": "translated",
             "value": ", {v} Colonies"
+          }
+        }
+      }
+    },
+    "collapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
           }
         }
       }
@@ -2347,6 +2432,23 @@
         }
       }
     },
+    "differentCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiedene Karten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Differently named cards"
+          }
+        }
+      }
+    },
     "done": {
       "extractionState": "manual",
       "localizations": {
@@ -2704,6 +2806,23 @@
         }
       }
     },
+    "expanded": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeklappt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
     "exportHint": {
       "extractionState": "manual",
       "localizations": {
@@ -2972,6 +3091,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Design cards in the Dominion Card Generator ↗"
+          }
+        }
+      }
+    },
+    "go": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go!"
           }
         }
       }
@@ -3584,6 +3720,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move the camera slowly over the piles. Every name it recognises is added below – no need to take photos."
+          }
+        }
+      }
+    },
+    "liveHintShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsam über die Stapel fahren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move slowly over the piles."
           }
         }
       }
@@ -4859,6 +5012,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "More"
+          }
+        }
+      }
+    },
+    "moreOpts": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Optionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
           }
         }
       }
@@ -6393,6 +6563,23 @@
         }
       }
     },
+    "photoMenu": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo"
+          }
+        }
+      }
+    },
     "photoSaved": {
       "extractionState": "manual",
       "localizations": {
@@ -6508,6 +6695,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick the number myself"
+          }
+        }
+      }
+    },
+    "picturesT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures"
           }
         }
       }
@@ -6661,6 +6865,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No results yet. Open a game and tap “Result”."
+          }
+        }
+      }
+    },
+    "podiumHow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So zählt das Podium"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the podium counts"
           }
         }
       }
@@ -7515,6 +7736,23 @@
         }
       }
     },
+    "resHintShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer hat mitgespielt? Krone = Sieger."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who played? Crown = winner."
+          }
+        }
+      }
+    },
     "resSaved": {
       "extractionState": "manual",
       "localizations": {
@@ -7940,6 +8178,23 @@
         }
       }
     },
+    "scanAllShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein QR-Code oder die Karten auf dem Tisch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A QR code or the cards on the table."
+          }
+        }
+      }
+    },
     "scanDenied": {
       "extractionState": "manual",
       "localizations": {
@@ -8191,6 +8446,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send the file via WhatsApp, AirDrop or email. Your friend opens it in Carnivinion → Scan → Open file."
+          }
+        }
+      }
+    },
+    "scoreNotCounted": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlösser, Dame Josephine, Territorium und Landmarken zählt das nicht: ihre Punkte als Siegpunktmarker eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Castles, Dame Josephine, Territory and landmarks are not counted: add their points as victory tokens."
+          }
+        }
+      }
+    },
+    "scorePad": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkte zählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count points"
           }
         }
       }
@@ -8576,6 +8865,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überspringen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "skipShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Ergebnis"
           }
         },
         "en": {
@@ -9317,6 +9623,23 @@
         }
       }
     },
+    "syncRestoredLater": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} Ergebnisse hier wiederhergestellt; die Freunde bekommen sie beim nächsten Sync"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} results restored here; your friends get them with the next sync"
+          }
+        }
+      }
+    },
     "syncSave": {
       "extractionState": "manual",
       "localizations": {
@@ -9827,6 +10150,23 @@
         }
       }
     },
+    "toTable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zum Tisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the table"
+          }
+        }
+      }
+    },
     "toWheel": {
       "extractionState": "manual",
       "localizations": {
@@ -9918,13 +10258,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion stellt euch ein Dominion-Königreich zusammen – mit Glücksrad, Dosenwerfen und echtem Spieltisch. Hier eine kurze Tour."
+            "value": "Carnivinion stellt euch ein Dominion-Königreich aus euren Boxen auf einen echten Spieltisch – mit Glücksrad und Dosenwerfen zum Spaß. Hier eine kurze Tour."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion deals you a Dominion kingdom – with a wheel of fortune, a can toss and a real table. Here is a quick tour."
+            "value": "Carnivinion deals you a Dominion kingdom from your boxes onto a real table – with a wheel of fortune and a can toss for fun. Here is a quick tour."
           }
         }
       }
@@ -9952,13 +10292,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Rad entscheidet, wie viele Boxen ihr spielt, dann fallen die gezogenen Boxen vom Regal. Keine Zeit? Schalte in den Optionen den Schnellmodus ein."
+            "value": "Tippe die Boxen an, die ihr spielen wollt, und drücke den runden Los-Knopf – sofort liegen die Karten auf dem Tisch. Beim nächsten Mal sind deine Boxen noch gewählt. Zum Spaß stecken Glücksrad und Boxenwerfen unter „Mehr“."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The wheel decides how many boxes you play, then the lucky boxes are knocked off the shelf. In a hurry? Switch on quick mode in the options."
+            "value": "Tap the boxes you want to play and press the round Go button – the cards lie on the table at once. Next time your boxes are still chosen. For fun, the wheel of fortune and the box toss are under “More”."
           }
         }
       }
@@ -9969,13 +10309,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 · Glücksrad und Boxenwerfen"
+            "value": "1 · Boxen wählen, Los drücken"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 · Wheel and box toss"
+            "value": "1 · Pick boxes, press Go"
           }
         }
       }

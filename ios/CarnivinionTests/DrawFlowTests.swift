@@ -2,14 +2,13 @@ import Foundation
 import Testing
 @testable import Carnivinion
 
-/// A round starts with the boxes to tap unless the wheel is asked for in the settings; "Random" leads to the wheel.
+/// A round always starts with the boxes to tap; "Random" leads to the wheel.
 @MainActor
 struct DrawFlowTests {
-    private func model(startPick: Bool) -> (AppModel, URL) {
+    private func model(startPick: Bool = true) -> (AppModel, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let model = AppModel(data: RandomizerTests.data, directory: dir)
         model.settings.owned = ["dominion"]
-        model.settings.fast = false
         model.settings.startPick = startPick
         return (model, dir)
     }
@@ -19,7 +18,7 @@ struct DrawFlowTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let flow = DrawFlow(model: model)
         #expect(flow.stage == .boxes && flow.manual)
-        flow.newRound(quick: false)
+        flow.newRound()
         #expect(flow.stage == .boxes && flow.manual)
     }
 
@@ -28,18 +27,145 @@ struct DrawFlowTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let flow = DrawFlow(model: model)
         flow.toggleBox("dominion")
-        flow.go(to: .wheel)
+        flow.toWheel()
         #expect(flow.stage == .wheel && !flow.manual)
         #expect(flow.boxes == nil && flow.hit.isEmpty)
     }
 
-    @Test func withTheSwitchOffARoundStartsOnTheWheel() {
+    /// The switch is gone from Optionen: who had it off must not be stuck on the wheel (its stored value stays).
+    @Test func theHiddenStartSwitchNoLongerLeadsToTheWheel() {
         let (model, dir) = model(startPick: false)
         defer { try? FileManager.default.removeItem(at: dir) }
         let flow = DrawFlow(model: model)
-        #expect(flow.stage == .wheel && !flow.manual)
+        #expect(flow.stage == .boxes && flow.manual)
+        flow.toWheel()
         flow.newRound()
-        #expect(flow.stage == .wheel && !flow.manual)
+        #expect(flow.stage == .boxes && flow.manual)
+    }
+
+    @Test func aNewRoundRemembersTheLastBoxes() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        #expect(flow.stage == .boxes && flow.manual)
+        #expect(flow.boxes == ["dominion"] && flow.hit == ["dominion"])
+    }
+
+    @Test func goDealsFromTheLastBoxesWherever() {
+        let (model, dir) = model(startPick: false)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let first = model.currentGameID
+        let flow = DrawFlow(model: model)
+        flow.toWheel()
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && !flow.picking)
+        #expect(model.currentGameID != first && model.history.count == 2)
+        #expect(model.currentGame?.kingdom.boxes == ["dominion"])
+    }
+
+    @Test func goWithoutAnyKingdomAsksForBoxes() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        flow.dealNow()
+        #expect(flow.stage == .boxes && model.history.isEmpty && model.toast != nil)
+    }
+
+    @Test func goDealsTheBoxesTappedOnTheGrid() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        flow.toggleBox("dominion")
+        flow.toggleBox("intrigue")
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
+    }
+
+    @Test func goInThePickerKeepsTheTappedBoxesAndThePicks() throws {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        flow.toggleBox("dominion")
+        flow.toggleBox("intrigue")
+        flow.toPick()
+        let card = try #require(flow.pickPool.kingdom.first)
+        flow.togglePick(card, landscape: false)
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && !flow.picking)
+        #expect(model.currentGame?.kingdom.boxes == ["intrigue"])
+        #expect(model.currentGame?.kingdom.supply.contains(card) == true)
+        #expect(model.currentGame?.kingdom.supply.count == 10)
+    }
+
+    @Test func goIgnoresAFriendsGameForTheLastBoxes() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion"]))
+        #expect(model.deal(boxes: ["intrigue"]))
+        model.history[0].syncID = "friend"
+        model.currentGameID = nil
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        #expect(flow.boxes == ["dominion"])
+    }
+
+    /// "Who won?" also before Go from the box grid (More › Boxes), not only from the table; never in the card picker.
+    @Test func aPlayedGameAsksForItsResultOnEveryStep() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        #expect(!flow.asksForResult)
+        model.settings.askRes = true
+        model.tablePassed(seconds: Double(model.settings.playMin) * 60)
+        #expect(flow.asksForResult)
+        flow.startManual()
+        #expect(flow.stage == .boxes && flow.asksForResult)
+        flow.toWheel()
+        #expect(flow.asksForResult)
+        flow.startManual()
+        flow.toPick()
+        #expect(!flow.asksForResult)
+    }
+
+    @Test func goDuringAMomentDealsNothing() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.busy = true
+        flow.dealNow()
+        #expect(model.history.count == 1 && flow.stage == .kingdom)
+    }
+
+    /// The Black Market deck stays the same over a tab or view switch, and is new after a redraw or another kingdom.
+    @Test func theBlackMarketDeckIsKeptForTheGameOnTheTable() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue", "seaside", "prosperity"]
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        let deck = flow.blackMarketDeck()
+        #expect(deck.count == 15)
+        #expect(flow.blackMarketDeck() == deck)
+        var redrawn = flow.blackMarketDeck(redraw: true)
+        for _ in 0..<5 where redrawn == deck { redrawn = flow.blackMarketDeck(redraw: true) }
+        #expect(redrawn != deck)
+        #expect(flow.blackMarketDeck() == redrawn)
+        #expect(model.deal(boxes: ["intrigue"]))
+        let next = flow.blackMarketDeck()
+        #expect(next != redrawn)
+        #expect(next.allSatisfy { !(model.currentGame?.kingdom.inGame.contains($0) ?? true) })
     }
 
     @Test func oldSettingsStartWithTheBoxes() throws {

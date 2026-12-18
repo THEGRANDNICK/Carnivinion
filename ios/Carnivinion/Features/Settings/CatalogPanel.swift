@@ -9,7 +9,7 @@ struct CatalogPanel: View {
     @State private var official = false
 
     var body: some View {
-        GroupTitle(title: t("cardsCatT"), small: true)
+        GroupTitle(title: t("cardsCatT"), small: true, first: true)
         Panel {
             PanelRow(title: t("searchCards")) {
                 Button(t("openCatalog")) { catalog = true }.buttonStyle(StallButtonStyle())
@@ -55,7 +55,7 @@ struct CatalogSheet: View {
     /// One emblem per box to show only its cards (web `.emchip`).
     private var boxChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: Theme.Space.s) {
                 ForEach(model.data.boxes) { box in
                     let on = filter == box.id
                     Button { filter = box.id } label: {
@@ -77,7 +77,7 @@ struct CatalogSheet: View {
         if !keys.isEmpty {
             (Text(title + " ") + Text("\(keys.count)").font(.text(15)).foregroundStyle(Theme.muted))
                 .font(.fair(20))
-                .padding(.top, 6)
+                .padding(.top, Theme.Space.s)
                 .accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 0) {
                 ForEach(keys, id: \.self) { key in

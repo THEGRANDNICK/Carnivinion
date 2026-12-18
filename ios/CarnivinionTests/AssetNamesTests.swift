@@ -16,6 +16,14 @@ final class AssetNamesTests: XCTestCase {
         XCTAssertEqual(names.classify("Farm.jpg"), .asset(.card, keys: ["Harem"]))
     }
 
+    func testPictureOfAPilesCard() {
+        XCTAssertEqual(names.classify("pack/Knights#Dame Anna.jpg"), .asset(.card, keys: ["Knights#Dame Anna"]))
+        XCTAssertEqual(names.classify("Dame Anna.jpg"), .asset(.card, keys: ["Knights#Dame Anna"]))
+        XCTAssertEqual(names.classify("Kings-Castle.png"), .asset(.card, keys: ["Castles#King's Castle"]))
+        XCTAssertEqual(names.classify("Village#Nobody.jpg"), .skip("rCard"))
+        XCTAssertEqual(names.classify("Knights#Sir Nobody.jpg"), .skip("rCard"), "only a card the pile has")
+    }
+
     func testBundleFiles() {
         XCTAssertEqual(names.classify("rule_seaside_2nd_edition.pdf"), .asset(.rule, keys: ["rule:seaside:2"]))
         XCTAssertEqual(names.classify("rule_Dark Ages.pdf"), .asset(.rule, keys: ["rule:darkAges:1"]))

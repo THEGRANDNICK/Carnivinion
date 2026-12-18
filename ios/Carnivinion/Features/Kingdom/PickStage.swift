@@ -11,7 +11,7 @@ struct PickStage: View {
     var body: some View {
         let pool = flow.pickPool
         let engine = model.engine()
-        VStack(spacing: 10) {
+        VStack(spacing: Theme.Space.m) {
             StageTitle(title: t("q3m"), lead: "\(flow.picks.count) / 10 \(t("q3ml"))")
             FlowRow(items: flow.picks) { key in
                 Button("\(model.cardName(key)) ✕") { flow.togglePick(key, landscape: false) }
@@ -53,7 +53,7 @@ struct PickStage: View {
             .foregroundStyle(Theme.text)
             .halo()
             .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: 18) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: Theme.Space.l) {
                 ForEach(cards, id: \.self) { key in tileView(key, landscape: landscape, width: tile) }
             }
         }

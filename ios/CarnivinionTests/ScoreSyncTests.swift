@@ -140,4 +140,46 @@ final class ScoreSyncTests: XCTestCase {
         me.merge(try file(json))
         XCTAssertEqual(me.payload.games.first?.k, "zzzz-from-a-newer-website")
     }
+
+    /// GitHub's commit list as the website reads it in `syncHistory`: date of the author, message without "Carnivinion – ".
+    func testTheEarlierVersionsAreReadFromGitHubsCommitList() throws {
+        let json = """
+        [{"sha":"abc123","commit":{"author":{"name":"x","date":"2026-12-16T19:30:00Z"},"message":"Carnivinion – Nico"},"author":null},
+         {"sha":"def456","commit":{"author":{"date":"2026-12-15T08:00:00Z"},"message":"Carnivinion - dab12cd3"}},
+         {"sha":"ghi789","commit":{"author":{"date":"not a date"},"message":"Initial commit"}}]
+        """
+        let list = try SyncCommit.list(Data(json.utf8))
+        XCTAssertEqual(list.map(\.sha), ["abc123", "def456", "ghi789"])
+        XCTAssertEqual(list.map(\.by), ["Nico", "dab12cd3", "Initial commit"])
+        XCTAssertEqual(list[0].date, Date(timeIntervalSince1970: 1_797_449_400))
+        XCTAssertNil(list[2].date)
+    }
+
+    /// Restoring (web `syncRestore`) brings every result of the old version back with a new time, so it beats a later
+    /// deletion everywhere, and keeps what was added since.
+    func testRestoringAnOldVersionBringsItsResultsBackAndKeepsNewerOnes() throws {
+        let old = try file(webFile)
+        var state = SyncState()
+        state.del = ["h1797500000001": now - hour, "h3": now - hour]
+        state.hideBefore = now - 2 * hour
+        var later = Game(kingdom: Kingdom(boxes: [], supply: [], landscapes: []))
+        later.syncID = "h9"
+        later.result = GameResult(p: ["Cid"], w: ["Cid"], t: now - hour)
+        var me = local([later], state: state)
+        XCTAssertEqual(me.restore(old), 2)
+        XCTAssertNil(me.state.hideBefore)
+        XCTAssertNil(me.state.del["h1797500000001"])
+        XCTAssertNil(me.state.del["h3"])
+        XCTAssertEqual(Set(me.history.map(\.syncKey)), ["h1797500000001", "h3", "h9"])
+        XCTAssertEqual(me.history.first { $0.syncKey == "h3" }?.result?.w, ["Ben"])
+        XCTAssertEqual(me.history.first { $0.syncKey == "h3" }?.result?.t, now, "a new time beats the deletion on every device")
+        XCTAssertEqual(me.people, ["Ann", "Ben"])
+        XCTAssertEqual(Set(me.payload.games.map(\.id)), ["h1797500000001", "h3", "h9"])
+        // a device that still has the old deletion takes the restored results in
+        var other = local(state: state, id: "dpad")
+        var file = me.payload
+        file.del = state.del
+        other.merge(file)
+        XCTAssertEqual(other.history.compactMap(\.result).count, 3)
+    }
 }

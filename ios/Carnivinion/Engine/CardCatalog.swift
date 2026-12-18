@@ -109,3 +109,28 @@ extension Randomizer {
         return data.official.filter { recommendedFits($0, boxes: owned) }
     }
 }
+
+extension CardData {
+    /// Piles of differently named cards that have no card data of their own; a picture of one is
+    /// stored as "Knights#Dame Anna" (web `VIRT`).
+    static let virtualPiles = [
+        "Knights": ["Dame Anna", "Dame Josephine", "Dame Molly", "Dame Natalie", "Dame Sylvia",
+                    "Sir Bailey", "Sir Destry", "Sir Martin", "Sir Michael", "Sir Vander"],
+        "Castles": ["Humble Castle", "Crumbling Castle", "Small Castle", "Haunted Castle", "Opulent Castle",
+                    "Sprawling Castle", "Grand Castle", "King's Castle"]
+    ]
+
+    /// The cards in a pile, cheapest first; empty for a card that is no pile (web `pileMembers`).
+    func pileMembers(_ key: String) -> [String] {
+        if let names = Self.virtualPiles[key] { return names.map { key + "#" + $0 } }
+        guard cards[key]?.g == key, let members = groups[key] else { return [] }
+        return members.filter { $0 != key && cards[$0] != nil }
+            .sorted { (cards[$0]?.costKey ?? 0, $0) < (cards[$1]?.costKey ?? 0, $1) }
+    }
+
+    /// What the card sheet flips through: the pile's cards, the pile's own picture first when it has one (web `photoItems`).
+    func photoItems(_ key: String, hasPicture: (String) -> Bool) -> [String] {
+        let members = pileMembers(key)
+        return members.isEmpty ? [key] : (hasPicture(key) ? [key] : []) + members
+    }
+}

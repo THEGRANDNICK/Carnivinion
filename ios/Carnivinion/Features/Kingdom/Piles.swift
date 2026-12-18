@@ -21,6 +21,8 @@ struct PileCard: View {
         Button(action: open) { face(card, types: types, height: height) }
             .buttonStyle(PressStyle())
             .accessibilityLabel(([name] + marks + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
+            .accessibilityIdentifier(lock == .none ? "" : "tablePile")
+            .modifier(PileMenu(card: pile.card, on: lock != .none))
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(marks, id: \.self) { mark in
@@ -60,9 +62,10 @@ struct PileCard: View {
             .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
     }
 
-    /// The card's own picture, else one of its pile's (web `photoFor`).
+    /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
     private func picture(_ card: Card?) -> UIImage? {
         assets.image(pile.card) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
+            ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
     }
 
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
@@ -89,7 +92,9 @@ struct PileCard: View {
                     Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
-                            if let box = model.data.boxID(of: pile.card) { Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4) }
+                            if let box = model.data.boxID(of: pile.card) {
+                                Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
+                            }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
                     Emblem(box: box, size: width * 0.44).opacity(0.9)
@@ -130,6 +135,48 @@ struct PileCard: View {
         }
         .compositingGroup()
         .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
+    }
+}
+
+/// Long-press on a kingdom or landscape pile: replace, choose, keep or block it without opening the card.
+struct PileMenu: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
+    let card: String
+    let on: Bool
+    @State private var choosing = false
+    @State private var chosen: String?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if on {
+            let kept = model.currentGame?.kingdom.locked.contains(card) == true
+            content
+                .contextMenu {
+                    Button(t("replace"), systemImage: "shuffle") {
+                        FairAudio.shared.play(.card)
+                        model.replace(card)
+                    }
+                    Button(t("replaceWith"), systemImage: "list.bullet") { choosing = true }
+                    Button(t(kept ? "unkeep" : "keep"), systemImage: kept ? "lock.open" : "lock") {
+                        FairAudio.shared.play(.wood(on: !kept))
+                        model.toggleLock(card)
+                    }
+                    Button(t(model.settings.blocked.contains(card) ? "unblock" : "block"), systemImage: "nosign", role: .destructive) {
+                        FairAudio.shared.play(.card)
+                        model.toggleBlock(card)
+                    }
+                }
+                .sheet(isPresented: $choosing, onDismiss: {
+                    guard let chosen else { return }
+                    self.chosen = nil
+                    FairAudio.shared.play(.card)
+                    model.replace(card, with: chosen)
+                }, content: {
+                    ReplacePicker(key: card) { chosen = $0 }.environment(model).environment(assets)
+                })
+        } else {
+            content
+        }
     }
 }
 

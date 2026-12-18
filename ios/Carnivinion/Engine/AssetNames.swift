@@ -28,6 +28,10 @@ struct AssetNames {
         let keys = data.cards.keys.sorted()
         // English first: the asset bundle names cards in English ("Sauna-Avanto.jpg", "King's Court.jpg")
         for key in keys { add(key, key, to: &english, normalize: Self.plain); add(data.cards[key]?.n.first ?? nil, key, to: &english, normalize: Self.plain) }
+        // the cards of a pile without card data of their own ("Dame Anna.jpg" → "Knights#Dame Anna", web `VIRT`)
+        for (pile, members) in CardData.virtualPiles {
+            for member in members { add(member, pile + "#" + member, to: &english, normalize: Self.plain) }
+        }
         for key in keys {
             for name in [key, data.cards[key]?.n.first ?? nil].compactMap({ $0 }) {
                 for part in name.components(separatedBy: " / ") + name.components(separatedBy: " - ") {
@@ -116,10 +120,14 @@ struct AssetNames {
             guard piece.range(of: known, options: .regularExpression) != nil else { return .skip("rSetup") }
             return .asset(.setup, keys: ["setup:" + piece])
         }
-        if let key = english[Self.plain(stem)] ?? (data.cards[stem] != nil ? stem : nil) ?? names[Self.german(stem)] ?? names[Self.plain(stem)] {
-            return .asset(.card, keys: [key])
-        }
-        return .skip("rCard")
+        return cardKey(stem).map { Match.asset(.card, keys: [$0]) } ?? .skip("rCard")
+    }
+
+    /// A card picture's key: the backup's own name for a pile's card, only for a card the pile has (web `matchFile`),
+    /// else the card's name in English or any language.
+    private func cardKey(_ stem: String) -> String? {
+        if let pile = stem.split(separator: "#").first, data.pileMembers(String(pile)).contains(stem) { return stem }
+        return english[Self.plain(stem)] ?? (data.cards[stem] != nil ? stem : nil) ?? names[Self.german(stem)] ?? names[Self.plain(stem)]
     }
 
     /// The backup's own format (web `exportPhotos`): the storage key with ":" written as "~", rulebooks as PDF, the rest as pictures.

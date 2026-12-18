@@ -1,6 +1,7 @@
 import XCTest
 
-/// The group buttons on top of Optionen scroll to their group and stay marked, the short last group too.
+/// The group buttons on top of Optionen scroll to their group and stay marked, the short last group too;
+/// every group, a box sheet and the tour are kept as screenshots for the design check.
 final class SettingsUITests: XCTestCase {
     func testGroupButtonsScrollToTheirGroup() {
         let app = XCUIApplication()
@@ -8,17 +9,77 @@ final class SettingsUITests: XCTestCase {
         app.launch()
         app.buttons["tab-settings"].tap()
         var shownButton = app.buttons["group-coll"]
-        for group in ["game", "pics", "app", "coll"] {
-            let button = app.buttons["group-\(group)"]
-            XCTAssertTrue(button.waitForExistence(timeout: 10), "no button \(group)")
-            // the bar scrolls sideways: bring the button in from the side it waits on
-            if button.frame.maxX > app.frame.maxX { shownButton.swipeLeft() }
-            if button.frame.minX < 0 { shownButton.swipeRight() }
-            button.tap()
+        for group in ["game", "cards", "app", "coll"] {
+            shownButton = show(group, in: app, after: shownButton)
             expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.staticTexts["title-\(group)"])
-            expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: button)
+            expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: shownButton)
             waitForExpectations(timeout: 5)
-            shownButton = button
         }
+    }
+
+    /// Each group's first screen, "More options" open, and a box's sheet from its emblem.
+    func testEveryGroupOnScreen() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        app.buttons["tab-settings"].tap()
+        var shownButton = app.buttons["group-coll"]
+        XCTAssertTrue(shownButton.waitForExistence(timeout: 10))
+        sleep(1)
+        keep("s-1-collection")
+        for (index, group) in ["game", "cards", "friends", "app"].enumerated() {
+            shownButton = show(group, in: app, after: shownButton)
+            sleep(1)
+            keep("s-\(index + 2)-\(group)")
+        }
+        shownButton = show("game", in: app, after: shownButton)
+        app.buttons["moreOpts"].tap()
+        app.swipeUp()
+        sleep(1)
+        keep("s-2a-game-more")
+        app.swipeUp()
+        sleep(1)
+        keep("s-2b-game-more-end")
+        _ = show("coll", in: app, after: shownButton)
+        let emblem = app.buttons["Dominion"].firstMatch   // an emblem opens its box
+        XCTAssertTrue(emblem.waitForExistence(timeout: 5))
+        emblem.tap()
+        sleep(1)
+        keep("box-sheet")
+    }
+
+    /// The tour: on the very first start it is there already, else it opens from Optionen › App.
+    func testTour() {
+        let app = XCUIApplication()
+        app.launch()
+        let skip = app.buttons["tourSkip"]
+        if !skip.waitForExistence(timeout: 3) {
+            app.buttons["tab-settings"].tap()
+            _ = show("app", in: app, after: app.buttons["group-coll"])
+            app.buttons["tourAgain"].tap()
+        }
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        keep("tour-1")
+        app.buttons["tourNext"].tap()
+        sleep(1)
+        keep("tour-2")
+        skip.tap()
+    }
+
+    /// Taps a group button; the bar scrolls sideways, so the button is brought in from the side it waits on.
+    private func show(_ group: String, in app: XCUIApplication, after shownButton: XCUIElement) -> XCUIElement {
+        let button = app.buttons["group-\(group)"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "no button \(group)")
+        if button.frame.maxX > app.frame.maxX { shownButton.swipeLeft() }
+        if button.frame.minX < 0 { shownButton.swipeRight() }
+        button.tap()
+        return button
+    }
+
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }

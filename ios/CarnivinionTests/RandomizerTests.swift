@@ -181,7 +181,7 @@ final class RandomizerTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let first = AppModel(data: data, directory: dir)
         first.settings.owned = ["dominion"]
-        first.drawKingdom()
+        first.deal(boxes: ["dominion"])
         first.save()
         let second = AppModel(data: data, directory: dir)
         XCTAssertEqual(second.settings.owned, ["dominion"])

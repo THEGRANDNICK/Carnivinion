@@ -35,12 +35,13 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 
 | Tab | What it answers |
 |---|---|
-| **Königreich** (Kingdom) | What do we play tonight? Wheel → boxes → the kingdom on the table. |
-| **Podium** | What did we play, who won, who leads? History, favourites, podium, achievements. |
-| **Scannen** (Scan) | Read a shared kingdom (QR) or the cards lying on the table. |
-| **Optionen** (Options) | My boxes, how the draw works, cards, pictures and rules, friends, app. |
+| **Königreich** (Kingdom) | What do we play tonight? The last boxes are tapped already → the Go medallion → the kingdom on the table. "Mehr" holds picking the cards, the wheel and **Scannen** (a sheet: a shared kingdom by QR, or the cards lying on the table); on the table it leads back to the boxes and the wheel. |
+| **Podium** | Who won, who leads? The standings, players and their titles. |
+| **Los!** (Go) | Not a place: the round red medallion in the centre of the bar deals a new kingdom from wherever you are (owner decision 2026-12-17, like DominGen). It is the one floating button the app has. |
+| **Verlauf** (History) | What did we play? The games, newest first; a star shows only the favourites. |
+| **Optionen** (Options) | My boxes, players and mode (the rest under "Mehr Optionen"), cards, pictures and rules, friends, app. |
 
-At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
+Order in the bar: Königreich · Podium · Go · Verlauf · Optionen. At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
 
 ### Layers – three, no more
 
@@ -63,7 +64,14 @@ A sheet may open one more sheet or an overlay. Needing a fourth level means it i
 - **One left edge, one baseline per row.**
 - **Space instead of lines;** 1 px dividers only inside a card or list.
 - **Safe areas** respected; floating things measured from the safe edge.
-- Spacing: 18 px inside a card, 12 px between things in a card, 8 px between small neighbours, 22 px above a section title, 8 px below it.
+- **Spacing: one scale, `Theme.Space`** – 4 · 8 · 12 · 16 · 24 · 32; page, section and panel gaps use the scale:
+  - 4 (`xs`) inside a label: a title and its hint;
+  - 8 (`s`) small neighbours: buttons in a row, a section heading and its panel, a panel and its hint;
+  - 12 (`m`) inside a panel (row and content padding), between the cards of a list and the parts of a sheet;
+  - 16 (`l`) the side margin of every page and sheet;
+  - 24 (`xl`) above a section heading; 32 (`xxl`) above a group title and at the end of a page;
+  - every tab's content starts under the garland (`garland`, 64).
+- **A section is heading → panel → optional hint,** nothing floating between panels. The panel's wooden frame sits on the page margin; headings and hints start where the text in the panel starts. Panel rows are at least 56 pt high.
 
 ## 5. Colour
 
@@ -108,7 +116,7 @@ One accent, one trim colour, three meanings, the rest parchment and night neutra
 
 ## 8. Icons and pictures
 
-- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The tab bar uses the web app's own icons (castle, podium, scan frame, cog), exported from `index.html`.
+- **One icon family:** simple outlines on a 24 pt grid, 1.8 pt stroke, round ends – Court's style. The tab bar uses the web app's own icons (castle, podium, cog), exported from `index.html`; Verlauf, which the web has no tab for, an hourglass in the same ink; the Go medallion carries its word, no icon.
 - **Box emblems** (the round coloured coats of arms) stay as they are: they are content, like photos.
 - An icon alone needs a screen-reader label and is only used alone for close, edit, delete, share, add. Otherwise icon plus word.
 - **Emoji are content, not interface** – never on a button or a tab.
@@ -120,9 +128,12 @@ Use what exists. A new component needs a reason none of these fits.
 
 | Need | Component | Looks like |
 |---|---|---|
-| Main action of a screen | **Primary button** | filled accent, white text, 42 px |
-| Any other action | **Ghost button** | surface with line border |
-| Small action in a row | **Small button** | 36 px |
+| Main action of a screen | **Primary button** | the red market tent in Königreich's action bar (`TentButton(primary:)`); in a sheet the red stall (`StallButtonStyle(current: true)`) |
+| Any other action | **Stall button** | cream stall with a striped edge (`StallButtonStyle()`); in the action bar the cream tent |
+| Small action in a panel row | **Stall button** | the same stall, e.g. "Select all / None", "Open" |
+| A menu | **Stall or tent with "▾"** | the label ends in " ▾" ("More ▾", "Deutsch ▾", "Photo ▾") |
+| Delete | **Danger stall** | red text, two taps (`StallButtonStyle(danger: true)`) |
+| A card, type or filter to pick | **Wooden chip** | light wood, red when chosen (`woodChip(on:)`) – never for an action |
 | Action that ends a form | **Wide button** | full width, at the bottom |
 | Action without a word | **Icon button** | 40 px circle, soft fill; red variant for delete |
 | Choice of 2–4 | **Segmented control** | soft track, chosen segment raised |
@@ -188,7 +199,7 @@ Visible 2 px focus outline · every control has a name · colour is never the on
 
 | Do | Don't |
 |---|---|
-| Put new things into an existing tab, sheet or fold | Add a tab, a floating button or a second header row |
+| Put new things into an existing tab, sheet or fold | Add a tab, a floating button (the Go medallion in the tab bar is the only one) or a second header row |
 | Fairground in colour, type, trim and moments | Scenery behind lists, text or buttons; wood or stripes on every control |
 | One filled accent button per screen | Two primary buttons side by side |
 | Reuse a component from section 9 | Invent a new card or button for one screen |

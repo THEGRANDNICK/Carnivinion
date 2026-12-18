@@ -3,7 +3,6 @@ import SwiftUI
 /// Role colours from docs/DESIGN.md section 5 (light and dark live in Assets.xcassets).
 enum Palette {
     static let accent = Color("AccentColor")
-    static let accentFill = Color("AccentFill")
     static let ground = Color("Ground")
     static let surface = Color("Surface")
     static let softFill = Color("SoftFill")
@@ -14,24 +13,6 @@ enum Palette {
     static let good = Color("Good")
     static let warning = Color("Warning")
     static let danger = Color("Danger")
-}
-
-/// The one filled accent button of a screen, full width at the bottom.
-struct PrimaryButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 42)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(Palette.accentFill)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-    }
 }
 
 /// Empty state: an outline icon, one sentence and, if there is one, the button to start.
@@ -48,11 +29,11 @@ struct EmptyState: View {
                 .foregroundStyle(Palette.textSecondary)
                 .accessibilityHidden(true)
         } description: {
-            Text(text)
+            Text(text).font(.text(16)).foregroundStyle(Theme.muted)
         } actions: {
             if let actionTitle {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(StallButtonStyle())
             }
         }
     }

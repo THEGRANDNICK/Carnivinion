@@ -3,11 +3,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 import VisionKit
 
-/// Scannen (web `openScanner`): one camera for both, like the website. A QR code or link opens a kingdom, joins the
-/// friends sync or brings in a friend's results (also as a file); card names on the table are collected until "Königreich übernehmen".
+/// Scannen (web `openScanner`), a sheet from Königreich's "More" menu: one camera for both, like the website.
+/// A QR code or link opens a kingdom, joins the friends sync or brings in a friend's results (also as a file); card names on the table are collected until "Königreich übernehmen".
 struct ScanView: View {
     @Environment(AppModel.self) private var model
     @Environment(FriendsSync.self) private var friends
+    @Environment(\.verticalSizeClass) private var sizeClass
+    @Environment(\.dismiss) private var dismiss
     @State private var found: [String] = []
     @State private var fresh: String?
     @State private var running = false
@@ -25,21 +27,21 @@ struct ScanView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                StageTitle(title: t("scan"), lead: t("scanAll"))
+            VStack(spacing: Theme.Space.m) {
+                StageTitle(title: t("scan"), lead: t("scanAllShort"))
                 camera
                 PasteButton(payloadType: String.self) { texts in
                     if let text = texts.first { Task { @MainActor in await handle(code: text) } }
                 }
-                .buttonBorderShape(.capsule)
+                .buttonBorderShape(.roundedRectangle(radius: 10))   // the system paste button cannot wear the stall; it keeps its shape
                 .tint(Theme.red)
                 Button { importing = true } label: { Label(t("scanOpenFile"), systemImage: "doc") }
                     .buttonStyle(StallButtonStyle())
                 if !found.isEmpty { foundList }
             }
-            .padding(.horizontal, 14)
-            .padding(.top, SettingsView.garland - 34)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.top, Theme.Space.garland - StageTitle.top)
+            .padding(.bottom, Theme.Space.xxl)
         }
         .fairParallax()
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
@@ -65,11 +67,10 @@ struct ScanView: View {
                     PanelRow(title: "") { Link(t("openSettings"), destination: url).font(.text(15).weight(.semibold)) }
                 }
             }
-            .padding(.horizontal, -10)
         } else {
             ZStack(alignment: .bottom) {
                 Scanner(running: running && allowed) { item in Task { @MainActor in await take(item) } }
-                    .frame(height: 360)
+                    .frame(height: sizeClass == .compact ? 220 : 360)   // a phone sideways sees the camera whole (#22)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.gold, lineWidth: 3))
                 Text(fresh.map { "+ \(model.cardName($0)) \(t("liveAdded"))" } ?? t("liveLooking"))
@@ -77,35 +78,37 @@ struct ScanView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(.black.opacity(0.55)))
-                    .padding(10)
+                    .padding(Theme.Space.s)
                     .accessibilityAddTraits(.updatesFrequently)
             }
             .onAppear { running = true }
             .onDisappear { running = false }
             if let partNote { Text(partNote).font(.text(15).weight(.semibold)).foregroundStyle(Theme.text).halo() }
-            Text(t("liveHint")).font(.text(14)).foregroundStyle(Theme.muted).halo()
+            Text(t("liveHintShort")).font(.text(14)).foregroundStyle(Theme.muted).halo()
         }
     }
 
     private var foundList: some View {
         let kingdomCards = found.filter { model.data.cards[$0]?.k == "K" }.count
-        return VStack(spacing: 10) {
-            Text("\(kingdomCards) \(t("tsCount", ["l": "\(found.count - kingdomCards)"]))").font(.text(16).weight(.bold))
-            FlowRow(items: found) { key in
-                Button { found.removeAll { $0 == key }; seen.remove(key) } label: {
-                    HStack(spacing: 6) {
-                        if let box = model.boxOf(key) { Emblem(box: box, size: 20) }
-                        Text(model.cardName(key))
-                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+        return Panel {
+            VStack(spacing: Theme.Space.m) {
+                Text("\(kingdomCards) \(t("tsCount", ["l": "\(found.count - kingdomCards)"]))").font(.text(16).weight(.bold))
+                FlowRow(items: found) { key in
+                    Button { found.removeAll { $0 == key }; seen.remove(key) } label: {
+                        HStack(spacing: Theme.Space.xs) {
+                            if let box = model.boxOf(key) { Emblem(box: box, size: 20) }
+                            Text(model.cardName(key))
+                            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+                        }
                     }
+                    .buttonStyle(StallButtonStyle())
+                    .accessibilityHint(t("del"))
                 }
-                .buttonStyle(StallButtonStyle())
-                .accessibilityHint(t("del"))
+                Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle(current: true))
             }
-            Button(t("tsDone"), action: finish).buttonStyle(StallButtonStyle(current: true))
+            .padding(Theme.Space.m)
+            .frame(maxWidth: .infinity)
         }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))
     }
 
     private func take(_ item: RecognizedItem) async {
@@ -131,7 +134,12 @@ struct ScanView: View {
     private func handle(code text: String) async {
         if SyncCode.parse(text) != nil, text.contains("y=") || !text.contains("#") {
             running = false
-            if await friends.join(text, model: model) { model.tab = .settings } else { running = true }
+            if await friends.join(text, model: model) {
+                model.tab = .settings
+                dismiss()
+            } else {
+                running = true
+            }
             return
         }
         if let code = ShareCode.value(of: "s", in: text) {
@@ -146,6 +154,7 @@ struct ScanView: View {
         model.play(kingdom)
         FairAudio.shared.fanfare()
         model.toast = t("scanned")
+        dismiss()
     }
 
     /// Results from a code: merged at once; with more parts to come the camera keeps looking.
@@ -167,6 +176,7 @@ struct ScanView: View {
         running = false
         model.tab = .podium
         FairAudio.shared.fanfare()
+        dismiss()
     }
 
     /// "Datei öffnen": the website's results file `carnivinion-….json` (web `data-scorefile`).
@@ -179,6 +189,7 @@ struct ScanView: View {
         }
         model.tab = .podium
         FairAudio.shared.fanfare()
+        dismiss()
     }
 
     private func finish() {
@@ -191,6 +202,7 @@ struct ScanView: View {
         found = []
         seen = []
         model.toast = t("tsTaken")
+        dismiss()
     }
 }
 

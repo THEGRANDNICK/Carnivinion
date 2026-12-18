@@ -25,7 +25,7 @@ struct CarnivinionApp: App {
     }
 }
 
-/// The four places of docs/DESIGN.md section 3, framed like the web app: the fairground behind, the header on top,
+/// The places of docs/DESIGN.md section 3, framed like the web app: the fairground behind, the header on top,
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -45,7 +45,7 @@ struct RootView: View {
             switch model.tab {
             case .kingdom: KingdomView()
             case .podium: PodiumView()
-            case .scan: ScanView()
+            case .history: HistoryView()
             case .settings: SettingsView()
             }
         }

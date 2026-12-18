@@ -8,11 +8,10 @@ struct SettingsView: View {
     @State private var group = "coll"
     /// The group button tapped last: at the end of the page a short group cannot reach the top, so it stays marked.
     @State private var picked: String?
+    /// The game's rarer options, folded away (DESIGN §10 "Mehr Optionen").
+    @State private var moreGame = false
 
-    /// Room for the header's garland, which hangs over the top of the page.
-    static let garland: CGFloat = 64
-
-    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("pics", "photos"), ("friends", "catFriends"), ("app", "catApp")]
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "catFriends"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
@@ -23,20 +22,30 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         section("coll") { collection; promos }
-                        section("game") { wheel; modes; rules; requirements; landscapes }
-                        section("cards") { CatalogPanel(); RulebooksPanel(); blocked }
-                        section("pics") { PicturesPanel() }
+                        section("game") { players; modes; moreOptions }
+                        section("cards") {
+                            CatalogPanel()
+                            GroupTitle(title: t("picturesT"), small: true)
+                            PicturesPanel()
+                            RulebooksPanel()
+                            blocked
+                        }
                         section("friends") { FriendsPanel() }
-                        section("app") { app; BackupPanel() }
+                        section("app") {
+                            app
+                            GroupTitle(title: t("backupT"), small: true)
+                            BackupPanel()
+                        }
                         Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
                             .font(.text(13.5))
                             .foregroundStyle(Theme.muted)
                             .multilineTextAlignment(.center)
                             .halo()
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 24)
+                            .padding(.horizontal, Panel<EmptyView>.textInset)
+                            .padding(.top, Theme.Space.xxl)
                     }
-                    .padding(.bottom, 20)
+                    .padding(.horizontal, Theme.Space.l)
+                    .padding(.bottom, Theme.Space.xxl)
                     .background(GeometryReader {
                         Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
                     })
@@ -53,7 +62,7 @@ struct SettingsView: View {
     /// The group buttons that stay on top while the panels scroll (web `.setnav`).
     private func groupBar(_ reader: ScrollViewProxy) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.Space.s) {
                 ForEach(groups, id: \.0) { item in
                     Button(t(item.1)) {
                         picked = item.0
@@ -66,12 +75,12 @@ struct SettingsView: View {
                     .accessibilityIdentifier("group-" + item.0)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.vertical, Theme.Space.s)
         }
         // the marked button stays in sight while the panels scroll
         .onChange(of: group) { withAnimation { reader.scrollTo(group) } }
-        .padding(.top, Self.garland)
+        .padding(.top, Theme.Space.garland)
     }
 
     private func section(_ id: String, @ViewBuilder content: () -> some View) -> some View {
@@ -79,7 +88,6 @@ struct SettingsView: View {
             GroupTitle(title: t(groups.first { $0.0 == id }?.1 ?? id)).accessibilityIdentifier("title-" + id)
             content()
         }
-        .padding(.bottom, 26)
         .background(GeometryReader { geo in
             Color.clear.preference(key: GroupTops.self, value: [id: geo.frame(in: .named("panels")).minY])
         })
@@ -101,9 +109,9 @@ struct SettingsView: View {
         Panel {
             PanelRow(title: "") {
                 Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
-                    .woodChip()
+                    .buttonStyle(StallButtonStyle())
                     .accessibilityIdentifier("selectAll")
-                Button(t("selectNone")) { model.settings.owned = [] }.woodChip()
+                Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
             }
             ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in
                 PanelRow(title: Lang.pick(box.n), emblem: box.id) {
@@ -178,6 +186,33 @@ struct SettingsView: View {
 
     // MARK: Game
 
+    @ViewBuilder private var players: some View {
+        @Bindable var model = model
+        Panel { StepperRow(title: t("players"), value: $model.settings.players, range: 2...6) }
+    }
+
+    /// Everything but players and mode, folded away behind a panel row like any other section;
+    /// the quick-mode and start switches are gone (their stored values stay).
+    @ViewBuilder private var moreOptions: some View {
+        Panel {
+            Button { withAnimation { moreGame.toggle() } } label: {
+                PanelRow(title: t("moreOpts")) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(moreGame ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("moreOpts")
+            .accessibilityValue(t(moreGame ? "expanded" : "collapsed"))
+        }
+        .padding(.top, Theme.Space.xl)
+        if moreGame { wheel; rules; requirements; landscapes }
+    }
+
     @ViewBuilder private var wheel: some View {
         @Bindable var model = model
         GroupTitle(title: t("wheelS"), small: true)
@@ -186,10 +221,6 @@ struct SettingsView: View {
             StepperRow(title: t("maxBoxes"), value: $model.settings.maxBoxes,
                        range: model.settings.minBoxes...max(model.settings.minBoxes, model.data.boxes.count))
             SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
-            StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
-            SwitchRow(title: t("fast"), hint: t("fastHint"), isOn: $model.settings.fast)
-            SwitchRow(title: t("startPick"), hint: t("startPickHint"), isOn: $model.settings.startPick)
-            SwitchRow(title: t("pickToggle"), isOn: $model.settings.pickManual)
             SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
             StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
         }
@@ -199,13 +230,13 @@ struct SettingsView: View {
         @Bindable var model = model
         GroupTitle(title: t("modeTitle"), small: true)
         Panel {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
                 ForEach(GameMode.ids, id: \.self) { id in modeCard(id) }
             }
-            .padding(12)
+            .padding(Theme.Space.m)
             if model.settings.mode == "custom" {
                 DashedLine()
-                WrapLayout(spacing: 8, lineSpacing: 8) {
+                WrapLayout(spacing: Theme.Space.s) {
                     ForEach(themeCounts, id: \.0) { item in
                         let (type, count) = item
                         let on = model.settings.customTypes.contains(type)
@@ -218,7 +249,7 @@ struct SettingsView: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
-                .padding(12)
+                .padding(Theme.Space.m)
             }
         }
         PanelHint(text: t("themeHint"))
@@ -227,13 +258,13 @@ struct SettingsView: View {
     private func modeCard(_ id: String) -> some View {
         let on = model.settings.mode == id
         return Button { model.settings.mode = id } label: {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(t("mode.\(id).n")).font(.card(17.5))
                 Text(t("mode.\(id).d")).font(.text(13)).opacity(0.85).multilineTextAlignment(.leading)
             }
             .foregroundStyle(on ? Color.white : Theme.ink)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
-            .padding(10)
+            .padding(Theme.Space.m)
             .background(RoundedRectangle(cornerRadius: 8).fill(on ? AnyShapeStyle(LinearGradient(
                 colors: [Color(hex: 0xB8423A), Color(hex: 0x8E2723)], startPoint: .top, endPoint: .bottom))
                 : AnyShapeStyle(Theme.lightWood)))
@@ -310,10 +341,11 @@ struct SettingsView: View {
             PanelRow(title: t("language")) {
                 LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
             }
-            PanelRow(title: t("tutAgain")) { Button(t("tutTitle")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()) }
+            PanelRow(title: t("tutAgain")) {
+                Button(t("tutTitle")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("tourAgain")
+            }
             SwitchRow(title: t("sound"), isOn: $model.settings.sound)
-            SwitchRow(title: t("music"), hint: t("musicHint"), isOn: $model.settings.music)
-            PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(maxWidth: 220) }
+            PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(width: 160) }
             SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
             PanelRow(title: t("sortBy")) {
                 WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])

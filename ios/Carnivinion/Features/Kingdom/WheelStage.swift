@@ -7,37 +7,39 @@ struct WheelStage: View {
     /// The room above the action bar: the wheel shrinks so it is seen whole without scrolling.
     var height: CGFloat = .infinity
     var width: CGFloat = 0
+    @Environment(\.verticalSizeClass) private var sizeClass
 
-    /// A wide, low screen (iPad across, the open iPhone Duo): question on the left, wheel on the right, both seen whole.
-    private var wide: Bool { width > 700 && height < 800 }
-    /// A short screen (the closed iPhone Duo): the step bar already asks "how many", so no title and no mode text,
-    /// and the wheel stays in sight.
+    /// A wide, low screen (iPad across, the open iPhone Duo, a phone sideways): question on the left, wheel on the right,
+    /// both seen whole.
+    private var wide: Bool { sizeClass == .compact || width > 700 && height < 800 }
+    /// A short screen (the closed iPhone Duo): the title without its lead, and a smaller wheel that stays in sight.
     private var short: Bool { !wide && height < 450 }
 
     var body: some View {
         if wide {
-            HStack(alignment: .center, spacing: 28) {
+            // from the top: the wheel's stand reaches below the action bar, and the question with its switch stays above it
+            HStack(alignment: .top, spacing: 28) {
                 VStack(spacing: 8) { question; count }.frame(maxWidth: 420)
-                wheelOrDrum(room: height - 220)
+                wheelOrDrum(room: sizeClass == .compact ? height - 16 : height - 220).padding(.top, Theme.Space.m)
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 12)
         } else {
             VStack(spacing: 8) {
                 question
                 count
                 // the face must be seen whole; its stand and the counter may stand behind the buttons
-                wheelOrDrum(room: height - (short ? 190 : 340))
+                wheelOrDrum(room: height - (short ? 270 : 310))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
     }
 
     @ViewBuilder private var question: some View {
-        // on a phone the "Spin!" button says what the lead says, and the wheel gets the line
-        if !short { StageTitle(title: t("q1"), lead: wide ? t("q1l") : "") }
-        // after the spin the count takes the place of the mode's description, so neither needs a line of its own
-        ModeMenu(explains: !short && flow.count == nil).padding(.top, short ? 16 : 0)   // clear of the garland
+        // on a phone, upright or sideways, the "Spin!" button says what the lead says, and the wheel and the switch get the line
+        StageTitle(title: t("q1"), lead: wide && sizeClass != .compact ? t("q1l") : "")
+        ModeMenu()
+        // the number picked by hand instead of the wheel, next to it as on the web (`.picktog`)
+        if !flow.busy { Toggle(t("pickToggle"), isOn: $flow.pickCount).toggleStyle(WoodToggleStyle()) }
     }
 
     @ViewBuilder private var count: some View {
@@ -58,18 +60,20 @@ struct WheelStage: View {
     @ViewBuilder private func wheelOrDrum(room: CGFloat) -> some View {
         if flow.pickCount && !flow.busy {
             drum
+        } else if sizeClass == .compact {
+            wheel(room: room)   // a phone sideways: no booth, so the face fits the height
         } else {
-            Booth(sign: t("wheelSign")) {
-                ZStack {
-                    WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } },
-                              busy: flow.busy)
-                        .frame(maxWidth: min(340, max(130, room)))   // the closed iPhone Duo is short: a smaller wheel, still whole
-                        .padding(.horizontal, 30)
-                        .padding(.bottom, -6)
-                    Confetti(trigger: flow.celebration)
-                }
-            }
-            .frame(maxWidth: 460)
+            Booth(sign: t("wheelSign")) { wheel(room: room) }.frame(maxWidth: 460)
+        }
+    }
+
+    private func wheel(room: CGFloat) -> some View {
+        ZStack {
+            WheelView(segments: flow.segments, rotation: flow.rotation, spin: { Task { await flow.spin() } }, busy: flow.busy)
+                .frame(maxWidth: min(340, max(130, room)))   // the closed iPhone Duo is short: a smaller wheel, still whole
+                .padding(.horizontal, 30)
+                .padding(.bottom, -6)
+            Confetti(trigger: flow.celebration)
         }
     }
 
@@ -83,7 +87,7 @@ struct WheelStage: View {
         .pickerStyle(.wheel)
         .foregroundStyle(Theme.paleGold)
         .environment(\.colorScheme, .dark)
-        .frame(width: 280, height: 260)
+        .frame(width: 280, height: sizeClass == .compact ? 180 : 260)
         .background(LinearGradient(stops: [.init(color: Theme.ink, location: 0), .init(color: Theme.woodDark, location: 0.18),
                                            .init(color: Theme.woodMid, location: 0.5), .init(color: Theme.woodDark, location: 0.82),
                                            .init(color: Theme.ink, location: 1)], startPoint: .top, endPoint: .bottom))
@@ -226,7 +230,6 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
-    var explains = true
 
     var body: some View {
         @Bindable var model = model
@@ -249,27 +252,6 @@ struct ModeMenu: View {
             .rotationEffect(.degrees(-1.5))
         }
         .padding(.vertical, 4)
-        // what the mode does, and the box it still needs (web `modeGrid`)
-        if explains {
-            Text(description)
-                .lineLimit(2)
-                .font(.text(14.5))
-                .foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .halo()
-                .padding(.horizontal, 20)
-                .frame(minHeight: 44, alignment: .top)   // as tall as the count that replaces it after the spin
-        }
-    }
-
-    private var description: String {
-        let mode = model.settings.mode
-        let need: String? = switch model.engine().modeNeed(mode) {
-        case .box(let box): model.boxName(box)
-        case .landscapes: t("landscapes")
-        case nil: nil
-        }
-        return t("mode.\(mode).d") + (need.map { " – " + t("modeNeeds", ["x": $0]) } ?? "")
     }
 }
 

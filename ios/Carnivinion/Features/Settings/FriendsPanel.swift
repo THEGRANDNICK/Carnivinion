@@ -12,12 +12,13 @@ struct FriendsPanel: View {
     @State private var working = false
     @State private var armed: String?
     @State private var showCode = false
+    @State private var showHistory = false
     @FocusState private var field: Field?
 
     private enum Field { case repo, token, name }
 
     var body: some View {
-        GroupTitle(title: t("syncT"), small: true)
+        GroupTitle(title: t("syncT"), small: true, first: true)
         Panel {
             if model.settings.syncRepo.isEmpty { connect } else { connected }
         }
@@ -27,7 +28,9 @@ struct FriendsPanel: View {
         Group {
             PanelRow(title: t("syncHint"), hint: t("syncSteps")) { EmptyView() }
             if let url = URL(string: "https://github.com/settings/personal-access-tokens/new") {
-                PanelRow(title: "") { Link(t("syncTokenLink"), destination: url).font(.text(15).weight(.semibold)) }
+                PanelRow(title: "") {   // red like every link (the generator's under own cards)
+                    Link(t("syncTokenLink"), destination: url).font(.text(15).weight(.semibold)).foregroundStyle(Theme.redText)
+                }
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("syncRepo")).font(.text(15).weight(.semibold))
@@ -44,7 +47,7 @@ struct FriendsPanel: View {
                     .disabled(!canJoin)
             }
             .foregroundStyle(Theme.text)
-            .padding(14)
+            .padding(Theme.Space.m)
         }
     }
 
@@ -63,7 +66,7 @@ struct FriendsPanel: View {
                 Text(t("syncGuard")).font(.text(14)).foregroundStyle(Theme.muted)
             }
             .foregroundStyle(Theme.text)
-            .padding(14)
+            .padding(Theme.Space.m)
             .overlay(alignment: .bottom) { DashedLine() }
             .onAppear { name = model.settings.sync.name }
             let devices = model.settings.sync.shownDevices
@@ -90,6 +93,14 @@ struct FriendsPanel: View {
                     Text(t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
                 }
             }
+            Button { showHistory = true } label: {
+                PanelRow(title: t("syncHistT")) {
+                    Image(systemName: "chevron.right").foregroundStyle(Theme.muted).accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showHistory) { SyncHistorySheet() }
             PanelRow(title: "") {
                 Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
                 Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
@@ -97,9 +108,10 @@ struct FriendsPanel: View {
             .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
         }
         .task(id: armed) {
-            guard armed != nil else { return }
+            // a newer arm cancels this wait and must stay armed
+            guard let id = armed else { return }
             try? await Task.sleep(for: .seconds(3))
-            armed = nil
+            if !Task.isCancelled, armed == id { armed = nil }
         }
     }
 
@@ -192,8 +204,8 @@ extension View {
     /// A text field on the panel: sunk cream, a thin line, the app's text face.
     func fairField() -> some View {
         font(.text(16))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.s)
             .background(RoundedRectangle(cornerRadius: 8).fill(Theme.sunk))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1))
     }
@@ -221,7 +233,6 @@ struct ClaimSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, -10)
             Button(t("syncNewDevice")) { Task { await sync.claim(nil, model: model) } }
                 .buttonStyle(StallButtonStyle())
                 .frame(maxWidth: .infinity)
@@ -248,6 +259,71 @@ struct SyncCodeSheet: View {
     }
 }
 
+/// "Frühere Stände" (web `syncHistory`): every version of the shared file on GitHub; one can be brought back for everyone.
+struct SyncHistorySheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(FriendsSync.self) private var sync
+    @Environment(\.dismiss) private var dismiss
+    @State private var versions: [SyncCommit]?
+    @State private var failed = false
+    @State private var armed: String?
+    /// The version being brought back.
+    @State private var restoring: String?
+
+    var body: some View {
+        ParchmentSheet(title: t("syncHistT")) {
+            Text(t("syncHistHint")).font(.text(15)).foregroundStyle(Theme.muted)
+            if let versions {
+                Panel { ForEach(versions) { version in row(version) } }
+            } else {
+                Text(failed ? t("syncFail") : t("syncLoading")).font(.text(16))
+            }
+        }
+        .task {
+            versions = await sync.versions(model)
+            failed = versions == nil
+        }
+        .task(id: armed) {
+            // a newer arm cancels this wait and must stay armed
+            guard let id = armed else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled, armed == id { armed = nil }
+        }
+        .interactiveDismissDisabled(restoring != nil)
+        .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }   // a failed restore is told here, not behind the sheet
+    }
+
+    /// When and by whom; "Restore" asks once more with the usual second tap.
+    private func row(_ version: SyncCommit) -> some View {
+        let when = version.date?.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
+        return PanelRow(title: when ?? "?", hint: version.by) {
+            if restoring == version.sha {
+                ProgressView().tint(Theme.red)
+            } else {
+                Button(armed == version.sha ? t("sure") : t("syncRestore")) {
+                    guard armed == version.sha else { armed = version.sha; return }
+                    armed = nil
+                    Task { await restore(version.sha) }
+                }
+                .buttonStyle(StallButtonStyle())
+                .disabled(restoring != nil)
+            }
+        }
+    }
+
+    private func restore(_ sha: String) async {
+        restoring = sha
+        defer { restoring = nil }
+        guard let restored = await sync.restore(sha, model: model) else {
+            model.toast = t("syncFail")
+            return
+        }
+        FairAudio.shared.fanfare()
+        model.toast = t(restored.synced ? "syncRestored" : "syncRestoredLater", ["n": "\(restored.count)"])
+        dismiss()
+    }
+}
+
 /// After connecting, like the website's `assetOffer`: the group's picture pack, load now or later.
 struct AssetOfferSheet: View {
     @Environment(AppModel.self) private var model
@@ -260,7 +336,7 @@ struct AssetOfferSheet: View {
         ParchmentSheet(title: t("assetsT")) {
             Text(sync.busy ?? t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.s) {
                 if working {
                     ProgressView(value: sync.progress ?? 0).tint(Theme.red).frame(maxWidth: 240)
                 } else {

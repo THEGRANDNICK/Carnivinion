@@ -3,7 +3,7 @@ import Observation
 import WidgetKit
 
 enum AppTab: Hashable {
-    case kingdom, podium, scan, settings
+    case kingdom, podium, history, settings
 }
 
 /// The app's state: card data, settings, seen rotation and history. Everything stays on the device.
@@ -20,6 +20,8 @@ final class AppModel {
     var currentGameID: UUID?
     /// The name at the top was tapped: back to the wheel once the table is on screen.
     var goHome = false
+    /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
+    var goDeal = false
     var tab = AppTab.kingdom
     /// One short line for the toast; cleared by the view after a few seconds.
     var toast: String?
@@ -50,13 +52,6 @@ final class AppModel {
 
     var playableBoxes: [String] { engine().ownedBoxes() }
     var currentGame: Game? { history.first { $0.id == currentGameID } }
-
-    /// Wheel, boxes and cards in one go (the web app's quick mode).
-    func drawKingdom() {
-        var engine = self.engine()
-        let count = Int.random(in: engine.wheelRange())
-        deal(boxes: engine.drawBoxes(count))
-    }
 
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
     /// With `picked` the cards chosen by hand are dealt (web "Selbst wählen"); the rest of the ten is filled at random.

@@ -7,33 +7,6 @@ enum PodiumSheet: Identifiable, Hashable {
     var id: Self { self }
 }
 
-/// A sheet on parchment with a title and a ✕ (DESIGN §11).
-struct ParchmentSheet<Content: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) { content }
-                    .padding(16)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Theme.surface)
-            .foregroundStyle(Theme.text)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").accessibilityHidden(true) }.accessibilityLabel(t("closeS"))
-                }
-            }
-        }
-        .presentationDetents([.large])
-    }
-}
-
 /// A title's medal: the web's cream medal with a bronze, silver or gold ring (`.badge.t?`).
 struct Medal: View {
     let id: String
@@ -69,16 +42,19 @@ struct ResultSheet: View {
     @State private var result = GameResult()
     @State private var points: [String: String] = [:]
     @State private var newName = ""
+    @State private var deleteArmed = false
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
-            Text(t("resHint")).font(.text(15)).foregroundStyle(Theme.muted)
-            FlowRow(items: names) { name in
-                let on = result.p.contains(name)
-                Button(name) { toggle(name) }
-                    .buttonStyle(StallButtonStyle())
-                    .opacity(on ? 1 : 0.55)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+            Text(t("resHintShort")).font(.text(15)).foregroundStyle(Theme.muted)
+            WrapLayout(spacing: Theme.Space.s, leading: true) {
+                ForEach(names, id: \.self) { name in
+                    let on = result.p.contains(name)
+                    Button(name) { toggle(name) }
+                        .buttonStyle(StallButtonStyle())
+                        .opacity(on ? 1 : 0.55)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
             }
             HStack {
                 TextField(t("newName"), text: $newName)
@@ -91,20 +67,28 @@ struct ResultSheet: View {
                 Panel {
                     ForEach(result.p, id: \.self) { name in row(name) }
                 }
-                .padding(.horizontal, -10)
                 if !result.manual && result.w.count > 1 { tieBox }
-                Text(t("autoCrownHint")).font(.text(14)).foregroundStyle(Theme.muted)
             }
-            WrapLayout(spacing: 8, leading: true) {
+            WrapLayout(spacing: Theme.Space.s, leading: true) {
                 Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
                 // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
-                    Button(t("delResult")) { model.removeResult(for: gameID); dismiss() }.buttonStyle(StallButtonStyle(danger: true))
+                    Button(deleteArmed ? t("sure") : t("delResult")) {
+                        guard deleteArmed else { deleteArmed = true; return }
+                        model.removeResult(for: gameID)
+                        dismiss()
+                    }
+                    .buttonStyle(StallButtonStyle(danger: true))
                 }
             }
             .buttonStyle(StallButtonStyle())
         }
         .onAppear(perform: load)
+        .task(id: deleteArmed) {
+            guard deleteArmed else { return }
+            try? await Task.sleep(for: .seconds(3))
+            deleteArmed = false
+        }
     }
 
     private var names: [String] {
@@ -115,7 +99,7 @@ struct ResultSheet: View {
 
     private func row(_ name: String) -> some View {
         let crowned = result.w.contains(name)
-        return HStack(spacing: 10) {
+        return HStack(spacing: Theme.Space.s) {
             Button { crown(name) } label: {
                 Image(systemName: crowned ? "crown.fill" : "crown")
                     .font(.system(size: 20))
@@ -127,17 +111,15 @@ struct ResultSheet: View {
             .accessibilityLabel("\(name) \(t("won"))")
             .accessibilityAddTraits(crowned ? .isSelected : [])
             Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
-            Button("±") { flipSign(name) }
-                .buttonStyle(StallButtonStyle())
-                .accessibilityLabel(Text(verbatim: "±"))
+            ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
             TextField(t("ptsShort"), text: Binding(get: { points[name] ?? "" }, set: { points[name] = $0; readPoints() }))
                 .keyboardType(.numbersAndPunctuation)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 70)
                 .fairField()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.xs)
         .overlay(alignment: .bottom) { DashedLine() }
     }
 
@@ -190,12 +172,6 @@ struct ResultSheet: View {
         FairAudio.shared.play(.tin)
     }
 
-    private func flipSign(_ name: String) {
-        let value = (points[name] ?? "").trimmingCharacters(in: .whitespaces)
-        points[name] = value.hasPrefix("-") ? String(value.dropFirst()) : "-" + value
-        readPoints()
-    }
-
     /// Like the web's `readPts`: a comma counts as a point, anything else that is no number is no points.
     private func readPoints() {
         result.pts = [:]
@@ -224,6 +200,7 @@ struct PodiumStandings: View {
     @Environment(AppModel.self) private var model
     let show: (PodiumSheet) -> Void
     @State private var celebration = 0
+    @State private var rule = false
 
     var body: some View {
         let all = Podium.standings(model.playedGames)
@@ -232,9 +209,9 @@ struct PodiumStandings: View {
         if all.isEmpty {
             EmptyState(icon: "crown", text: t("podiumEmpty"))
         } else {
-            VStack(spacing: 16) {
+            VStack(spacing: Theme.Space.m) {
                 ZStack {
-                    HStack(alignment: .bottom, spacing: 8) {
+                    HStack(alignment: .bottom, spacing: Theme.Space.s) {
                         ForEach([1, 0, 2], id: \.self) { place in
                             stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
                         }
@@ -261,10 +238,20 @@ struct PodiumStandings: View {
                         }
                     }
                 }
-                Text(t("tapPlayer")).font(.text(14)).foregroundStyle(Theme.muted)
-                Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
-                    .buttonStyle(StallButtonStyle())
-                Text(t("podiumRule")).font(.text(14)).foregroundStyle(Theme.muted).halo()
+                HStack(spacing: Theme.Space.s) {
+                    Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
+                    // how the podium counts, only when asked
+                    Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)) }
+                        .accessibilityLabel(t("podiumHow"))
+                        .accessibilityIdentifier("podiumHow")
+                        .popover(isPresented: $rule) {
+                            Text(t("podiumRule")).font(.text(15)).foregroundStyle(Theme.text)
+                                .fixedSize(horizontal: false, vertical: true).padding(16).frame(width: 300)
+                                .presentationCompactAdaptation(.popover)
+                                .presentationBackground(Theme.surface)
+                        }
+                }
+                .buttonStyle(StallButtonStyle())
             }
             .onAppear {
                 celebration += 1
@@ -347,7 +334,7 @@ struct PlayerSheet: View {
         let shown = Podium.shown(earned, picked: model.settings.profiles[name]?.show)
         ParchmentSheet(title: t("playerT").replacingOccurrences(of: "{p}", with: name)) {
             heading(t("achShow"))
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.s) {
                 ForEach(0..<3, id: \.self) { i in
                     if i < shown.count { Medal(id: shown[i], size: 44) } else {
                         Circle().strokeBorder(Theme.line, lineWidth: 2).background(Circle().fill(Theme.sunk)).frame(width: 44, height: 44)
@@ -384,7 +371,6 @@ struct PlayerSheet: View {
                     .overlay(alignment: .bottom) { DashedLine() }
                 }
             }
-            .padding(.horizontal, -10)
             heading(t("renameP"))
             Text(t("renameHint")).font(.text(14)).foregroundStyle(Theme.muted)
             HStack {
@@ -398,7 +384,7 @@ struct PlayerSheet: View {
                 dismiss()
             }
             .buttonStyle(StallButtonStyle(danger: true))
-            .padding(.top, 8)
+            .padding(.top, Theme.Space.s)
         }
         .task(id: deleteArmed) {
             guard deleteArmed else { return }
@@ -408,7 +394,7 @@ struct PlayerSheet: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(.fair(19)).padding(.top, 6).accessibilityAddTraits(.isHeader)
+        Text(text).font(.fair(19)).padding(.top, Theme.Space.s).accessibilityAddTraits(.isHeader)
     }
 
     private func dateText(_ game: Game) -> String {
@@ -432,7 +418,7 @@ struct TitleGrid: View {
     let open: (String) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
             ForEach(ids, id: \.self) { id in
                 Button { open(id) } label: {
                     VStack(spacing: 4) {
@@ -536,7 +522,6 @@ struct AllTitlesSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, -10)
         }
     }
 }
@@ -550,7 +535,7 @@ struct FameSheet: View {
     @State private var celebration = 0
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: Theme.Space.m) {
             if let leader {
                 Image(systemName: "crown.fill").font(.system(size: 54)).foregroundStyle(Theme.gold)
                 Text(t("newLeadT")).font(.fair(30))
@@ -572,14 +557,14 @@ struct FameSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.s) {
                 Button { dismiss(); toPodium() } label: { Label(t("podium"), systemImage: "crown.fill") }
                 Button(t("hooray")) { dismiss() }
             }
             .buttonStyle(StallButtonStyle())
         }
         .foregroundStyle(Theme.text)
-        .padding(24)
+        .padding(Theme.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.surface)
         .overlay { Confetti(trigger: celebration).allowsHitTesting(false) }

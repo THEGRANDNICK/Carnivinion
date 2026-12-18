@@ -4,6 +4,8 @@ import SwiftUI
 /// kingdom piles, landscapes, the basic supply, mats and tokens, what goes aside and each player's starting deck.
 struct KingdomTable: View {
     @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
+    @Environment(DrawFlow.self) private var flow
     let kingdom: Kingdom
     /// Width of the page; the piles are sized from it like the web's grid.
     let width: CGFloat
@@ -11,20 +13,27 @@ struct KingdomTable: View {
     let open: (String) -> Void
     let reroll: () -> Void
 
+    @Environment(\.verticalSizeClass) private var sizeClass
+    @State private var blackMarket = false
+
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
-    /// Two piles a row on a phone; as many as fit (up to five, the web's wide grid) on an iPad or the open iPhone Duo.
-    private var columns: Int { min(5, max(2, Int((inner - 8 + gap) / (190 + gap)))) }
-    private var kingdomWidth: CGFloat { min(190, (inner - 8 - gap * Double(columns - 1)) / Double(columns)) }
+    /// A pile at most this wide; a phone sideways keeps them as small as upright, so a whole pile fits the low screen (#22).
+    private var most: CGFloat { sizeClass == .compact ? 150 : 190 }
+    /// Two piles a row on a phone; as many as fit (up to five, the web's wide grid) on an iPad, the open iPhone Duo or a phone sideways.
+    private var columns: Int { min(5, max(2, Int((inner - 8 + gap) / (most + gap)))) }
+    private var kingdomWidth: CGFloat { min(most, (inner - 8 - gap * Double(columns - 1)) / Double(columns)) }
     private var smallWidth: CGFloat { min(128, (inner - 3 * gap) / 4) }
 
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
-        VStack(alignment: .leading, spacing: 30) {
+        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
             section(t("kingdomT")) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: columns), spacing: 26) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: columns),
+                          spacing: Theme.Space.xl) {
                     ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
-                        PileCard(pile: pile, marks: marks(pile.card), lock: lockState(pile.card), width: kingdomWidth) { open(pile.card) }
+                        PileCard(pile: pile, marks: pileMarks(pile.card, in: kingdom, name: model.cardName), lock: lockState(pile.card),
+                                 width: kingdomWidth) { open(pile.card) }
                     }
                 }
                 .padding(.trailing, 8)
@@ -56,6 +65,9 @@ struct KingdomTable: View {
         .overlay(alignment: .top) { StallRoof() }
         .overlay(alignment: .topTrailing) { refill }
         .padding(.top, 22)
+        .sheet(isPresented: $blackMarket) {
+            BlackMarketSheet().environment(model).environment(assets).environment(flow)
+        }
     }
 
     /// The tent-topped reshuffle button on the roof (web `.refill`).
@@ -81,7 +93,7 @@ struct KingdomTable: View {
 
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
                                         @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: 8) {
                 (Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold)))
                     .foregroundStyle(Color(hex: 0xFFF1D6))
@@ -111,6 +123,7 @@ struct KingdomTable: View {
                     PileCard(pile: pile, marks: pile.label.map { [t($0)] } ?? [],
                              lock: isWide ? lockState(pile.card) : .none,
                              width: isWide ? min(270, (inner - gap) / 2 * 1.45) : smallWidth, wide: isWide) {
+                        if pile.card == "@mat:blackmarket" { blackMarket = true }
                         if model.data.cards[pile.card] != nil { open(pile.card) }
                     }
                 }
@@ -123,16 +136,16 @@ struct KingdomTable: View {
         guard kingdom.supply.contains(key) || kingdom.landscapes.contains(key) else { return .none }
         return kingdom.locked.contains(key) ? .locked : .open
     }
+}
 
-    /// Bane, Approaching Army, Obelisk and Trait marks on a pile (web `marks`).
-    private func marks(_ key: String) -> [String] {
-        var marks: [String] = []
-        if key == kingdom.bane { marks.append(t("bane")) }
-        if key == kingdom.army { marks.append(t("army")) }
-        if key == kingdom.obelisk { marks.append(t("obelisk")) }
-        for (trait, card) in kingdom.traits where card == key { marks.append(model.cardName(trait)) }
-        return marks
-    }
+/// Bane, Approaching Army, Obelisk and Trait marks on a pile (web `marks`).
+func pileMarks(_ key: String, in kingdom: Kingdom, name: (String) -> String) -> [String] {
+    var marks: [String] = []
+    if key == kingdom.bane { marks.append(t("bane")) }
+    if key == kingdom.army { marks.append(t("army")) }
+    if key == kingdom.obelisk { marks.append(t("obelisk")) }
+    for (trait, card) in kingdom.traits where card == key { marks.append(name(trait)) }
+    return marks
 }
 
 /// One setup note as plain text; "colPart" and "platPart" values are texts of their own.

@@ -1,7 +1,13 @@
 import SwiftUI
 
 /// A cream panel in a double wooden frame (web `.panel`). Its rows draw dashed lines between them.
+/// The frame lies inside its bounds, so a panel lines up with the page margin like any other block.
 struct Panel<Content: View>: View {
+    /// The width of the wooden frame around the cream.
+    static var frame: CGFloat { 5 }
+    /// Where text inside a panel starts, measured from the panel's outer edge; headings and hints line up with it.
+    static var textInset: CGFloat { frame + Theme.Space.m }
+
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -12,7 +18,7 @@ struct Panel<Content: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 11.5).strokeBorder(Theme.woodMid, lineWidth: 3).padding(-3))
             .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Theme.woodDark, lineWidth: 2).padding(-5))
             .shadow(color: .black.opacity(0.25), radius: 10, y: 10)
-            .padding(.horizontal, 10)
+            .padding(Self.frame)
     }
 }
 
@@ -26,12 +32,12 @@ struct PanelRow<Trailing: View>: View {
     var body: some View {
         // one line when it fits, else the controls wrap under the label (web `.row{flex-wrap:wrap}`)
         RowLayout {
-            HStack(spacing: 12) { label }
-            HStack(spacing: 10) { trailing }
+            HStack(spacing: Theme.Space.m) { label }
+            HStack(spacing: Theme.Space.s) { trailing }
         }
         .foregroundStyle(Theme.text)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.s)
         .frame(minHeight: 56)
         .overlay(alignment: .bottom) { DashedLine() }
     }
@@ -50,36 +56,41 @@ private extension PanelRow {
     }
 }
 
-/// Label and controls side by side; the controls drop under the label when the label would get narrower than 150 points.
+/// Label and controls side by side; the controls drop under the label when the label would get narrower than 150 points
+/// (or than itself, when it is shorter). Dropped controls wider than the row get the row's width and wrap, never run off.
 struct RowLayout: Layout {
     private let minLabel: CGFloat = 150
-    private let gap: CGFloat = 12
+    private let gap = Theme.Space.m
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 360
         let controls = subviews[1].sizeThatFits(.unspecified)
-        if fitsBeside(controls, in: width) {
+        if fitsBeside(controls, subviews, in: width) {
             let label = subviews[0].sizeThatFits(ProposedViewSize(width: width - controls.width - gap, height: nil))
             return CGSize(width: width, height: max(label.height, controls.height))
         }
         let label = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
-        return CGSize(width: width, height: label.height + 8 + controls.height)
+        let dropped = subviews[1].sizeThatFits(ProposedViewSize(width: min(controls.width, width), height: nil))
+        return CGSize(width: width, height: (label.height > 0 ? label.height + Theme.Space.s : 0) + dropped.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let controls = subviews[1].sizeThatFits(.unspecified)
-        if fitsBeside(controls, in: bounds.width) {
+        if fitsBeside(controls, subviews, in: bounds.width) {
             let labelWidth = bounds.width - controls.width - gap
             subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
                               proposal: ProposedViewSize(width: labelWidth, height: nil))
             subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
         } else {
             subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
-            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.maxY), anchor: .bottomTrailing, proposal: .unspecified)
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.maxY), anchor: .bottomTrailing,
+                              proposal: ProposedViewSize(width: min(controls.width, bounds.width), height: nil))
         }
     }
 
-    private func fitsBeside(_ controls: CGSize, in width: CGFloat) -> Bool { width - controls.width - gap >= minLabel }
+    private func fitsBeside(_ controls: CGSize, _ subviews: Subviews, in width: CGFloat) -> Bool {
+        width - controls.width - gap >= min(minLabel, subviews[0].sizeThatFits(.unspecified).width)
+    }
 }
 
 /// The dashed divider under a panel row.
@@ -213,10 +224,15 @@ struct HitArea: Shape {
     func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -dx, dy: -dy)) }
 }
 
-/// A big title on the sky for a settings group (web `.cathead`) and a smaller one inside it (web `.subhead`).
+/// A big title on the sky for a settings group (web `.cathead`) and a smaller one for a section inside it (web `.subhead`).
+/// Every section reads heading → panel → optional hint; the heading's text lines up with the text in the panel.
 struct GroupTitle: View {
     let title: String
     var small = false
+    /// Right under the group's big title: no space of its own above, so every group starts the same.
+    var first = false
+
+    var top: CGFloat { first ? 0 : small ? Theme.Space.xl : Theme.Space.xxl }
 
     var body: some View {
         Text(title)
@@ -224,14 +240,14 @@ struct GroupTitle: View {
             .foregroundStyle(Theme.text)
             .halo()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, small ? 14 : 12)
-            .padding(.top, small ? 14 : 10)
-            .padding(.bottom, small ? 6 : 8)
+            .padding(.horizontal, Panel<EmptyView>.textInset)
+            .padding(.top, top)
+            .padding(.bottom, Theme.Space.s)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A muted note under a panel (web `.hint`).
+/// A muted note under a panel (web `.hint`), its text in line with the panel's.
 struct PanelHint: View {
     let text: String
 
@@ -241,7 +257,51 @@ struct PanelHint: View {
             .foregroundStyle(Theme.muted)
             .halo()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.top, 8)
+            .padding(.horizontal, Panel<EmptyView>.textInset)
+            .padding(.top, Theme.Space.s)
+    }
+}
+
+/// A sheet's title in the fairground's title type, in the middle of its bar (ParchmentSheet, the card view).
+struct SheetTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.fair(21, relativeTo: .headline))
+            .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A sheet on parchment with a title and a ✕ (DESIGN §11): the page margin around, the parts a step apart.
+struct ParchmentSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.m) { content }
+                    .padding(Theme.Space.l)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.surface)
+            .foregroundStyle(Theme.text)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    // red like every sheet's ✕, also in a sheet opened from this one's text colour (the score pad)
+                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.red).accessibilityHidden(true) }
+                        .accessibilityLabel(t("closeS"))
+                }
+                ToolbarItem(placement: .principal) { SheetTitle(title: title) }
+            }
+        }
+        .presentationDetents([.large])
     }
 }

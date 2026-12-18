@@ -175,3 +175,47 @@ extension SyncState {
         devices[id] = device
     }
 }
+
+/// One earlier version of the shared file: a GitHub commit that changed it (web `syncHistory`).
+struct SyncCommit: Equatable, Identifiable {
+    var sha: String
+    var date: Date?
+    /// Who wrote it: the commit message without "Carnivinion – ".
+    var by: String
+    var id: String { sha }
+
+    /// GitHub's list of commits (`/commits?path=…`), newest first as GitHub sends it.
+    static func list(_ data: Data) throws -> [SyncCommit] {
+        struct Author: Decodable { var date: String? }
+        struct Commit: Decodable { var author: Author?; var message: String? }
+        struct Item: Decodable { var sha: String; var commit: Commit }
+        let dates = ISO8601DateFormatter()
+        return try JSONDecoder().decode([Item].self, from: data).map { item in
+            let message = item.commit.message ?? ""
+            let prefix = message.range(of: #"^Carnivinion\s*[–-]\s*"#, options: .regularExpression)
+            return SyncCommit(sha: item.sha, date: item.commit.author?.date.flatMap(dates.date(from:)),
+                              by: prefix.map { String(message[$0.upperBound...]) } ?? message)
+        }
+    }
+}
+
+extension SyncLocal {
+    /// Brings back every result of an earlier version for everyone (web `syncRestore`): each gets a new time, so it beats
+    /// any later deletion on every device; nothing added since then is lost. Returns how many results it brought back.
+    mutating func restore(_ old: ScoreFile) -> Int {
+        var back = ScoreFile()
+        back.people = old.people
+        back.games = old.games.map { entry in
+            var entry = entry
+            entry.res.t = now
+            state.del[entry.id] = nil
+            return entry
+        }
+        state.hideBefore = nil
+        merge(back)
+        for entry in back.games {
+            if let index = history.firstIndex(where: { $0.syncKey == entry.id }) { history[index].result = entry.res }
+        }
+        return back.games.count
+    }
+}

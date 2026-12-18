@@ -72,7 +72,7 @@ struct Settings: Codable, Equatable {
     /// Ask for the winner before a new round when the last kingdom was played (web `ST.askRes`, `s.playMin`).
     var askRes = true
     var playMin = 3
-    /// "New kingdom" deals at once, without wheel and box toss (web `ST.fast`).
+    /// "New kingdom" dealt at once (web `ST.fast`); kept for old settings and backups, no longer used by the app.
     var fast = false
     /// The number of boxes from the drum instead of the wheel (web `ST.pickManual`, `ST.pickN`).
     var pickManual = false

@@ -65,6 +65,10 @@ final class AppModel {
             let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
                                                   manual: picked != nil, exactLandscapes: picked != nil)
             seen = engine.seen
+            // a re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started
+            if let old = currentGame, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil {
+                history.removeAll { $0.id == old.id }
+            }
             let game = Game(kingdom: kingdom)
             history.insert(game, at: 0)
             trimHistory()

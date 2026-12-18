@@ -23,6 +23,10 @@ final class AppModel {
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
     var tab = AppTab.kingdom
+    /// The "Mehr" tab was tapped: the Kingdom opens its choice sheet for the step on screen.
+    var moreRequested = false
+    /// Where History was opened from (the Podium or the Kingdom's "More"): its ✕ goes back there.
+    var historyBack = AppTab.podium
     /// One short line for the toast; cleared by the view after a few seconds.
     var toast: String?
 
@@ -65,6 +69,12 @@ final class AppModel {
             let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
                                                   manual: picked != nil, exactLandscapes: picked != nil)
             seen = engine.seen
+            // a re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started,
+            // and dealt less than the play time ago (an older one may have been played away from the screen)
+            if let old = currentGame, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil,
+               Date().timeIntervalSince(old.date) < Double(settings.playMin) * 60 {
+                history.removeAll { $0.id == old.id }
+            }
             let game = Game(kingdom: kingdom)
             history.insert(game, at: 0)
             trimHistory()
@@ -110,6 +120,14 @@ final class AppModel {
         settings.blocked.append(card)
         if let game = currentGame, engine().slot(of: card, in: game.kingdom) != nil { replace(card) }
     }
+
+    /// History is a page of its own, no longer a tab: opened from the Podium or "More", closed back to where it came from.
+    func showHistory() {
+        if tab != .history { historyBack = tab }
+        tab = .history
+    }
+
+    func closeHistory() { tab = historyBack }
 
     func open(_ game: Game) {
         currentGameID = game.id

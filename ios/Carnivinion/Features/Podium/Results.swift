@@ -51,8 +51,7 @@ struct ResultSheet: View {
                 ForEach(names, id: \.self) { name in
                     let on = result.p.contains(name)
                     Button(name) { toggle(name) }
-                        .buttonStyle(StallButtonStyle())
-                        .opacity(on ? 1 : 0.55)
+                        .buttonStyle(StallButtonStyle(current: on))
                         .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -69,11 +68,17 @@ struct ResultSheet: View {
                 }
                 if !result.manual && result.w.count > 1 { tieBox }
             }
+            // one status line above "save", which waits until the result is complete
+            if let missing = result.missing {
+                Text(t(missing)).font(.text(14)).foregroundStyle(Theme.muted)
+            }
             WrapLayout(spacing: Theme.Space.s, leading: true) {
                 Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
+                    .disabled(result.missing != nil)
+                    .opacity(result.missing != nil ? 0.5 : 1)
                 // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
-                    Button(deleteArmed ? t("sure") : t("delResult")) {
+                    Button(deleteArmed ? t("reallyDelete") : t("delResult")) {
                         guard deleteArmed else { deleteArmed = true; return }
                         model.removeResult(for: gameID)
                         dismiss()
@@ -86,7 +91,7 @@ struct ResultSheet: View {
         .onAppear(perform: load)
         .task(id: deleteArmed) {
             guard deleteArmed else { return }
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(4))
             deleteArmed = false
         }
     }
@@ -108,7 +113,7 @@ struct ResultSheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(name) \(t("won"))")
+            .accessibilityLabel(t("winnerOf", ["n": name]))
             .accessibilityAddTraits(crowned ? .isSelected : [])
             Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
             ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
@@ -185,8 +190,7 @@ struct ResultSheet: View {
 
     private func save() {
         readPoints()
-        guard result.p.count >= 2 else { model.toast = t("needPlayers"); return }
-        guard !result.w.filter(result.p.contains).isEmpty else { model.toast = t("needWinner"); return }
+        guard result.missing == nil else { return }
         model.saveResult(result, for: gameID)
         let winners = result.w.filter(result.p.contains)
         model.toast = "\(t("resSaved")) – \(winners.joined(separator: " & ")) \(winners.count > 1 ? "(\(t("wonTie")))" : t("won")) 👑"
@@ -210,16 +214,26 @@ struct PodiumStandings: View {
             EmptyState(icon: "crown", text: t("podiumEmpty"))
         } else {
             VStack(spacing: Theme.Space.m) {
-                ZStack {
-                    HStack(alignment: .bottom, spacing: Theme.Space.s) {
-                        ForEach([1, 0, 2], id: \.self) { place in
-                            stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
+                if ranked.isEmpty {
+                    // no pale stands before anyone is ranked: one sentence says when the podium fills
+                    Text(t("podiumWaiting", ["n": "\(Podium.minGames)"]))
+                        .font(.fair(22))
+                        .foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.center)
+                        .halo()
+                        .padding(.vertical, Theme.Space.l)
+                } else {
+                    ZStack {
+                        HStack(alignment: .bottom, spacing: Theme.Space.s) {
+                            ForEach([1, 0, 2], id: \.self) { place in
+                                stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
+                            }
                         }
+                        Confetti(trigger: celebration)
                     }
-                    Confetti(trigger: celebration)
                 }
                 Panel {
-                    tableRow(["#", "", t("scoreCol"), t("wins"), t("games"), t("best")], header: true)
+                    tableRow(["#", "", t("scoreCol"), t("colWins"), t("colGames"), t("colBest")], header: true)
                     ForEach(Array(ranked.enumerated()), id: \.element.name) { index, s in
                         Button { show(.player(s.name)) } label: {
                             tableRow(["\(index + 1)", s.name, percent(s.score), "\(s.wins)", "\(s.games)", best(s.best)],
@@ -377,7 +391,7 @@ struct PlayerSheet: View {
                 TextField(name, text: $newName).fairField().submitLabel(.done).onSubmit(rename)
                 Button(t("renameDo"), action: rename).buttonStyle(StallButtonStyle())
             }
-            Button(deleteArmed ? t("sure") : t("delPlayerGames").replacingOccurrences(of: "{p}", with: name)) {
+            Button(deleteArmed ? t("reallyDelete") : t("delPlayerGames").replacingOccurrences(of: "{p}", with: name)) {
                 guard deleteArmed else { deleteArmed = true; return }
                 let gone = model.deletePlayer(name)
                 model.toast = t("deletedN").replacingOccurrences(of: "{n}", with: "\(gone)")
@@ -388,7 +402,7 @@ struct PlayerSheet: View {
         }
         .task(id: deleteArmed) {
             guard deleteArmed else { return }
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(4))
             deleteArmed = false
         }
     }

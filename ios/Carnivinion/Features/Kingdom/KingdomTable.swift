@@ -11,7 +11,6 @@ struct KingdomTable: View {
     let width: CGFloat
     let order: ([String]) -> [String]
     let open: (String) -> Void
-    let reroll: () -> Void
 
     @Environment(\.verticalSizeClass) private var sizeClass
     @State private var blackMarket = false
@@ -63,32 +62,10 @@ struct KingdomTable: View {
                 .padding(.bottom, -26)
         }
         .overlay(alignment: .top) { StallRoof() }
-        .overlay(alignment: .topTrailing) { refill }
         .padding(.top, 22)
         .sheet(isPresented: $blackMarket) {
             BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
-    }
-
-    /// The tent-topped reshuffle button on the roof (web `.refill`).
-    private var refill: some View {
-        Button(action: reroll) {
-            Image("reload").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
-                .padding(.top, 3)
-                .frame(width: 44, height: 44)
-                .background(Theme.surface)
-                .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                    topTrailingRadius: 4))
-                .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                    topTrailingRadius: 4)
-                    .strokeBorder(Theme.wood, lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
-        .padding(.trailing, 6)
-        .offset(y: -6)
     }
 
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,

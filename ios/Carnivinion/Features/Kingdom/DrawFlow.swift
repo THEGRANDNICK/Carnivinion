@@ -234,7 +234,8 @@ final class DrawFlow {
         count = nil
         let owned = model.playableBoxes
         let last = model.currentGame ?? model.history.first { $0.syncID == nil }   // not a friend's game
-        boxes = (last?.kingdom.boxes ?? []).filter(owned.contains)
+        // one box owned: it is ticked already, so Go deals at once
+        boxes = owned.count == 1 ? owned : (last?.kingdom.boxes ?? []).filter(owned.contains)
         hit = boxes ?? []
         picks = []
         pickedLandscapes = []
@@ -252,13 +253,20 @@ final class DrawFlow {
             finishPick(fill: true)
             return
         }
-        if stage != .boxes || (boxes ?? []).isEmpty { startManual() }
+        // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
+        if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {
             model.toast = t("pickBoxFirst")
             return
         }
         dealCards()
     }
+
+    /// The box grid is on screen, where the boxes are tapped by hand.
+    var onGrid: Bool { stage == .boxes && manual }
+
+    /// Go has something to deal: not on the box grid with every box unticked.
+    var canDeal: Bool { busy || !onGrid || !(boxes ?? []).isEmpty }
 
     func toggleBox(_ id: String) {
         guard manual, stage == .boxes else { return }

@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// Verlauf: the games played, newest first, like the web's history page; a star shows only the favourites,
+/// Verlauf: the games played, newest first, like the web's history page, opened from the Podium or "More"; a star shows only the favourites,
 /// the kingdoms kept by name. One cream card per game with stall buttons; tapping a card opens its kingdom.
 struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// With VoiceOver an armed delete waits until it is tapped again: reading the card takes longer than four seconds.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// The history shows only the favourites: the kingdoms kept by name and the starred games.
     @State private var favOnly = false
-    /// The delete button tapped once: it reads "Sicher?" and disarms after three seconds (web `clearhist`).
+    /// The delete button tapped once: it reads "Wirklich löschen?" and disarms after four seconds (DESIGN §11).
     @State private var armed: Sweep?
     @State private var sheet: PodiumSheet?
     @State private var fame = false
@@ -19,7 +21,22 @@ struct HistoryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Theme.Space.m) { history }
+            VStack(spacing: Theme.Space.m) {
+                // a page of its own, not a tab: its title and the ✕ of every sheet, back to the Podium or the Kingdom
+                HStack(spacing: Theme.Space.m) {
+                    SheetTitle(title: t("history")).frame(maxWidth: .infinity, alignment: .leading)
+                    Button { model.closeHistory() } label: {
+                        Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).accessibilityHidden(true)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(Theme.surface))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.redText)
+                    .accessibilityLabel(t("closeS"))
+                    .accessibilityIdentifier("closeHistory")
+                }
+                history
+            }
                 .padding(.top, Theme.Space.garland)
                 .padding(.horizontal, Theme.Space.l)
                 .padding(.bottom, Theme.Space.xxl)
@@ -39,32 +56,29 @@ struct HistoryView: View {
                 }
             }
         })
-        .alert(t("favName"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
-               presenting: renaming) { favorite in
-            TextField(t("favName"), text: $newName)
-            Button(t("cancel"), role: .cancel) {}
-            Button(t("renameDo")) { rename(favorite.id) }
+        // a small parchment sheet with the name, not a system alert
+        .sheet(item: $renaming) { favorite in
+            FairSmallSheet(title: t("favName")) {
+                TextField(t("favName"), text: $newName).fairField().submitLabel(.done).onSubmit { rename(favorite.id) }
+                Button(t("renameDo")) { rename(favorite.id) }.buttonStyle(StallButtonStyle(current: true))
+            }
         }
         .onChange(of: favOnly) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {
-            guard armed != nil else { return }
-            try? await Task.sleep(for: .seconds(3))
+            guard armed != nil, !voiceOver else { return }
+            try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { armed = nil }
         }
     }
 
-    /// The games, or with the star only the favourites; the filter and the sweep share one row on top.
+    /// The games, or with the star only the favourites; the filter on top, the sweeps at the end.
     @ViewBuilder private var history: some View {
-        let open = model.gamesWithoutResult.count
-        WrapLayout(spacing: Theme.Space.s, leading: true) {
-            Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
-                .buttonStyle(StallButtonStyle(current: favOnly))
-                .accessibilityAddTraits(favOnly ? .isSelected : [])
-                .accessibilityIdentifier("favFilter")
-            if !favOnly, open > 0 { sweepButton(.noResult, "\(t("delNoRes")) (\(open))") }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
+            .buttonStyle(StallButtonStyle(current: favOnly))
+            .accessibilityAddTraits(favOnly ? .isSelected : [])
+            .accessibilityIdentifier("favFilter")
+            .frame(maxWidth: .infinity, alignment: .leading)
         if favOnly {
             ForEach(model.settings.favorites) { favoriteCard($0) }
             let none = model.settings.favorites.isEmpty
@@ -81,15 +95,24 @@ struct HistoryView: View {
         } else {
             ForEach(games) { gameCard($0) }
             if !favOnly, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
-                sweepButton(.all, t("clearAll")).frame(maxWidth: .infinity, alignment: .leading)
+                let open = model.gamesWithoutResult.count
+                WrapLayout(spacing: Theme.Space.s, leading: true) {
+                    if open > 0 { sweepButton(.noResult, "\(t("delNoRes")) (\(open))") }
+                    sweepButton(.all, t("clearAll"))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
-    /// First tap arms, second tap within three seconds deletes.
+    /// First tap arms, second tap within four seconds deletes.
     private func sweepButton(_ sweep: Sweep, _ title: String) -> some View {
-        Button(armed == sweep ? t("sure") : title) {
-            guard armed == sweep else { armed = sweep; return }
+        Button(armed == sweep ? t("reallyDelete") : title) {
+            guard armed == sweep else {
+                armed = sweep
+                AccessibilityNotification.Announcement(t("reallyDelete")).post()
+                return
+            }
             armed = nil
             switch sweep {
             case .game(let id): model.deleteGame(id)
@@ -108,7 +131,7 @@ struct HistoryView: View {
             WrapLayout(spacing: Theme.Space.xs, leading: true) {
                 ForEach(game.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
-            Text(game.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Lang.code)))
+            Text(GameDate.text(game.date, today: t("today"), language: Lang.code))
                 .font(.text(14).weight(.semibold))
                 .foregroundStyle(Theme.muted)
             Text(summary(game.kingdom))
@@ -171,6 +194,9 @@ struct HistoryView: View {
                     .padding(Theme.Space.m)
                     .contentShape(Rectangle())
                     .onTapGesture { open?() }
+                    // one VoiceOver element per card; its buttons become the card's actions
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAction { open?() }
                     .accessibilityAddTraits(open == nil ? [] : .isButton)
                     .accessibilityAction(named: t("open")) { open?() }
             }
@@ -196,6 +222,7 @@ struct HistoryView: View {
     private func rename(_ id: UUID) {
         guard let i = model.settings.favorites.firstIndex(where: { $0.id == id }) else { return }
         model.settings.favorites[i].name = newName.trimmingCharacters(in: .whitespaces)
+        renaming = nil
     }
 
     /// In the favourites "Löschen" only takes the star away; in the history the game goes (armed first).

@@ -33,9 +33,11 @@ enum Lang {
         return (i < values.count ? values[i] : nil) ?? values.first.flatMap { $0 } ?? ""
     }
 
-    /// Card texts carry a little HTML from the web app; shown as plain lines here.
+    /// Card texts carry a little HTML from the web app; shown as plain lines here, the divider (`<line>`, `<hr>`) as a paragraph break.
     static func plain(_ html: String) -> String {
-        html.replacingOccurrences(of: "<br>|<n>|<hr>|\n", with: "\n", options: .regularExpression)
+        html.replacingOccurrences(of: "<line>|<hr>", with: "\n\n", options: .regularExpression)
+            .replacingOccurrences(of: "<br>|<n>", with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)   // "<br><line><br>": one paragraph break
     }
 }

@@ -857,13 +857,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "mit jeder Box der Sammlung gespielt"
+            "value": "mit jeder Erweiterung der Sammlung gespielt"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "played with every box of the collection"
+            "value": "played with every expansion of the collection"
           }
         }
       }
@@ -1027,13 +1027,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "mit 10 verschiedenen Boxen gewonnen"
+            "value": "mit 10 verschiedenen Erweiterungen gewonnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "won with 10 different boxes"
+            "value": "won with 10 different expansions"
           }
         }
       }
@@ -1588,13 +1588,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box"
+            "value": "Erweiterung"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box"
+            "value": "Expansion"
           }
         }
       }
@@ -1622,13 +1622,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boxenwerfen"
+            "value": "Dosenwerfen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box Toss"
+            "value": "Can Toss"
           }
         }
       }
@@ -1973,6 +1973,40 @@
         }
       }
     },
+    "colBest": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestwert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best"
+          }
+        }
+      }
+    },
+    "colGames": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Games"
+          }
+        }
+      }
+    },
     "colPart": {
       "extractionState": "manual",
       "localizations": {
@@ -1986,6 +2020,23 @@
           "stringUnit": {
             "state": "translated",
             "value": ", {v} Colonies"
+          }
+        }
+      }
+    },
+    "colWins": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siege"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wins"
           }
         }
       }
@@ -2217,13 +2268,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigene Karten bilden die Box „Eigene Karten“ und werden wie jede andere Box mitgemischt. Ein Bild kannst du nach dem Speichern hinzufügen."
+            "value": "Eigene Karten bilden die Erweiterung „Eigene Karten“ und werden wie jede andere Erweiterung mitgemischt. Ein Bild kannst du nach dem Speichern hinzufügen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your own cards become the box “My cards” and are shuffled in like any other box. Add a picture after saving."
+            "value": "Your own cards become the expansion “My cards” and are shuffled in like any other expansion. Add a picture after saving."
           }
         }
       }
@@ -2704,6 +2755,23 @@
         }
       }
     },
+    "editionOf": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edition, {b}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edition, {b}"
+          }
+        }
+      }
+    },
     "emblemHint": {
       "extractionState": "manual",
       "localizations": {
@@ -2761,13 +2829,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box-Wappen"
+            "value": "Erweiterungs-Wappen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box emblem"
+            "value": "Expansion emblem"
           }
         }
       }
@@ -2880,13 +2948,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Neue Runde“ zeigt sofort das Königreich. Rad und Boxenziehung bleiben über die Schrittleiste erreichbar."
+            "value": "„Neue Runde“ zeigt sofort das Königreich. Rad und Erweiterungsziehung bleiben über die Schrittleiste erreichbar."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New round” shows the kingdom right away. Wheel and box draw stay available via the steps."
+            "value": "“New round” shows the kingdom right away. Wheel and expansion draw stay available via the steps."
           }
         }
       }
@@ -2914,13 +2982,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merken"
+            "value": "Favorit"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save"
+            "value": "Favorite"
           }
         }
       }
@@ -2954,7 +3022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No favourites yet. Tap the star next to a game to keep it."
+            "value": "No favorites yet. Tap the star next to a game to keep it."
           }
         }
       }
@@ -3118,7 +3186,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu den Einstellungen"
+            "value": "Zu den Optionen"
           }
         },
         "en": {
@@ -4291,13 +4359,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Höchstens Boxen"
+            "value": "Höchstens Erweiterungen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Most boxes"
+            "value": "Most expansions"
           }
         }
       }
@@ -4308,13 +4376,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mindestens Boxen"
+            "value": "Mindestens Erweiterungen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fewest boxes"
+            "value": "Fewest expansions"
           }
         }
       }
@@ -4971,7 +5039,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle den Modus für die nächsten Runden. Mehr Optionen in den Einstellungen."
+            "value": "Wähle den Modus für die nächsten Runden. Mehr unter Optionen."
           }
         },
         "en": {
@@ -5101,19 +5169,36 @@
         }
       }
     },
+    "myBoxes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Erweiterungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My expansions"
+          }
+        }
+      }
+    },
     "nBoxes": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boxen"
+            "value": "Erweiterungen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "boxes"
+            "value": "expansions"
           }
         }
       }
@@ -5379,13 +5464,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle zuerst unter Einstellungen die Boxen, die ihr besitzt."
+            "value": "Wähle zuerst unter Optionen die Erweiterungen, die ihr besitzt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tick the boxes you own in Settings first."
+            "value": "Tick the expansions you own in Settings first."
           }
         }
       }
@@ -5396,13 +5481,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe bei einem Königreich auf „Merken“, um es hier abzulegen."
+            "value": "Tippe bei einem Königreich auf „Favorit“, um es hier abzulegen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap “Save” on a kingdom to keep it here."
+            "value": "Tap “Favorite” on a kingdom to keep it here."
           }
         }
       }
@@ -5498,7 +5583,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Einstellungen → Bilder & Regeln."
+            "value": "Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Optionen → Bilder & Regeln."
           }
         },
         "en": {
@@ -5566,13 +5651,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu wenige Karten in diesen Boxen. Mehr Boxen ziehen oder Karten entsperren."
+            "value": "Zu wenige Karten in diesen Erweiterungen. Mehr Erweiterungen ziehen oder Karten entsperren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough cards in these boxes. Draw more boxes or unblock cards."
+            "value": "Not enough cards in these expansions. Draw more expansions or unblock cards."
           }
         }
       }
@@ -5583,13 +5668,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für diesen Spielmodus gibt es in diesen Boxen zu wenige Karten. Wähle einen anderen Modus oder gib Karten frei."
+            "value": "Für diesen Spielmodus gibt es in diesen Erweiterungen zu wenige Karten. Wähle einen anderen Modus oder gib Karten frei."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Too few cards for this game mode in these boxes. Pick another mode or unblock cards."
+            "value": "Too few cards for this game mode in these expansions. Pick another mode or unblock cards."
           }
         }
       }
@@ -6263,13 +6348,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein empfohlenes Königreich passt nur zu diesen Boxen – eins aus deiner Sammlung genommen."
+            "value": "Kein empfohlenes Königreich passt nur zu diesen Erweiterungen – eins aus deiner Sammlung genommen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No recommended kingdom uses only these boxes – took one from your collection."
+            "value": "No recommended kingdom uses only these expansions – took one from your collection."
           }
         }
       }
@@ -6280,13 +6365,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Königreiche aus den Spielanleitungen und von den Autoren, die du mit deinen Boxen spielen kannst."
+            "value": "Die Königreiche aus den Spielanleitungen und von den Autoren, die du mit deinen Erweiterungen spielen kannst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The kingdoms suggested in the rulebooks and by the designers, that you can play with your boxes."
+            "value": "The kingdoms suggested in the rulebooks and by the designers, that you can play with your expansions."
           }
         }
       }
@@ -6331,13 +6416,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box"
+            "value": "Erweiterung"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "box"
+            "value": "expansion"
           }
         }
       }
@@ -6518,13 +6603,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede gezogene Box liefert mindestens eine Karte"
+            "value": "Jede gezogene Erweiterung liefert mindestens eine Karte"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every drawn box gives at least one card"
+            "value": "Every drawn expansion gives at least one card"
           }
         }
       }
@@ -6620,13 +6705,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle mindestens eine Box."
+            "value": "Wähle mindestens eine Erweiterung."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick at least one box."
+            "value": "Pick at least one expansion."
           }
         }
       }
@@ -6903,6 +6988,23 @@
         }
       }
     },
+    "podiumWaiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Podium füllt sich, sobald jemand {n} Spiele gespielt hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The podium fills up once someone has played {n} games."
+          }
+        }
+      }
+    },
     "points": {
       "extractionState": "manual",
       "localizations": {
@@ -6994,13 +7096,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie viele Boxen spielen wir?"
+            "value": "Mit wie vielen Erweiterungen spielen wir?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How many boxes do we play?"
+            "value": "How many expansions do we play?"
           }
         }
       }
@@ -7028,13 +7130,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welche Boxen?"
+            "value": "Welche Erweiterungen?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which boxes?"
+            "value": "Which expansions?"
           }
         }
       }
@@ -7045,13 +7147,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "deiner Boxen werden gezogen"
+            "value": "deiner Erweiterungen werden gezogen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "of your boxes will be drawn"
+            "value": "of your expansions will be drawn"
           }
         }
       }
@@ -7062,13 +7164,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welche Boxen wollt ihr?"
+            "value": "Welche Erweiterungen wollt ihr?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which boxes do you want?"
+            "value": "Which expansions do you want?"
           }
         }
       }
@@ -7079,13 +7181,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe alle Boxen an, mit denen ihr spielen wollt."
+            "value": "Tippe alle Erweiterungen an, mit denen ihr spielen wollt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap every box you want to play with."
+            "value": "Tap every expansion you want to play with."
           }
         }
       }
@@ -7511,6 +7613,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reading files…"
+          }
+        }
+      }
+    },
+    "reallyDelete": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wirklich löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Really delete?"
           }
         }
       }
@@ -8014,13 +8133,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box"
+            "value": "Erweiterung"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box"
+            "value": "Expansion"
           }
         }
       }
@@ -8592,13 +8711,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "{n} von {m} Karten deiner Boxen kamen in dieser Runde schon dran"
+            "value": "{n} von {m} Karten deiner Erweiterungen kamen in dieser Runde schon dran"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{n} of {m} cards of your boxes were dealt in this round"
+            "value": "{n} of {m} cards of your expansions were dealt in this round"
           }
         }
       }
@@ -8887,7 +9006,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skip"
+            "value": "No result"
           }
         }
       }
@@ -9000,13 +9119,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boxen"
+            "value": "Erweiterungen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boxes"
+            "value": "Expansions"
           }
         }
       }
@@ -9102,13 +9221,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit der Boxen-Auswahl beginnen"
+            "value": "Mit der Auswahl der Erweiterungen beginnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start by choosing the boxes"
+            "value": "Start by choosing the expansions"
           }
         }
       }
@@ -9969,13 +10088,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "passende Karten in diesen Boxen, Rest aufgefüllt."
+            "value": "passende Karten in diesen Erweiterungen, Rest aufgefüllt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "matching cards in these boxes, filled up with others."
+            "value": "matching cards in these expansions, filled up with others."
           }
         }
       }
@@ -9986,13 +10105,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haben die gezogenen Boxen zu wenige passende Karten, wird der Rest mit anderen Karten aufgefüllt."
+            "value": "Haben die gezogenen Erweiterungen zu wenige passende Karten, wird der Rest mit anderen Karten aufgefüllt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If the drawn boxes have too few matching cards, the rest is filled with other cards."
+            "value": "If the drawn expansions have too few matching cards, the rest is filled with other cards."
           }
         }
       }
@@ -10122,13 +10241,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boxen ziehen"
+            "value": "Erweiterungen ziehen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Draw boxes"
+            "value": "Draw expansions"
           }
         }
       }
@@ -10173,13 +10292,30 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zufall"
+            "value": "Glücksrad"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Random"
+            "value": "Wheel of fortune"
+          }
+        }
+      }
+    },
+    "today": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
           }
         }
       }
@@ -10258,13 +10394,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion stellt euch ein Dominion-Königreich aus euren Boxen auf einen echten Spieltisch – mit Glücksrad und Dosenwerfen zum Spaß. Hier eine kurze Tour."
+            "value": "Carnivinion stellt euch ein Dominion-Königreich aus euren Erweiterungen auf einen echten Spieltisch – mit Glücksrad und Dosenwerfen zum Spaß. Hier eine kurze Tour."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion deals you a Dominion kingdom from your boxes onto a real table – with a wheel of fortune and a can toss for fun. Here is a quick tour."
+            "value": "Carnivinion deals you a Dominion kingdom from your expansions onto a real table – with a wheel of fortune and a can toss for fun. Here is a quick tour."
           }
         }
       }
@@ -10292,13 +10428,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe die Boxen an, die ihr spielen wollt, und drücke den runden Los-Knopf – sofort liegen die Karten auf dem Tisch. Beim nächsten Mal sind deine Boxen noch gewählt. Zum Spaß stecken Glücksrad und Boxenwerfen unter „Mehr“."
+            "value": "Tippe die Erweiterungen an, die ihr spielen wollt, und drücke den runden Los-Knopf – sofort liegen die Karten auf dem Tisch. Beim nächsten Mal sind deine Erweiterungen noch gewählt. Los gedrückt halten wählt neu. Zum Spaß stecken Glücksrad und Dosenwerfen unter „Mehr“."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the boxes you want to play and press the round Go button – the cards lie on the table at once. Next time your boxes are still chosen. For fun, the wheel of fortune and the box toss are under “More”."
+            "value": "Tap the expansions you want to play and press the round Go button – the cards lie on the table at once. Next time your expansions are still chosen. Hold Go to choose again. For fun, the wheel of fortune and the can toss are under “More”."
           }
         }
       }
@@ -10309,13 +10445,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 · Boxen wählen, Los drücken"
+            "value": "1 · Erweiterungen wählen, Los drücken"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 · Pick boxes, press Go"
+            "value": "1 · Pick expansions, press Go"
           }
         }
       }
@@ -10700,13 +10836,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einfach zeigt nur, was ihr zum Spielen braucht. Erweitert zeigt Glücksrad, Boxenwerfen, Spielmodi, Regeln und alle Extras."
+            "value": "Einfach zeigt nur, was ihr zum Spielen braucht. Erweitert zeigt Glücksrad, Dosenwerfen, Spielmodi, Regeln und alle Extras."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simple shows only what you need to play. Advanced shows the wheel of fortune, box toss, modes, rules and all extras."
+            "value": "Simple shows only what you need to play. Advanced shows the wheel of fortune, can toss, modes, rules and all extras."
           }
         }
       }
@@ -10972,7 +11108,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Promos und Feinheiten findest du später in den Einstellungen."
+            "value": "Promos und Feinheiten findest du später in den Optionen."
           }
         },
         "en": {
@@ -10989,13 +11125,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welche Boxen habt ihr? Tippe alle an, die bei euch im Regal stehen."
+            "value": "Welche Erweiterungen habt ihr? Tippe alle an, die bei euch im Regal stehen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which boxes do you own? Tap every one on your shelf."
+            "value": "Which expansions do you own? Tap every one on your shelf."
           }
         }
       }
@@ -11006,13 +11142,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glücksrad & Boxenwerfen"
+            "value": "Glücksrad & Dosenwerfen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wheel of fortune & box toss"
+            "value": "Wheel of fortune & can toss"
           }
         }
       }
@@ -11081,6 +11217,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "win"
+          }
+        }
+      }
+    },
+    "winnerOf": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieger: {n}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winner: {n}"
           }
         }
       }

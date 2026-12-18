@@ -29,13 +29,14 @@ final class DrawUITests: XCTestCase {
 
     /// From the box grid through "More" to the wheel, then spin, box toss and the table with its result sheet.
     private func spinToTable(_ app: XCUIApplication) {
-        let more = app.buttons["moreMenu"]   // a round starts with the boxes to tap; "Random" is in the "More" menu
-        if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table: the name leads home
+        let grid = app.buttons["myBoxes"]   // a round starts with the boxes to tap; the wheel of fortune is in "Mehr"
+        let more = app.buttons["tab-more"]
+        if !grid.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table: the name leads home
             app.buttons["Carnivinion"].tap()
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
         keep("1a-pick-boxes")
         more.tap()
         let toWheel = app.buttons["toWheel"]
@@ -56,15 +57,15 @@ final class DrawUITests: XCTestCase {
         sleep(1)
         keep("4a-result-sheet")
         resultWithPlayers(app)
-        if !app.buttons["tableMore"].isHittable { closeSheet(app) }   // saving closes it; a refused save leaves it open
-        XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5) && app.buttons["tableMore"].isHittable)
+        if !app.buttons["result"].isHittable { closeSheet(app) }   // saving closes it; a refused save leaves it open
+        XCTAssertTrue(app.buttons["result"].waitForExistence(timeout: 5) && app.buttons["result"].isHittable)
         let pile = app.buttons.matching(identifier: "tablePile").firstMatch
         XCTAssertTrue(pile.waitForExistence(timeout: 5))
         pile.tap()
         sleep(1)
         keep("4e-card-sheet")
         closeSheet(app)
-        XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["result"].waitForExistence(timeout: 5))
         app.swipeUp()
         keep("5-table-supply")
         app.swipeUp()
@@ -81,14 +82,14 @@ final class DrawUITests: XCTestCase {
         }
         sleep(1)
         keep("4b-result-players")
-        let pad = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " Ann")).firstMatch   // "Count points Ann"
+        let pad = app.buttons["scorePad-Ann"]   // "Count points Ann"; the crown's label ends in "Ann" too
         XCTAssertTrue(pad.waitForExistence(timeout: 5))
         pad.tap()
         sleep(1)
         keep("4c-score-pad")
         app.buttons.matching(NSPredicate(format: "label IN %@", ["Übernehmen", "Apply"])).firstMatch.tap()
         sleep(1)
-        let crown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ann ")).firstMatch   // "Ann won"
+        let crown = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ": Ann")).firstMatch   // "Winner: Ann"
         if !crown.isSelected { crown.tap() }
         app.buttons.matching(NSPredicate(format: "label IN %@", ["Ergebnis speichern", "Save result"])).firstMatch.tap()
         let hooray = app.buttons.matching(NSPredicate(format: "label IN %@", ["Hurra!", "Hooray!"])).firstMatch
@@ -107,7 +108,7 @@ final class DrawUITests: XCTestCase {
 
     /// The scanner from the table's "More", the podium, the Go from another tab, and home to the remembered boxes.
     private func scanAndGo(_ app: XCUIApplication) {
-        app.buttons["tableMore"].tap()   // the scanner left the tab bar for the "More" menu
+        app.buttons["tab-more"].tap()   // the scanner is in "Mehr" in the tab bar
         let scan = app.buttons["scanItem"]
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
         scan.tap()
@@ -120,13 +121,13 @@ final class DrawUITests: XCTestCase {
         app.buttons["tab-go"].tap()   // a new kingdom from wherever, from the last boxes
         let noResult = app.buttons["askResNo"]
         if noResult.waitForExistence(timeout: 3) { noResult.tap() }
-        XCTAssertTrue(app.buttons["tableMore"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["result"].waitForExistence(timeout: 5))
         keep("8a-go-table")
-        app.buttons["tableMore"].tap()   // the table's "More" leads back to the box grid with the last boxes tapped
+        app.buttons["tab-more"].tap()   // "Mehr" on the table leads back to the box grid with the last boxes tapped
         let toBoxes = app.buttons["toBoxes"]
         XCTAssertTrue(toBoxes.waitForExistence(timeout: 5))
         toBoxes.tap()
-        XCTAssertTrue(app.buttons["moreMenu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["myBoxes"].waitForExistence(timeout: 5))
         keep("8b-boxes-remembered")
     }
 

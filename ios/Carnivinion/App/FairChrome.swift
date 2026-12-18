@@ -4,7 +4,9 @@ import SwiftUI
 /// tents and garlands from `Art.xcassets`, with drifting clouds, birds and turning sails drawn here.
 struct FairBackground: View {
     /// How far the page in front is scrolled: the scene rises at a seventh of that, at most 40 points (#20).
-    var depth: CGFloat = 0
+    /// Read here, not in the root, so scrolling redraws only the background.
+    var scroll: ScrollDepth?
+    private var depth: CGFloat { scroll?.value ?? 0 }
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
@@ -98,16 +100,45 @@ struct FairBackground: View {
     }
 }
 
-/// The sticky top of every screen (web `header.top`): crown, name and the lute, then the scalloped valance and a garland
-/// hanging over the page. The language is chosen in Optionen.
+/// The sticky top of every screen (web `header.top`): crown, name and the lute, then the scalloped valance and the garland
+/// hanging right under it, all on the sky, so the page scrolls away under them instead of through the pennants.
 struct FairHeader: View {
     @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
     @Environment(\.verticalSizeClass) private var sizeClass
 
     /// A phone turned sideways (#22): one low row.
     private var compact: Bool { sizeClass == .compact }
 
     var body: some View {
+        VStack(spacing: 0) {
+            row
+            ZStack(alignment: .top) {
+                Garland().frame(height: 26).padding(.top, Self.rope)
+                Valance().frame(height: 13)
+            }
+            .frame(height: Self.trim, alignment: .top)
+            .ignoresSafeArea(edges: .horizontal)
+            .allowsHitTesting(false)
+        }
+        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area;
+        // a short fade under the pennants instead of an edge where the sky band meets the page's sky
+        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Theme.sky1, Theme.sky1.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: Theme.Space.m)
+                .offset(y: Theme.Space.m)
+                .ignoresSafeArea(edges: .horizontal)
+                .allowsHitTesting(false)
+        }
+        .zIndex(1)
+    }
+
+    /// The rope starts where the scallops end (12.5 points under the band), the pennants hang 24 below it.
+    static let rope: CGFloat = 10
+    static let trim: CGFloat = rope + 26
+
+    private var row: some View {
         HStack(spacing: compact ? 14 : 10) {
             // back to the wheel, like the website's name at the top (web `goHome`)
             Button {
@@ -127,17 +158,42 @@ struct FairHeader: View {
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
             Spacer()
+            // new cards from the same boxes, in reach of every player while the kingdom is on the table (locked ones stay)
+            if let kingdom = model.currentGame?.kingdom, model.tab == .kingdom, flow.stage == .kingdom, !flow.picking, !flow.busy {
+                Button { flow.rerollCards() } label: {
+                    stall(Image("reload").resizable().frame(width: 24, height: 24).padding(.top, 3))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
+                .accessibilityIdentifier("reroll")
+            }
+            // on the expansion grid the wheel of fortune is one tap away, instead of under "Mehr"
+            if model.tab == .kingdom, flow.onGrid, !flow.busy {
+                Button { flow.toWheel() } label: { stall(WheelIcon().frame(width: 26, height: 26).padding(.top, 3)) }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel(t("toWheel"))
+                    .accessibilityIdentifier("headerWheel")
+            }
+            // during the wheel and the can toss: back to tapping the expansions by hand
+            if model.tab == .kingdom, flow.stage == .wheel || (flow.stage == .boxes && !flow.manual), !flow.busy {
+                Button { flow.startManual() } label: {
+                    stall(Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Theme.red).padding(.top, 3))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t("manual"))
+                .accessibilityIdentifier("headerGrid")
+            }
+            // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
+            LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
+                .buttonStyle(PressStyle())
+                .accessibilityIdentifier("headerLanguage")
             // the fair music on or off in one tap; its volume is in Optionen
             Button { model.settings.music.toggle() } label: {
-                Image("lute").resizable().frame(width: 24, height: 24)
-                    .opacity(model.settings.music ? 1 : 0.4)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.surface)
-                    .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                                      topTrailingRadius: 4))
-                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                                    topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
+                stall(Image("lute").resizable().frame(width: 24, height: 24)
+                    // off: grey and a little lighter, still as dark as the muted ink (≥ 4.5 : 1), not a pale ghost
+                    .grayscale(model.settings.music ? 0 : 1)
+                    .opacity(model.settings.music ? 1 : 0.7))
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(t("music"))
@@ -147,19 +203,21 @@ struct FairHeader: View {
         .padding(.horizontal, 16)
         .padding(.top, compact ? 4 : 12)
         .padding(.bottom, compact ? 2 : 8)
-        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
-        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
-        .overlay(alignment: .bottom) {
-            ZStack(alignment: .top) {
-                Garland().frame(height: 26).offset(y: 27)
-                Valance()
-            }
-            .frame(height: 14)
-            .offset(y: 13)
-            .ignoresSafeArea(edges: .horizontal)
-            .allowsHitTesting(false)
-        }
-        .zIndex(1)
+    }
+
+    /// A small striped stall, 40 points tall, in a 44-point target.
+    private func stall(_ face: some View) -> some View {
+        face
+            .padding(.horizontal, 8)
+            .frame(minWidth: 40, minHeight: 40)
+            .background(Theme.surface)
+            .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                              topTrailingRadius: 4))
+            .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                            topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 }
 
@@ -167,16 +225,20 @@ struct FairHeader: View {
 struct LanguageMenu<Chip: View>: View {
     @Environment(AppModel.self) private var model
     @ViewBuilder let label: Chip
+    @State private var open = false
 
     var body: some View {
-        Menu {
-            ForEach([("de", "Deutsch"), ("en", "English")], id: \.0) { code, name in
-                Button { FairAudio.shared.play(.wood(on: true)); model.setLanguage(code) } label: {
-                    if Lang.code == code { SwiftUI.Label(name, systemImage: "checkmark") } else { Text(name) }
+        Button { open = true } label: { label }
+            .accessibilityLabel(t("language"))
+            .accessibilityValue(Lang.code == "en" ? "English" : "Deutsch")
+            .fairMenu($open, title: t("language")) {
+                [("de", "Deutsch"), ("en", "English")].map { code, name in
+                    FairChoice(id: "lang-" + code, title: name, current: Lang.code == code) {
+                        FairAudio.shared.play(.wood(on: true))
+                        model.setLanguage(code)
+                    }
                 }
             }
-        } label: { label }
-        .accessibilityLabel(t("language"))
     }
 }
 
@@ -231,17 +293,20 @@ struct Garland: View {
 /// and the round red "Go" that deals a new kingdom from wherever you are.
 struct FairTabBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
+    /// The Go was held for the boxes; its release then deals nothing.
+    @State private var goHeld: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A phone turned sideways (#22): the label beside the icon, a lower bar.
     @Environment(\.verticalSizeClass) private var sizeClass
 
     var body: some View {
         HStack(spacing: 0) {
-            // five equal slots: the Go stands exactly in the middle
+            // five equal slots: the Go stands exactly in the middle, "Mehr" where History was
             tab(.kingdom, icon: "kingdom", label: "navKingdom")
             tab(.podium, icon: "saved", label: "navPodium")
             goButton
-            tab(.history, icon: "history", label: "history")
+            moreTab
             tab(.settings, icon: "settings", label: "tSettings")
         }
         .frame(maxWidth: .infinity)
@@ -253,12 +318,38 @@ struct FairTabBar: View {
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
     }
 
+    /// "Mehr": what is needed less often (scanner, wheel, boxes, share, history) in the Kingdom's choice sheet.
+    private var moreTab: some View {
+        Button {
+            FairAudio.shared.play(.tap)
+            model.tab = .kingdom
+            model.moreRequested = true
+        } label: {
+            let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+            layout {
+                Image(systemName: "ellipsis.circle").font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(Theme.muted).frame(width: 26, height: 26).accessibilityHidden(true)
+                Text(t("more"))
+                    .font(.text(12.5, relativeTo: .caption).weight(.bold))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: 180)
+            .padding(.top, sizeClass == .compact ? 5 : 8)
+            .padding(.bottom, sizeClass == .compact ? 3 : 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("tab-more")
+    }
+
     private func tab(_ tab: AppTab, icon: String, label: String) -> some View {
         let current = model.tab == tab
         return Button { FairAudio.shared.play(.tap); model.tab = tab } label: {
             let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
             layout {
-                tabIcon(icon, current: current)
+                Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
                     .overlay(alignment: .top) {
                         if current {
                             Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -27)
@@ -281,20 +372,12 @@ struct FairTabBar: View {
         .accessibilityIdentifier("tab-\(icon)")
     }
 
-    /// The web's icon; the history, which the web has no tab for, an hourglass in the same ink.
-    @ViewBuilder private func tabIcon(_ icon: String, current: Bool) -> some View {
-        if icon == "history" {
-            Image(systemName: "hourglass").font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(current ? Theme.text : Theme.muted).frame(width: 26, height: 26).accessibilityHidden(true)
-        } else {
-            Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
-        }
-    }
-
     /// A red medallion with a gold rim, standing higher than the bar.
     private var goButton: some View {
         let size: CGFloat = sizeClass == .compact ? 46 : 64
         return Button {
+            // a long press already went to the boxes: its release is no tap
+            if let held = goHeld { goHeld = nil; if Date().timeIntervalSince(held) < 5 { return } }
             FairAudio.shared.play(.tap)
             model.tab = .kingdom
             model.goDeal = true
@@ -311,16 +394,34 @@ struct FairTabBar: View {
                 .shadow(color: Theme.shade.opacity(0.45), radius: 4, y: 4)
         }
         .buttonStyle(PressStyle())
+        // nothing ticked on the grid: nothing to deal (it would not guess the boxes)
+        .disabled(model.tab == .kingdom && !flow.canDeal)
+        .grayscale(model.tab == .kingdom && !flow.canDeal ? 1 : 0)
+        .opacity(model.tab == .kingdom && !flow.canDeal ? 0.6 : 1)
+        // held: back to the expansions to tap, the way "Mehr › Erweiterungen" goes
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+            goHeld = Date()
+            toBoxes()
+        })
+        .sensoryFeedback(.impact, trigger: goHeld) { _, held in held != nil }
+        .accessibilityAction(named: t("st2")) { toBoxes() }
         .frame(maxWidth: 180)
         .offset(y: sizeClass == .compact ? -8 : -18)
         .accessibilityIdentifier("tab-go")
+    }
+
+    private func toBoxes() {
+        guard !flow.busy else { return }
+        FairAudio.shared.play(.tap)
+        model.tab = .kingdom
+        flow.startManual()
     }
 }
 
 /// A big centred title with a halo and its lead line (web `h2.big`, `p.lead`).
 struct StageTitle: View {
-    /// The room above the title; with the stage's own top margin the title starts under the garland.
-    static let top: CGFloat = 34
+    /// The room above the title: the normal gap under the header's garland.
+    static let top: CGFloat = Theme.Space.garland
 
     let title: String
     var lead = ""
@@ -522,6 +623,11 @@ struct WoodSegment<Value: Hashable>: View {
     }
 }
 
+/// How far the page in front is scrolled, kept apart from the root view so a scroll frame does not redraw every tab.
+@Observable final class ScrollDepth {
+    var value: CGFloat = 0
+}
+
 /// How far the page in front is scrolled, for the background's depth (#20).
 private struct ScrollDepthKey: EnvironmentKey {
     static let defaultValue: (CGFloat) -> Void = { _ in }
@@ -540,7 +646,10 @@ private struct FairParallax: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
             content
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, depth in
+                // only the first 280 points move the scene (its rise stops at 40): further down nothing is reported
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    min(280, max(0, geometry.contentOffset.y + geometry.contentInsets.top).rounded())
+                } action: { _, depth in
                     report(depth)
                 }
                 .onDisappear { report(0) }
@@ -553,4 +662,25 @@ private struct FairParallax: ViewModifier {
 extension View {
     /// The fairground behind moves a little with this scroll view (iOS 18 and later).
     func fairParallax() -> some View { modifier(FairParallax()) }
+}
+
+/// A small wheel of fortune for the header: red and cream wedges in a gold rim.
+struct WheelIcon: View {
+    var body: some View {
+        Canvas { context, size in
+            let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2 - 1.5
+            for wedge in 0..<8 {
+                var path = Path()
+                path.move(to: centre)
+                path.addArc(center: centre, radius: radius, startAngle: .degrees(Double(wedge) * 45 - 90),
+                            endAngle: .degrees(Double(wedge + 1) * 45 - 90), clockwise: false)
+                path.closeSubpath()
+                context.fill(path, with: .color(wedge.isMultiple(of: 2) ? Theme.red : Theme.cream))
+            }
+            let rim = Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
+            context.stroke(rim, with: .color(Theme.gold), lineWidth: 2.5)
+            context.fill(Path(ellipseIn: CGRect(x: centre.x - 3, y: centre.y - 3, width: 6, height: 6)), with: .color(Theme.gold))
+        }
+        .accessibilityHidden(true)
+    }
 }

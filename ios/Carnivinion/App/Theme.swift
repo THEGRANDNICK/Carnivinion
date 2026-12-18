@@ -28,8 +28,8 @@ enum Theme {
         static let xl: CGFloat = 24
         /// Above a group title and at the end of a page.
         static let xxl: CGFloat = 32
-        /// Room for the header's garland, which hangs over the top of every tab.
-        static let garland: CGFloat = 64
+        /// Above the first content of every tab: the header with its garland takes its own room, this is the gap under it.
+        static let garland: CGFloat = l
     }
 
     // Fixed colours: wood, gold, the stall and the wheel look the same by day and by night.

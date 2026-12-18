@@ -16,6 +16,8 @@ struct KingdomView: View {
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
+    /// The action bar's "More ▾" choice sheet is open.
+    @State private var moreOpen = false
     @Environment(\.verticalSizeClass) private var sizeClass
 
     var body: some View {
@@ -31,7 +33,6 @@ struct KingdomView: View {
                     ScrollView {
                         stage(width: geo.size.width - 2 * Theme.Space.l, height: geo.size.height)
                             .padding(.horizontal, Theme.Space.l)
-                            .padding(.top, Theme.Space.garland - StageTitle.top)
                             .padding(.bottom, Theme.Space.xl)
                     }
                     .fairParallax()
@@ -39,6 +40,12 @@ struct KingdomView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !model.playableBoxes.isEmpty { actionBar } }
+        .fairMenu($moreOpen, title: t("more")) { moreChoices }
+        .onChange(of: model.moreRequested, initial: true) {
+            guard model.moreRequested else { return }
+            model.moreRequested = false
+            moreOpen = true
+        }
         .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
         .sensoryFeedback(.success, trigger: flow.celebration)
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
@@ -151,8 +158,7 @@ struct KingdomView: View {
                     roundRow(game.kingdom).padding(.top, StageTitle.top)   // under the garland, like a stage's title
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
-                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) },
-                                 reroll: { flow.rerollCards() })
+                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
                 }
             }
         }
@@ -178,25 +184,18 @@ struct KingdomView: View {
     private var actionBar: some View {
         HStack(alignment: .bottom, spacing: Theme.Space.m) {
             if flow.busy {
-                TentButton(title: t("skipAnim"), primary: true) { flow.skipMoment() }
+                TentButton(title: t("skipAnim"), id: "skipMoment") { flow.skipMoment() }   // a plain tent: skipping is no main action
             } else if flow.pending {
                 TentButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
             } else {
                 switch flow.stage {
                 case .boxes where flow.manual:
-                    // the round Go in the tab bar deals the cards of the tapped boxes
-                    moreMenu("moreMenu") {
-                        Button(t("pickCards")) { flow.toPick() }.disabled((flow.boxes ?? []).isEmpty)
-                        Button(t("toWheel")) { flow.toWheel() }.accessibilityIdentifier("toWheel")
-                        Button(t("toTable")) { flow.showCurrent() }.disabled(model.currentGame == nil)
-                    }
+                    EmptyView()   // the round Go in the tab bar deals the cards of the tapped boxes; the rest is in "Mehr"
                 case .kingdom where flow.picking:
                     TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
                     TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
                         .disabled(flow.picks.count < 10).grayscale(flow.picks.count < 10 ? 1 : 0)
                 case .wheel:
-                    // "More" holds the way back to the boxes and the scanner, as on the box grid
-                    moreMenu("wheelMore") { Button(t("manual")) { flow.startManual() } }
                     if flow.pickCount {
                         TentButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
                             Task { await flow.usePickedCount() }
@@ -212,16 +211,10 @@ struct KingdomView: View {
                         TentButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
                         TentButton(title: t("toCards"), primary: true) { flow.dealCards() }
                     } else {
-                        moreMenu("tossMore") { Button(t("manual")) { flow.startManual() } }
                         TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
                     }
                 case .kingdom:
                     TentButton(title: t("result"), id: "result") { resultFor = model.currentGameID.map { .result($0) } }
-                    moreMenu("tableMore") {
-                        Button(t("share")) { sharing = true }
-                        Button(t("st2")) { flow.startManual() }.accessibilityIdentifier("toBoxes")
-                        Button(t("toWheel")) { flow.toWheel() }
-                    }
                 }
             }
         }
@@ -232,15 +225,29 @@ struct KingdomView: View {
         .background(GeometryReader { Color.clear.preference(key: ActionBarHeight.self, value: $0.size.height) })
     }
 
-    /// The ghost "More ▾" of the action bar: what is needed less often, and the scanner.
-    private func moreMenu(_ id: String, @ViewBuilder items: () -> some View) -> some View {
-        Menu {
-            items()
-            Button(t("scan")) { scanning = true }.accessibilityIdentifier("scanItem")
-        } label: {
-            TentFace(title: t("more") + " ▾")
+    /// What "Mehr" in the tab bar offers for the step on screen, then the history and the scanner.
+    private var moreChoices: [FairChoice] {
+        var choices: [FairChoice] = []
+        if !flow.busy, !flow.pending, !(flow.stage == .kingdom && flow.picking) {
+            switch flow.stage {
+            case .boxes where flow.manual:
+                choices = [
+                    FairChoice(id: "pickCards", title: t("pickCards"), enabled: !(flow.boxes ?? []).isEmpty) { flow.toPick() },
+                    FairChoice(id: "toWheel", title: t("toWheel")) { flow.toWheel() },
+                    FairChoice(id: "toTable", title: t("toTable"), enabled: model.currentGame != nil) { flow.showCurrent() }
+                ]
+            case .wheel, .boxes:
+                choices = [FairChoice(id: "manual", title: t("manual")) { flow.startManual() }]
+            case .kingdom:
+                choices = [
+                    FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { sharing = true },
+                    FairChoice(id: "toBoxes", title: t("st2")) { flow.startManual() },
+                    FairChoice(id: "toWheel", title: t("toWheel")) { flow.toWheel() }
+                ]
+            }
         }
-        .accessibilityIdentifier(id)
+        return choices + [FairChoice(id: "toHistory", title: t("history")) { model.showHistory() },
+                          FairChoice(id: "scanItem", title: t("scan")) { scanning = true }]
     }
 
     /// The list view: the kingdom as a compact playset instead of the table.

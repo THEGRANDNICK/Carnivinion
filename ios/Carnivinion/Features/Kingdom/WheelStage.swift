@@ -230,14 +230,10 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
+    @State private var open = false
 
     var body: some View {
-        @Bindable var model = model
-        Menu {
-            Picker(t("modeNowL"), selection: $model.settings.mode) {
-                ForEach(GameMode.ids, id: \.self) { id in Text(t("mode.\(id).n")).tag(id) }
-            }
-        } label: {
+        Button { open = true } label: {
             HStack(spacing: 8) {
                 Text(t("modeNowL")).font(.text(12, relativeTo: .caption).weight(.bold)).opacity(0.85)
                 Text(t("mode.\(model.settings.mode).n")).font(.card(18.5)).foregroundStyle(.white)
@@ -250,6 +246,15 @@ struct ModeMenu: View {
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.gold, lineWidth: 2))
             .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
             .rotationEffect(.degrees(-1.5))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityIdentifier("modeMenu")
+        // the fair's choice sheet, each mode with its line from the website (web `modeChip` → `openSheet`)
+        .fairMenu($open, title: t("modeNowL")) {
+            GameMode.ids.map { id in
+                FairChoice(id: "mode-" + id, title: t("mode.\(id).n"), detail: t("mode.\(id).d"),
+                           current: model.settings.mode == id) { model.settings.mode = id }
+            }
         }
         .padding(.vertical, 4)
     }

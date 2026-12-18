@@ -40,7 +40,7 @@ struct ScanView: View {
                 if !found.isEmpty { foundList }
             }
             .padding(.horizontal, Theme.Space.l)
-            .padding(.top, Theme.Space.garland - StageTitle.top)
+            .padding(.top, Theme.Space.xxl)   // in its sheet: the title below the ✕
             .padding(.bottom, Theme.Space.xxl)
         }
         .fairParallax()

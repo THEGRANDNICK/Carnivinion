@@ -33,7 +33,7 @@ struct RootView: View {
     @Environment(Assets.self) private var assets
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
-    @State private var depth: CGFloat = 0
+    @State private var depth = ScrollDepth()
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
     @State private var keyboard = false
     /// A sync or results link from outside, waiting for "yes".
@@ -41,7 +41,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            FairBackground(depth: depth)
+            FairBackground(scroll: depth)
             switch model.tab {
             case .kingdom: KingdomView()
             case .podium: PodiumView()
@@ -50,7 +50,7 @@ struct RootView: View {
             }
         }
         .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
-        .environment(\.scrollDepth) { depth = $0 }
+        .environment(\.scrollDepth) { [depth] in depth.value = $0 }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }
@@ -72,10 +72,10 @@ struct RootView: View {
             let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
             if asks { askedLink = text } else { Task { await openLink(text) } }
         }
-        .confirmationDialog(t("openLinkAsk"), isPresented: Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }),
-                            titleVisibility: .visible) {
-            Button(t("openLinkYes")) { if let text = askedLink { Task { await openLink(text) } } }
-            Button(t("cancel"), role: .cancel) {}
+        .fairMenu(Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }), title: t("openLinkAsk")) {
+            let text = askedLink
+            return [FairChoice(id: "openLinkYes", title: t("openLinkYes")) { if let text { Task { await openLink(text) } } },
+                    FairChoice(id: "cancel", title: t("cancel")) {}]
         }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task(id: model.syncWanted) {

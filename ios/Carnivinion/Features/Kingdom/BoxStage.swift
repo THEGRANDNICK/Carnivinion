@@ -17,7 +17,15 @@ struct BoxStage: View {
         let title = StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
         Group {
             if flow.manual {
-                VStack(spacing: 8) { title; boxGrid }
+                VStack(spacing: 8) {
+                    title
+                    ModeMenu()   // the game mode is chosen here too, as on the wheel
+                    boxGrid
+                    // the other boxes are ticked in Optionen › Sammlung, the first group there
+                    Button(t("myBoxes") + " ▸") { model.tab = .settings }
+                        .buttonStyle(StallButtonStyle())
+                        .accessibilityIdentifier("myBoxes")
+                }
             } else if sizeClass == .compact {
                 // a phone sideways (#22): the question and the drawn boxes beside the cans, which stand without their booth
                 HStack(spacing: 20) {
@@ -69,7 +77,7 @@ struct BoxStage: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 8)
-        .padding(.bottom, Theme.Space.xxl)
+        .padding(.bottom, Theme.Space.s)
         .frame(maxWidth: 760)
         .boxSheets()
     }

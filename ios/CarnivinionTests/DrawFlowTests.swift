@@ -22,6 +22,36 @@ struct DrawFlowTests {
         #expect(flow.stage == .boxes && flow.manual)
     }
 
+    /// The first launch owns only Dominion: it starts ticked, so Go deals at once.
+    @Test func theOnlyBoxStartsTicked() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        #expect(flow.boxes == ["dominion"] && flow.hit == ["dominion"])
+        model.settings.owned = ["dominion", "intrigue"]
+        flow.newRound()
+        #expect(flow.boxes == [] && flow.hit.isEmpty)
+    }
+
+    /// History is no tab: its ✕ returns to where it was opened, and opening a game from it shows the table.
+    @Test func historyClosesBackToWhereItWasOpened() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.tab = .kingdom
+        model.showHistory()
+        #expect(model.tab == .history)
+        model.closeHistory()
+        #expect(model.tab == .kingdom)
+        model.tab = .podium
+        model.showHistory()
+        model.showHistory()   // a second open keeps the way back
+        model.closeHistory()
+        #expect(model.tab == .podium)
+        model.showHistory()
+        model.open(Game(kingdom: Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: [])))
+        #expect(model.tab == .kingdom)
+    }
+
     @Test func theWheelStaysOneTapAway() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -62,13 +92,34 @@ struct DrawFlowTests {
         flow.toWheel()
         flow.dealNow()
         #expect(flow.stage == .kingdom && !flow.picking)
-        #expect(model.currentGameID != first && model.history.count == 2)
+        #expect(model.currentGameID != first && model.history.count == 1, "the unplayed kingdom is replaced")
         #expect(model.currentGame?.kingdom.boxes == ["dominion"])
+    }
+
+    /// Re-dealing replaces the kingdom on the table while nobody played it; a started game, a favourite,
+    /// one dealt longer ago than the play time (opened from the history, or played off screen) or one with a result stays.
+    @Test func reDealingReplacesAnUnplayedKingdom() throws {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        #expect(model.deal(boxes: ["dominion"]))
+        #expect(model.history.count == 1)
+        let id = try #require(model.currentGameID)
+        let keeps: [(inout Game) -> Void] = [{ $0.started = 1 }, { $0.favorite = true },
+                                             { $0.date = Date(timeIntervalSinceNow: -Double(model.settings.playMin) * 60 - 1) },
+                                             { $0.result = GameResult(p: ["Ann", "Ben"], w: ["Ann"]) }]
+        for keep in keeps {
+            let index = try #require(model.history.firstIndex { $0.id == model.currentGameID })
+            keep(&model.history[index])
+            #expect(model.deal(boxes: ["dominion"]))
+        }
+        #expect(model.history.count == 5 && model.history.contains { $0.id == id })
     }
 
     @Test func goWithoutAnyKingdomAsksForBoxes() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]   // one box alone starts ticked
         let flow = DrawFlow(model: model)
         flow.dealNow()
         #expect(flow.stage == .boxes && model.history.isEmpty && model.toast != nil)
@@ -85,6 +136,19 @@ struct DrawFlowTests {
         flow.toggleBox("intrigue")
         flow.dealNow()
         #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
+    }
+
+    @Test func goWithEveryBoxUntickedDealsNothing() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["intrigue"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        flow.toggleBox("intrigue")   // the last box was ticked again: untick it, nothing is chosen
+        flow.dealNow()
+        #expect(flow.stage == .boxes && flow.boxes == [] && model.history.count == 1)
+        #expect(!flow.canDeal)
     }
 
     @Test func goInThePickerKeepsTheTappedBoxesAndThePicks() throws {
@@ -111,6 +175,7 @@ struct DrawFlowTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         model.settings.owned = ["dominion", "intrigue"]
         #expect(model.deal(boxes: ["dominion"]))
+        model.history[0].started = 1   // played, so the next deal does not replace it
         #expect(model.deal(boxes: ["intrigue"]))
         model.history[0].syncID = "friend"
         model.currentGameID = nil

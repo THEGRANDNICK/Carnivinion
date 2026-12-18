@@ -23,13 +23,14 @@ final class LandscapeUITests: XCTestCase {
         sleep(1)
         keep("land-settings-game")
         app.buttons["tab-kingdom"].tap()
-        let more = app.buttons["moreMenu"]
-        if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
+        let grid = app.buttons["myBoxes"]
+        let more = app.buttons["tab-more"]
+        if !grid.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
             app.buttons["Carnivinion"].tap()   // the name leads home
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
         keep("land-pick-boxes")
         more.tap()
         let toWheel = app.buttons["toWheel"]
@@ -46,7 +47,7 @@ final class LandscapeUITests: XCTestCase {
         keep("land-box-toss-hit")
         sleep(4)
         keep("land-table")
-        app.buttons["tableMore"].tap()
+        app.buttons["tab-more"].tap()
         let scan = app.buttons["scanItem"]
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
         scan.tap()
@@ -56,7 +57,12 @@ final class LandscapeUITests: XCTestCase {
         close.tap()
         app.buttons["tab-saved"].tap()
         keep("land-saved")
-        app.buttons["tab-history"].tap()
+        // History left the tab bar: sideways it opens from "Mehr" (the Podium's stall is tested upright in TabsUITests)
+        app.buttons["tab-more"].tap()
+        let toHistory = app.buttons["toHistory"]
+        XCTAssertTrue(toHistory.waitForExistence(timeout: 5))
+        toHistory.tap()
+        XCTAssertTrue(app.buttons["closeHistory"].waitForExistence(timeout: 5))
         sleep(1)
         keep("land-history")
         XCTAssertTrue(app.buttons["tab-go"].isHittable, "the Go button is not reachable sideways")

@@ -1,4 +1,6 @@
 {
+  "siriNew": ["New kingdom", "Neues Königreich"],
+  "siriNewDesc": ["Deals a new kingdom with your settings and opens the table.", "Zieht ein neues Königreich mit deinen Einstellungen und öffnet den Tisch."],
   "editionOf": ["Edition, {b}", "Edition, {b}"],
   "podiumWaiting": ["The podium fills up once someone has played {n} games.", "Das Podium füllt sich, sobald jemand {n} Spiele gespielt hat."],
   "colWins": ["Wins", "Siege"],

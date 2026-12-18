@@ -9,6 +9,9 @@ enum AppTab: Hashable {
 /// The app's state: card data, settings, seen rotation and history. Everything stays on the device.
 @Observable
 final class AppModel {
+    /// The app's one model, for Siri and Shortcuts (#26), which run outside the views.
+    @MainActor static weak var live: AppModel?
+
     /// The card data with the players' own cards added (web `registerCustom`).
     private(set) var data: CardData
     @ObservationIgnored private let baseData: CardData

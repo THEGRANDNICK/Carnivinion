@@ -8960,6 +8960,40 @@
         }
       }
     },
+    "siriNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Königreich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New kingdom"
+          }
+        }
+      }
+    },
+    "siriNewDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieht ein neues Königreich mit deinen Einstellungen und öffnet den Tisch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deals a new kingdom with your settings and opens the table."
+          }
+        }
+      }
+    },
     "skip": {
       "extractionState": "manual",
       "localizations": {

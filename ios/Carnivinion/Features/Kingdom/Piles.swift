@@ -17,7 +17,7 @@ struct PileCard: View {
     var body: some View {
         let card = model.data.cards[pile.card]
         let types = card?.t ?? (pile.card == "@Boons" ? ["Boon"] : pile.card == "@Hexes" ? ["Hex"] : [])
-        let height = wide ? width * 5 / 7.6 : width * 7.6 / 5
+        let height = wide ? width * 5 / 7.6 : width * 6.8 / 5   // a little shorter than a real card
         Button(action: open) { face(card, types: types, height: height) }
             .buttonStyle(PressStyle())
             .accessibilityLabel(([name] + marks + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
@@ -66,9 +66,20 @@ struct PileCard: View {
     }
 
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
+    /// Not a related card's: a Prize does not borrow Tournament's picture, nor Madman Hermit's.
     private func picture(_ card: Card?) -> UIImage? {
-        assets.image(pile.card) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
+        assets.image(pile.card)
             ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
+            ?? (pile.card == "Trash" ? assets.setupImage("trash") : nil)
+    }
+
+    /// The art of a photographed card: below its name banner, above its text box, inside its frame.
+    /// A fixed share of the picture, so a photo with a wide border or taken askew is cut a little off.
+    static func art(of photo: UIImage) -> UIImage {
+        guard let cg = photo.cgImage else { return photo }
+        let w = Double(cg.width), h = Double(cg.height)
+        let rect = CGRect(x: w * 0.075, y: h * 0.115, width: w * 0.85, height: h * 0.41).integral
+        return cg.cropping(to: rect).map { UIImage(cgImage: $0) } ?? photo
     }
 
     private var lockSize: CGFloat { width < 130 ? 24 : 30 }
@@ -93,8 +104,12 @@ struct PileCard: View {
             ZStack {
                 // the type shows in the name band only (#33): the art stays cream, so three small piles a row stay calm
                 if let photo = picture(card) {
-                    // web `.part img`: fills the art box, kept to the top; the box emblem small on the right
-                    Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
+                    // only the art of the player's own picture (its name and text are on the pile already),
+                    // filling the art box; the box emblem small on the right; a tap shows the whole picture
+                    // landscape cards keep the whole picture, kept to the top: their art sits differently
+                    Color.clear.overlay(alignment: wide ? .top : .center) {
+                        Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
+                    }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
                             if let box = model.data.boxID(of: pile.card) {
@@ -199,13 +214,15 @@ func tilt(_ tag: String) -> Double {
 
 /// A mat as a green felt board with a gold edge (web `.matpiece`).
 struct MatPiece: View {
+    @Environment(Assets.self) private var assets
     let pile: Pile
     let width: CGFloat
 
     var body: some View {
         let name = t(pile.name ?? pile.card)
+        let photo = assets.setupImage(String(pile.card.dropFirst(5)))   // web `setupPhoto`: the player's picture of the mat
         VStack(spacing: 6) {
-            Text(name)
+            Text(photo == nil ? name : "")
                 .font(.fair(min(20.8, max(15.2, width * 0.075))))
                 .foregroundStyle(Theme.paleGold)
                 .multilineTextAlignment(.center)
@@ -214,6 +231,7 @@ struct MatPiece: View {
                 .frame(width: width, height: width * 9 / 16)
                 .background(RadialGradient(colors: [Color(hex: 0x5E7D48), Color(hex: 0x3F5A30), Color(hex: 0x2E4424)],
                                            center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: width * 0.6))
+                .overlay { if let photo { Image(uiImage: photo).resizable().scaledToFill() } }
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.wood, lineWidth: 4))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.gold, lineWidth: 2).padding(4))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -232,6 +250,7 @@ struct MatPiece: View {
 
 /// Tokens as a stack of gold coins (web `.tokpiece`).
 struct TokenPiece: View {
+    @Environment(Assets.self) private var assets
     let pile: Pile
     let width: CGFloat
 
@@ -241,7 +260,9 @@ struct TokenPiece: View {
         let size = width * 0.78
         VStack(spacing: 6) {
             ZStack {
-                if key.hasPrefix("adv") && key != "adv" {
+                if let photo = assets.setupImage(key) {   // web `setupPhoto`: the player's picture of the token
+                    Image(uiImage: photo).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+                } else if key.hasPrefix("adv") && key != "adv" {
                     Text(label(key, name: name))
                         .font(.card(min(16, max(11.5, width * 0.12))))
                         .foregroundStyle(Theme.goldInk)
@@ -402,7 +423,11 @@ struct CostCoin: View {
                     .frame(minWidth: size, minHeight: size)
                     .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xFFE28A), Theme.gold, Color(hex: 0xC98E12)],
                                                              center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.6)))
-                    .overlay(Circle().strokeBorder(Color(hex: 0xC98E12), lineWidth: 2))
+                    // metal: a light sheen on the upper half and a rim lit from the top left
+                    .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .center))
+                        .padding(size * 0.1))
+                    .overlay(Circle().strokeBorder(LinearGradient(colors: [Color(hex: 0xFFF1B8), Color(hex: 0xA8740C)],
+                                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
                     .shadow(color: .black.opacity(0.25), radius: 1.5, y: 2)
             }
             if let debt = card.dc {

@@ -2,9 +2,9 @@ import CoreText
 import SwiftUI
 import WidgetKit
 
-/// The podium on the home screen: the leader in the small widget, the top three in the medium one.
+/// The app's widgets: the podium and one card.
 @main
-struct PodiumWidget: Widget {
+struct CarnivinionWidgets: WidgetBundle {
     init() {
         for name in ["GrenzeGotisch", "AlegreyaSans-Bold"] {
             if let url = Bundle.main.url(forResource: name, withExtension: "ttf") {
@@ -13,6 +13,14 @@ struct PodiumWidget: Widget {
         }
     }
 
+    var body: some Widget {
+        PodiumWidget()
+        CardWidget()
+    }
+}
+
+/// The podium on the home screen: the leader in the small widget, the top three in the medium one.
+struct PodiumWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "podium", provider: Provider()) { entry in
             PodiumWidgetView(snapshot: entry.snapshot)
@@ -53,12 +61,12 @@ struct Provider: TimelineProvider {
     }
 }
 
-private let red = Color(red: 0xA8 / 255, green: 0x32 / 255, blue: 0x2D / 255)
-private let blue = Color(red: 0x2F / 255, green: 0x4F / 255, blue: 0x8F / 255)
-private let green = Color(red: 0x3F / 255, green: 0x6B / 255, blue: 0x3A / 255)
-private let gold = Color(red: 0xD6 / 255, green: 0xA0 / 255, blue: 0x32 / 255)
-private let ink = Color(red: 0x2B / 255, green: 0x21 / 255, blue: 0x18 / 255)
-private let muted = Color(red: 0x6B / 255, green: 0x5A / 255, blue: 0x47 / 255)
+let red = Color(red: 0xA8 / 255, green: 0x32 / 255, blue: 0x2D / 255)
+let blue = Color(red: 0x2F / 255, green: 0x4F / 255, blue: 0x8F / 255)
+let green = Color(red: 0x3F / 255, green: 0x6B / 255, blue: 0x3A / 255)
+let gold = Color(red: 0xD6 / 255, green: 0xA0 / 255, blue: 0x32 / 255)
+let ink = Color(red: 0x2B / 255, green: 0x21 / 255, blue: 0x18 / 255)
+let muted = Color(red: 0x6B / 255, green: 0x5A / 255, blue: 0x47 / 255)
 
 struct PodiumWidgetView: View {
     @Environment(\.widgetFamily) private var family

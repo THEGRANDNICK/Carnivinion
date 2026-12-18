@@ -70,6 +70,25 @@ struct PileCard: View {
             ?? (pile.card == "Trash" ? assets.setupImage("trash") : nil)
     }
 
+    /// The art window: the art of the player's picture, else the box emblem, else the base card's symbol.
+    @ViewBuilder private func art(_ card: Card?) -> some View {
+        if let photo = picture(card) {
+            // only the art of the player's own picture (its name and text are on the pile already); the box emblem
+            // small on the right; landscape cards keep the whole picture, kept to the top: their art sits differently
+            Color.clear.overlay(alignment: wide ? .top : .center) {
+                Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
+            }
+            .clipped()
+            .overlay(alignment: .topTrailing) {
+                if let box = model.data.boxID(of: pile.card) { Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4) }
+            }
+        } else if let box = model.data.boxID(of: pile.card) {
+            Emblem(box: box, size: min(width * 0.44, (wide ? width * 5 / 7.6 : width * 7.6 / 5) * 0.3)).opacity(0.9)
+        } else {
+            BaseSymbol(tag: pile.card).frame(width: width * 0.5, height: width * 0.5)
+        }
+    }
+
     /// The art of a photographed card: below its name banner, above its text box, inside its frame.
     /// A fixed share of the picture, so a photo with a wide border or taken askew is cut a little off.
     static func art(of photo: UIImage) -> UIImage {
@@ -85,53 +104,48 @@ struct PileCard: View {
         let band = Theme.band(types)
         let coin = min(32, max(20, width * 0.24))
         let shape = RoundedRectangle(cornerRadius: 6)
-        return VStack(spacing: 0) {
-            Text(name)
-                .font(.card(min(16.8, max(9.9, width * 0.125))))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 3)
-                .padding(.vertical, 2)
-                .frame(maxWidth: .infinity, minHeight: height * 0.18)
-                .background(Stripes(colours: band, width: width / Double(band.count)))
-            ZStack {
-                HStack(spacing: 0) { ForEach(Array(band.enumerated()), id: \.offset) { $0.element } }.opacity(0.55)
-                if let photo = picture(card) {
-                    // only the art of the player's own picture (its name and text are on the pile already),
-                    // filling the art box; the box emblem small on the right; a tap shows the whole picture
-                    // landscape cards keep the whole picture, kept to the top: their art sits differently
-                    Color.clear.overlay(alignment: wide ? .top : .center) {
-                        Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
-                    }
-                        .clipped()
-                        .overlay(alignment: .topTrailing) {
-                            if let box = model.data.boxID(of: pile.card) {
-                                Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
-                            }
-                        }
-                } else if let box = model.data.boxID(of: pile.card) {
-                    Emblem(box: box, size: width * 0.44).opacity(0.9)
-                } else {
-                    BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
-                }
+        let rim = width * 0.05
+        return ZStack {
+            // a blank Dominion-style card: black border, the body in the type colours, scrolls for name and types
+            Color(hex: 0x17120E)
+            HStack(spacing: 0) { ForEach(Array(band.enumerated()), id: \.offset) { $0.element } }
+                .overlay(LinearGradient(colors: [.white.opacity(0.18), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom))
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .padding(rim)
+            VStack(spacing: rim * 0.6) {
+                Text(name)
+                    .font(.card(min(16.8, max(9.9, width * 0.125))))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .frame(maxWidth: .infinity, minHeight: height * 0.15)
+                    .background(ScrollBanner())
+                art(card)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height * (wide ? 0.42 : 0.4))
+                    .background(Color(hex: 0xE9DFC6))
+                    .clipShape(RoundedRectangle(cornerRadius: 2))
+                    .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.ink.opacity(0.55), lineWidth: 1))
+                    .padding(.horizontal, rim * 1.4)
+                // the text box: empty, the body's type colour shows, as on a card without its rules
+                Spacer(minLength: 0)
+                Text(types.map(model.typeName).joined(separator: " – "))
+                    .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.ink)
+                    // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
+                    .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 6)
+                    .padding(.vertical, 3)
+                    .frame(maxWidth: .infinity, minHeight: height * 0.13)
+                    .background(ScrollBanner())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(hex: 0xE9DFC6))
-            .overlay(alignment: .top) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
-            .clipped()
-            Text(types.map(model.typeName).joined(separator: " – "))
-                .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.ink)
-                // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
-                .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
-                .padding(.vertical, 4)
-                .frame(maxWidth: .infinity, minHeight: height * 0.15)
+            .padding(.vertical, rim * 1.3)
+            .padding(.horizontal, rim * 0.4)
         }
         .frame(width: width, height: height)
         .background(Theme.paper)
@@ -439,6 +453,30 @@ struct CostCoin: View {
                     .frame(width: size * 0.66, height: size)
             }
         }
+    }
+}
+
+/// The parchment scroll a card's name and types sit on, curled at both ends.
+struct ScrollBanner: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 2)
+            .fill(LinearGradient(colors: [Color(hex: 0xFBF8EF), Color(hex: 0xE2D9C6)], startPoint: .top, endPoint: .bottom))
+            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color(hex: 0x8F826F).opacity(0.7), lineWidth: 0.8))
+            .overlay {
+                HStack {
+                    curl
+                    Spacer(minLength: 0)
+                    curl
+                }
+                .padding(.vertical, -2)
+            }
+    }
+
+    private var curl: some View {
+        Capsule()
+            .fill(LinearGradient(colors: [Color(hex: 0xCFC4AE), .white, Color(hex: 0xBFB39B)], startPoint: .leading, endPoint: .trailing))
+            .overlay(Capsule().strokeBorder(Color(hex: 0x8F826F).opacity(0.6), lineWidth: 0.6))
+            .frame(width: 4)
     }
 }
 

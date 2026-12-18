@@ -174,6 +174,16 @@ struct FairHeader: View {
                     .accessibilityLabel(t("toWheel"))
                     .accessibilityIdentifier("headerWheel")
             }
+            // during the wheel and the can toss: back to tapping the expansions by hand
+            if model.tab == .kingdom, flow.stage == .wheel || (flow.stage == .boxes && !flow.manual), !flow.busy {
+                Button { flow.startManual() } label: {
+                    stall(Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Theme.red).padding(.top, 3))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t("manual"))
+                .accessibilityIdentifier("headerGrid")
+            }
             // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
             LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
                 .buttonStyle(PressStyle())

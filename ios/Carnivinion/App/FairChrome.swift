@@ -104,6 +104,7 @@ struct FairBackground: View {
 /// hanging right under it, all on the sky, so the page scrolls away under them instead of through the pennants.
 struct FairHeader: View {
     @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
     @Environment(\.verticalSizeClass) private var sizeClass
 
     /// A phone turned sideways (#22): one low row.
@@ -157,6 +158,15 @@ struct FairHeader: View {
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
             Spacer()
+            // new cards from the same boxes, in reach of every player while the kingdom is on the table (locked ones stay)
+            if let kingdom = model.currentGame?.kingdom, model.tab == .kingdom, flow.stage == .kingdom, !flow.picking, !flow.busy {
+                Button { flow.rerollCards() } label: {
+                    stall(Image("reload").resizable().frame(width: 24, height: 24).padding(.top, 3))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
+                .accessibilityIdentifier("reroll")
+            }
             // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
             LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
                 .buttonStyle(PressStyle())

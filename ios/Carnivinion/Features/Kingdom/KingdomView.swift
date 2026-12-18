@@ -152,8 +152,7 @@ struct KingdomView: View {
                     roundRow(game.kingdom).padding(.top, StageTitle.top)   // under the garland, like a stage's title
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
-                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) },
-                                 reroll: { flow.rerollCards() })
+                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
                 }
             }
         }

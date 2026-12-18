@@ -122,18 +122,18 @@ struct SettingsView: View {
     /// Every box the same way: name and switch on one line, the edition picker under the name where a box has editions.
     private func boxRow(_ box: Box) -> some View {
         let name = Lang.pick(box.n)
-        return HStack(spacing: Theme.Space.m) {
-            Emblem(box: box.id, size: 36)
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text(name).font(.text(16.5).weight(.semibold))
-                if box.e.count > 1 && model.settings.owned.contains(box.id) {
-                    WoodSegment(selection: edition(box), options: [("1", t("ed1")), ("2", t("ed2")), ("b", t("edBoth"))])
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(t("editionOf", ["b": name]))
-                }
+        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(spacing: Theme.Space.m) {
+                Emblem(box: box.id, size: 36)
+                Text(name).font(.text(16.5).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+                WoodSwitch(isOn: owned(box.id), label: name)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            WoodSwitch(isOn: owned(box.id), label: name)
+            if box.e.count > 1 && model.settings.owned.contains(box.id) {
+                WoodSegment(selection: edition(box), options: [("1", t("ed1")), ("2", t("ed2")), ("b", t("edBoth"))])
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(t("editionOf", ["b": name]))
+                    .padding(.leading, 36 + Theme.Space.m)   // under the name
+            }
         }
         .foregroundStyle(Theme.text)
         .padding(.horizontal, Theme.Space.m)

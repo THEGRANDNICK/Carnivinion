@@ -234,7 +234,8 @@ final class DrawFlow {
         count = nil
         let owned = model.playableBoxes
         let last = model.currentGame ?? model.history.first { $0.syncID == nil }   // not a friend's game
-        boxes = (last?.kingdom.boxes ?? []).filter(owned.contains)
+        // one box owned: it is ticked already, so Go deals at once
+        boxes = owned.count == 1 ? owned : (last?.kingdom.boxes ?? []).filter(owned.contains)
         hit = boxes ?? []
         picks = []
         pickedLandscapes = []

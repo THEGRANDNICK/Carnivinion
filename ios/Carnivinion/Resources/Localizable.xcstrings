@@ -5101,6 +5101,23 @@
         }
       }
     },
+    "myBoxes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Boxen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My boxes"
+          }
+        }
+      }
+    },
     "nBoxes": {
       "extractionState": "manual",
       "localizations": {

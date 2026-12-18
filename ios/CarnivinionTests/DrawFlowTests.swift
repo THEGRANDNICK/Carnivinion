@@ -22,6 +22,17 @@ struct DrawFlowTests {
         #expect(flow.stage == .boxes && flow.manual)
     }
 
+    /// The first launch owns only Dominion: it starts ticked, so Go deals at once.
+    @Test func theOnlyBoxStartsTicked() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        #expect(flow.boxes == ["dominion"] && flow.hit == ["dominion"])
+        model.settings.owned = ["dominion", "intrigue"]
+        flow.newRound()
+        #expect(flow.boxes == [] && flow.hit.isEmpty)
+    }
+
     @Test func theWheelStaysOneTapAway() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -69,6 +80,7 @@ struct DrawFlowTests {
     @Test func goWithoutAnyKingdomAsksForBoxes() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]   // one box alone starts ticked
         let flow = DrawFlow(model: model)
         flow.dealNow()
         #expect(flow.stage == .boxes && model.history.isEmpty && model.toast != nil)

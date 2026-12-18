@@ -23,6 +23,8 @@ final class AppModel {
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
     var tab = AppTab.kingdom
+    /// The "Mehr" tab was tapped: the Kingdom opens its choice sheet for the step on screen.
+    var moreRequested = false
     /// Where History was opened from (the Podium or the Kingdom's "More"): its ✕ goes back there.
     var historyBack = AppTab.podium
     /// One short line for the toast; cleared by the view after a few seconds.

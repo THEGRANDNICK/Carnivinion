@@ -282,14 +282,12 @@ struct FairTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            // two equal halves around the Go, so it stands exactly in the middle; Optionen centred in the right half
-            HStack(spacing: 0) {
-                tab(.kingdom, icon: "kingdom", label: "navKingdom")
-                tab(.podium, icon: "saved", label: "navPodium")
-            }
-            .frame(maxWidth: .infinity)
+            // five equal slots: the Go stands exactly in the middle, "Mehr" where History was
+            tab(.kingdom, icon: "kingdom", label: "navKingdom")
+            tab(.podium, icon: "saved", label: "navPodium")
             goButton
-            tab(.settings, icon: "settings", label: "tSettings").frame(maxWidth: .infinity)
+            moreTab
+            tab(.settings, icon: "settings", label: "tSettings")
         }
         .frame(maxWidth: .infinity)
         // the bar runs under a side status bar too (iPhone Duo open), like the awning at the top
@@ -298,6 +296,32 @@ struct FairTabBar: View {
         }
         .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
+    }
+
+    /// "Mehr": what is needed less often (scanner, wheel, boxes, share, history) in the Kingdom's choice sheet.
+    private var moreTab: some View {
+        Button {
+            FairAudio.shared.play(.tap)
+            model.tab = .kingdom
+            model.moreRequested = true
+        } label: {
+            let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+            layout {
+                Image(systemName: "ellipsis.circle").font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(Theme.muted).frame(width: 26, height: 26).accessibilityHidden(true)
+                Text(t("more"))
+                    .font(.text(12.5, relativeTo: .caption).weight(.bold))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: 180)
+            .padding(.top, sizeClass == .compact ? 5 : 8)
+            .padding(.bottom, sizeClass == .compact ? 3 : 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("tab-more")
     }
 
     private func tab(_ tab: AppTab, icon: String, label: String) -> some View {

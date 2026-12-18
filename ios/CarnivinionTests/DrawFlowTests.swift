@@ -138,6 +138,19 @@ struct DrawFlowTests {
         #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
     }
 
+    @Test func goWithEveryBoxUntickedDealsNothing() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["intrigue"]))
+        let flow = DrawFlow(model: model)
+        flow.newRound()
+        flow.toggleBox("intrigue")   // the last box was ticked again: untick it, nothing is chosen
+        flow.dealNow()
+        #expect(flow.stage == .boxes && flow.boxes == [] && model.history.count == 1)
+        #expect(!flow.canDeal)
+    }
+
     @Test func goInThePickerKeepsTheTappedBoxesAndThePicks() throws {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }

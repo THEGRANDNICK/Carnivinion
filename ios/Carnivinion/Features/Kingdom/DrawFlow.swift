@@ -253,13 +253,20 @@ final class DrawFlow {
             finishPick(fill: true)
             return
         }
-        if stage != .boxes || (boxes ?? []).isEmpty { startManual() }
+        // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
+        if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {
             model.toast = t("pickBoxFirst")
             return
         }
         dealCards()
     }
+
+    /// The box grid is on screen, where the boxes are tapped by hand.
+    var onGrid: Bool { stage == .boxes && manual }
+
+    /// Go has something to deal: not on the box grid with every box unticked.
+    var canDeal: Bool { busy || !onGrid || !(boxes ?? []).isEmpty }
 
     func toggleBox(_ id: String) {
         guard manual, stage == .boxes else { return }

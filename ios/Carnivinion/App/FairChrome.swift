@@ -377,6 +377,10 @@ struct FairTabBar: View {
                 .shadow(color: Theme.shade.opacity(0.45), radius: 4, y: 4)
         }
         .buttonStyle(PressStyle())
+        // nothing ticked on the grid: nothing to deal (it would not guess the boxes)
+        .disabled(model.tab == .kingdom && !flow.canDeal)
+        .grayscale(model.tab == .kingdom && !flow.canDeal ? 1 : 0)
+        .opacity(model.tab == .kingdom && !flow.canDeal ? 0.6 : 1)
         // held: back to the expansions to tap, the way "Mehr › Erweiterungen" goes
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
             goHeld = Date()

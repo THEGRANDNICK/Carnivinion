@@ -88,7 +88,7 @@ final class DrawUITests: XCTestCase {
         keep("4c-score-pad")
         app.buttons.matching(NSPredicate(format: "label IN %@", ["Übernehmen", "Apply"])).firstMatch.tap()
         sleep(1)
-        let crown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ann ")).firstMatch   // "Ann won"
+        let crown = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ": Ann")).firstMatch   // "Winner: Ann"
         if !crown.isSelected { crown.tap() }
         app.buttons.matching(NSPredicate(format: "label IN %@", ["Ergebnis speichern", "Save result"])).firstMatch.tap()
         let hooray = app.buttons.matching(NSPredicate(format: "label IN %@", ["Hurra!", "Hooray!"])).firstMatch

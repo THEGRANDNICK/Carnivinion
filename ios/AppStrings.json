@@ -1,4 +1,5 @@
 {
+  "winnerOf": ["Winner: {n}", "Sieger: {n}"],
   "myBoxes": ["My boxes", "Meine Boxen"],
   "startPick": ["Start by choosing the boxes", "Mit der Boxen-Auswahl beginnen"],
   "startPickHint": ["Off: every round starts with the wheel of fortune.", "Aus: Jede Runde beginnt mit dem Glücksrad."],

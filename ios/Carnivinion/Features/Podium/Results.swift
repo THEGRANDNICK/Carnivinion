@@ -51,8 +51,7 @@ struct ResultSheet: View {
                 ForEach(names, id: \.self) { name in
                     let on = result.p.contains(name)
                     Button(name) { toggle(name) }
-                        .buttonStyle(StallButtonStyle())
-                        .opacity(on ? 1 : 0.55)
+                        .buttonStyle(StallButtonStyle(current: on))
                         .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -69,8 +68,14 @@ struct ResultSheet: View {
                 }
                 if !result.manual && result.w.count > 1 { tieBox }
             }
+            // one status line above "save", which waits until the result is complete
+            if let missing = result.missing {
+                Text(t(missing)).font(.text(14)).foregroundStyle(Theme.muted)
+            }
             WrapLayout(spacing: Theme.Space.s, leading: true) {
                 Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
+                    .disabled(result.missing != nil)
+                    .opacity(result.missing != nil ? 0.5 : 1)
                 // deleting the whole game lives on its card in the history, not next to "save"
                 if model.history.first(where: { $0.id == gameID })?.result != nil {
                     Button(deleteArmed ? t("sure") : t("delResult")) {
@@ -108,7 +113,7 @@ struct ResultSheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(name) \(t("won"))")
+            .accessibilityLabel(t("winnerOf", ["n": name]))
             .accessibilityAddTraits(crowned ? .isSelected : [])
             Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
             ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
@@ -185,8 +190,7 @@ struct ResultSheet: View {
 
     private func save() {
         readPoints()
-        guard result.p.count >= 2 else { model.toast = t("needPlayers"); return }
-        guard !result.w.filter(result.p.contains).isEmpty else { model.toast = t("needWinner"); return }
+        guard result.missing == nil else { return }
         model.saveResult(result, for: gameID)
         let winners = result.w.filter(result.p.contains)
         model.toast = "\(t("resSaved")) – \(winners.joined(separator: " & ")) \(winners.count > 1 ? "(\(t("wonTie")))" : t("won")) 👑"

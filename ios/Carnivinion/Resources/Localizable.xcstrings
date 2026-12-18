@@ -11102,6 +11102,23 @@
         }
       }
     },
+    "winnerOf": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieger: {n}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winner: {n}"
+          }
+        }
+      }
+    },
     "wins": {
       "extractionState": "manual",
       "localizations": {

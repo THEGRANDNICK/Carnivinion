@@ -15,6 +15,14 @@ final class ResultsTests: XCTestCase {
 
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }
 
+    /// "Save" waits for two players and a winner among them; the status line names what is missing.
+    func testAResultNeedsTwoPlayersAndAWinner() {
+        XCTAssertEqual(GameResult(p: ["Ann"], w: ["Ann"]).missing, "needPlayers")
+        XCTAssertEqual(GameResult(p: ["Ann", "Ben"]).missing, "needWinner")
+        XCTAssertEqual(GameResult(p: ["Ann", "Ben"], w: ["Cid"]).missing, "needWinner")
+        XCTAssertNil(GameResult(p: ["Ann", "Ben"], w: ["Ben"]).missing)
+    }
+
     func testSavingKeepsOnlyWhoPlayedAndRemembersTheNames() throws {
         let game = Game(kingdom: kingdom)
         model.history = [game]

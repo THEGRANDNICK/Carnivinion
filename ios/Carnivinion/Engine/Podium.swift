@@ -27,6 +27,12 @@ struct GameResult: Codable, Equatable {
     /// Who really played: with points entered, only those with points or a crown (web `playedIn`).
     var played: [String] { pts.isEmpty ? p : p.filter { pts[$0] != nil || w.contains($0) } }
 
+    /// What still keeps the result from being saved, as a text key: two players and a winner among them are needed.
+    var missing: String? {
+        if p.count < 2 { return "needPlayers" }
+        return w.contains(where: p.contains) ? nil : "needWinner"
+    }
+
     /// The highest points win, ties crown everyone (web `autoCrown`); a crown set by hand stays.
     mutating func autoCrown() {
         guard !manual else { return }

@@ -31,7 +31,6 @@ struct KingdomView: View {
                     ScrollView {
                         stage(width: geo.size.width - 2 * Theme.Space.l, height: geo.size.height)
                             .padding(.horizontal, Theme.Space.l)
-                            .padding(.top, Theme.Space.garland - StageTitle.top)
                             .padding(.bottom, Theme.Space.xl)
                     }
                     .fairParallax()

@@ -100,8 +100,8 @@ struct FairBackground: View {
     }
 }
 
-/// The sticky top of every screen (web `header.top`): crown, name and the lute, then the scalloped valance and a garland
-/// hanging over the page. The language is chosen in Optionen.
+/// The sticky top of every screen (web `header.top`): crown, name and the lute, then the scalloped valance and the garland
+/// hanging right under it, all on the sky, so the page scrolls away under them instead of through the pennants.
 struct FairHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -110,6 +110,34 @@ struct FairHeader: View {
     private var compact: Bool { sizeClass == .compact }
 
     var body: some View {
+        VStack(spacing: 0) {
+            row
+            ZStack(alignment: .top) {
+                Garland().frame(height: 26).padding(.top, Self.rope)
+                Valance().frame(height: 13)
+            }
+            .frame(height: Self.trim, alignment: .top)
+            .ignoresSafeArea(edges: .horizontal)
+            .allowsHitTesting(false)
+        }
+        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area;
+        // a short fade under the pennants instead of an edge where the sky band meets the page's sky
+        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Theme.sky1, Theme.sky1.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: Theme.Space.m)
+                .offset(y: Theme.Space.m)
+                .ignoresSafeArea(edges: .horizontal)
+                .allowsHitTesting(false)
+        }
+        .zIndex(1)
+    }
+
+    /// The rope starts where the scallops end (12.5 points under the band), the pennants hang 24 below it.
+    static let rope: CGFloat = 10
+    static let trim: CGFloat = rope + 26
+
+    private var row: some View {
         HStack(spacing: compact ? 14 : 10) {
             // back to the wheel, like the website's name at the top (web `goHome`)
             Button {
@@ -151,19 +179,6 @@ struct FairHeader: View {
         .padding(.horizontal, 16)
         .padding(.top, compact ? 4 : 12)
         .padding(.bottom, compact ? 2 : 8)
-        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
-        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
-        .overlay(alignment: .bottom) {
-            ZStack(alignment: .top) {
-                Garland().frame(height: 26).offset(y: 27)
-                Valance()
-            }
-            .frame(height: 14)
-            .offset(y: 13)
-            .ignoresSafeArea(edges: .horizontal)
-            .allowsHitTesting(false)
-        }
-        .zIndex(1)
     }
 }
 
@@ -323,8 +338,8 @@ struct FairTabBar: View {
 
 /// A big centred title with a halo and its lead line (web `h2.big`, `p.lead`).
 struct StageTitle: View {
-    /// The room above the title; with the stage's own top margin the title starts under the garland.
-    static let top: CGFloat = 34
+    /// The room above the title: the normal gap under the header's garland.
+    static let top: CGFloat = Theme.Space.garland
 
     let title: String
     var lead = ""

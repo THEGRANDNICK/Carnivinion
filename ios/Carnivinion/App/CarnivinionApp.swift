@@ -10,6 +10,7 @@ struct CarnivinionApp: App {
     init() {
         Theme.registerFonts()
         let model = AppModel()
+        AppModel.live = model
         _model = State(initialValue: model)
         _flow = State(initialValue: DrawFlow(model: model))
     }

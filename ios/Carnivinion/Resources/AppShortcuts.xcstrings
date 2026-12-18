@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Deal a kingdom with ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Königreich ziehen mit ${applicationName}", "Ziehe ein Königreich mit ${applicationName}" ] } }
+      }
+    },
+    "New kingdom in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Neues Königreich in ${applicationName}", "Neues Königreich mit ${applicationName}" ] } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

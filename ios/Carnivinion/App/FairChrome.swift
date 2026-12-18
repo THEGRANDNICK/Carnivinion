@@ -4,7 +4,9 @@ import SwiftUI
 /// tents and garlands from `Art.xcassets`, with drifting clouds, birds and turning sails drawn here.
 struct FairBackground: View {
     /// How far the page in front is scrolled: the scene rises at a seventh of that, at most 40 points (#20).
-    var depth: CGFloat = 0
+    /// Read here, not in the root, so scrolling redraws only the background.
+    var scroll: ScrollDepth?
+    private var depth: CGFloat { scroll?.value ?? 0 }
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
@@ -524,6 +526,11 @@ struct WoodSegment<Value: Hashable>: View {
     }
 }
 
+/// How far the page in front is scrolled, kept apart from the root view so a scroll frame does not redraw every tab.
+@Observable final class ScrollDepth {
+    var value: CGFloat = 0
+}
+
 /// How far the page in front is scrolled, for the background's depth (#20).
 private struct ScrollDepthKey: EnvironmentKey {
     static let defaultValue: (CGFloat) -> Void = { _ in }
@@ -542,7 +549,10 @@ private struct FairParallax: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
             content
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, depth in
+                // only the first 280 points move the scene (its rise stops at 40): further down nothing is reported
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    min(280, max(0, geometry.contentOffset.y + geometry.contentInsets.top).rounded())
+                } action: { _, depth in
                     report(depth)
                 }
                 .onDisappear { report(0) }

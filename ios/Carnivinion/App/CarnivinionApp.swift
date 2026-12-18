@@ -25,7 +25,7 @@ struct CarnivinionApp: App {
                 .environment(assets)
                 .environment(friends)
                 .overlay {
-                    if splash { SplashView { withAnimation(.easeOut(duration: 0.35)) { splash = false } }.transition(.opacity) }
+                    if splash { SplashView { splash = false } }
                 }
         }
     }

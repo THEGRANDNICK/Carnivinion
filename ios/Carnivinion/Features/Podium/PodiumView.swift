@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Podium: who won? The standings of the players; the games played are in Verlauf.
+/// Podium: who won? The standings of the players; the games played open in Verlauf below them.
 /// A game's result, the podium itself, players and their titles open as sheets.
 struct PodiumView: View {
     @Environment(AppModel.self) private var model
@@ -18,6 +18,10 @@ struct PodiumView: View {
                     Button { sharing = true } label: { Label(t("shareScores"), systemImage: "square.and.arrow.up") }
                         .buttonStyle(StallButtonStyle())
                 }
+                // the games played, also before the first result: History left the tab bar for here and "More"
+                Button(t("history") + " ▸") { model.showHistory() }
+                    .buttonStyle(StallButtonStyle())
+                    .accessibilityIdentifier("toHistory")
             }
             .padding(.top, Theme.Space.garland)
             .padding(.horizontal, Theme.Space.l)

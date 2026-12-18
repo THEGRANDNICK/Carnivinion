@@ -33,6 +33,25 @@ struct DrawFlowTests {
         #expect(flow.boxes == [] && flow.hit.isEmpty)
     }
 
+    /// History is no tab: its ✕ returns to where it was opened, and opening a game from it shows the table.
+    @Test func historyClosesBackToWhereItWasOpened() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.tab = .kingdom
+        model.showHistory()
+        #expect(model.tab == .history)
+        model.closeHistory()
+        #expect(model.tab == .kingdom)
+        model.tab = .podium
+        model.showHistory()
+        model.showHistory()   // a second open keeps the way back
+        model.closeHistory()
+        #expect(model.tab == .podium)
+        model.showHistory()
+        model.open(Game(kingdom: Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: [])))
+        #expect(model.tab == .kingdom)
+    }
+
     @Test func theWheelStaysOneTapAway() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -1,13 +1,14 @@
 import XCTest
 
-/// Opens the app and visits every tab of the fairground tab bar, with the round "Go" between them; works in any language.
+/// Opens the app and visits every tab of the fairground tab bar, with the round "Go" between them, and History from the
+/// Podium; works in any language.
 final class TabsUITests: XCTestCase {
     func testAllTabsOpen() {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
         app.launch()
         XCTAssertTrue(app.buttons["tab-go"].waitForExistence(timeout: 10), "no Go button")
-        for tab in ["kingdom", "saved", "history", "settings"] {
+        for tab in ["kingdom", "saved", "settings"] {
             let button = app.buttons["tab-\(tab)"]
             XCTAssertTrue(button.waitForExistence(timeout: 10), "no tab \(tab)")
             button.tap()
@@ -20,6 +21,17 @@ final class TabsUITests: XCTestCase {
         }
         // the round Go stands exactly in the middle of the bar
         XCTAssertEqual(app.buttons["tab-go"].frame.midX, app.frame.midX, accuracy: 2, "the Go button is not centred")
+        XCTAssertFalse(app.buttons["tab-history"].exists, "History is still in the tab bar")
+        // History opens from the Podium and closes back to it
+        app.buttons["tab-saved"].tap()
+        let toHistory = app.buttons["toHistory"]
+        XCTAssertTrue(toHistory.waitForExistence(timeout: 5), "no History stall on the Podium")
+        toHistory.tap()
+        let close = app.buttons["closeHistory"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "History did not open")
+        XCTAssertTrue(app.buttons["favFilter"].exists)
+        close.tap()
+        XCTAssertTrue(app.buttons["tab-saved"].isSelected, "History did not close back to the Podium")
     }
 
     /// The header's "DE ▾" chip beside the lute opens the fair's language sheet; a row switches the app's language.

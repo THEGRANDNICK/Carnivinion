@@ -99,5 +99,6 @@ Show each command and its result line when reporting.
 - 2026-12-13 · Minimum iOS 17.
 - 2026-12-13 · Accent red `#a8322d`; tabs Königreich · Podium · Scannen · Optionen (tabs superseded 2026-12-17, see below).
 - 2026-12-17 · Simpler, DominGen-style: tabs Königreich · Podium · round Go button in the centre · Verlauf · Optionen; Scan moves into the More menu; no step bar; one Go action; game options behind "More options".
+- 2026-12-18 · History leaves the tab bar: tabs Königreich · Podium · Go · Optionen; History opens from the Podium and the More menu.
 - 2026-12-13 · First a rough version with all four tabs, then each tab built out step by step.
 - 2026-12-13 · Work runs mainly through Claude Code; Claude pushes feature branches and opens PRs, the owner merges.

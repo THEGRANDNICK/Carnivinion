@@ -239,7 +239,8 @@ struct KingdomView: View {
             .buttonStyle(PressStyle())
             .accessibilityIdentifier(id)
             .fairMenu($moreOpen, title: t("more")) {
-                choices + [FairChoice(id: "scanItem", title: t("scan")) { scanning = true }]
+                choices + [FairChoice(id: "toHistory", title: t("history")) { model.showHistory() },
+                           FairChoice(id: "scanItem", title: t("scan")) { scanning = true }]
             }
     }
 

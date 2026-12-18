@@ -23,6 +23,8 @@ final class AppModel {
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
     var tab = AppTab.kingdom
+    /// Where History was opened from (the Podium or the Kingdom's "More"): its ✕ goes back there.
+    var historyBack = AppTab.podium
     /// One short line for the toast; cleared by the view after a few seconds.
     var toast: String?
 
@@ -116,6 +118,14 @@ final class AppModel {
         settings.blocked.append(card)
         if let game = currentGame, engine().slot(of: card, in: game.kingdom) != nil { replace(card) }
     }
+
+    /// History is a page of its own, no longer a tab: opened from the Podium or "More", closed back to where it came from.
+    func showHistory() {
+        if tab != .history { historyBack = tab }
+        tab = .history
+    }
+
+    func closeHistory() { tab = historyBack }
 
     func open(_ game: Game) {
         currentGameID = game.id

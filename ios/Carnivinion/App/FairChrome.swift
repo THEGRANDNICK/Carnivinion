@@ -272,12 +272,14 @@ struct FairTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            // five equal slots: the Go stands exactly in the middle
-            tab(.kingdom, icon: "kingdom", label: "navKingdom")
-            tab(.podium, icon: "saved", label: "navPodium")
+            // two equal halves around the Go, so it stands exactly in the middle; Optionen centred in the right half
+            HStack(spacing: 0) {
+                tab(.kingdom, icon: "kingdom", label: "navKingdom")
+                tab(.podium, icon: "saved", label: "navPodium")
+            }
+            .frame(maxWidth: .infinity)
             goButton
-            tab(.history, icon: "history", label: "history")
-            tab(.settings, icon: "settings", label: "tSettings")
+            tab(.settings, icon: "settings", label: "tSettings").frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity)
         // the bar runs under a side status bar too (iPhone Duo open), like the awning at the top
@@ -293,7 +295,7 @@ struct FairTabBar: View {
         return Button { FairAudio.shared.play(.tap); model.tab = tab } label: {
             let layout = sizeClass == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
             layout {
-                tabIcon(icon, current: current)
+                Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
                     .overlay(alignment: .top) {
                         if current {
                             Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -27)
@@ -314,16 +316,6 @@ struct FairTabBar: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityIdentifier("tab-\(icon)")
-    }
-
-    /// The web's icon; the history, which the web has no tab for, an hourglass in the same ink.
-    @ViewBuilder private func tabIcon(_ icon: String, current: Bool) -> some View {
-        if icon == "history" {
-            Image(systemName: "hourglass").font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(current ? Theme.text : Theme.muted).frame(width: 26, height: 26).accessibilityHidden(true)
-        } else {
-            Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
-        }
     }
 
     /// A red medallion with a gold rim, standing higher than the bar.

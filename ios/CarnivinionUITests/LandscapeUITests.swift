@@ -56,7 +56,8 @@ final class LandscapeUITests: XCTestCase {
         close.tap()
         app.buttons["tab-saved"].tap()
         keep("land-saved")
-        app.buttons["tab-history"].tap()
+        app.buttons["toHistory"].tap()   // History left the tab bar for the Podium and "More"
+        XCTAssertTrue(app.buttons["closeHistory"].waitForExistence(timeout: 5))
         sleep(1)
         keep("land-history")
         XCTAssertTrue(app.buttons["tab-go"].isHittable, "the Go button is not reachable sideways")

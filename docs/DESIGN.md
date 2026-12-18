@@ -36,12 +36,13 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 | Tab | What it answers |
 |---|---|
 | **Königreich** (Kingdom) | What do we play tonight? The last boxes are tapped already → the Go medallion → the kingdom on the table. "Mehr" holds picking the cards, the wheel and **Scannen** (a sheet: a shared kingdom by QR, or the cards lying on the table); on the table it leads back to the boxes and the wheel. |
-| **Podium** | Who won, who leads? The standings, players and their titles. |
+| **Podium** | Who won, who leads? The standings, players and their titles; "Verlauf ▸" below them opens History. |
 | **Los!** (Go) | Not a place: the round red medallion in the centre of the bar deals a new kingdom from wherever you are (owner decision 2026-12-17, like DominGen). It is the one floating button the app has. |
-| **Verlauf** (History) | What did we play? The games, newest first; a star shows only the favourites. |
 | **Optionen** (Options) | My boxes, players and mode (the rest under "Mehr Optionen"), cards, pictures and rules, friends, app. |
 
-Order in the bar: Königreich · Podium · Go · Verlauf · Optionen. At most **five** tabs. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
+Order in the bar: Königreich · Podium · Go · Optionen (owner decision 2026-12-18): Königreich and Podium share the left half, Optionen stands centred in the right half, the Go exactly in the middle. At most **five** tabs.
+
+**Verlauf** (History) – what did we play? The games, newest first; a star shows only the favourites. It is no tab: a page of its own under the header, opened from the Podium's "Verlauf ▸" and from "Mehr" on the Königreich, with the ✕ of every sheet back to where it came from; opening a game from it shows the table. New features go **into** a place, as a section, a sub-tab (pills) or a sheet.
 
 ### Layers – three, no more
 

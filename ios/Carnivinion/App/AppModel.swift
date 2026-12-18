@@ -451,8 +451,9 @@ final class AppModel {
         return CardWidgetDeck(cards: cards.sorted { $0.name < $1.name })
     }
 
-    /// The home-screen widget shows the podium's top three; it is told only when they change.
-    private func updateWidget() {
+    /// The home-screen widgets: the podium's top three and the Card widget's deck; each is told only when it changes.
+    /// Also at start, so a fresh install fills them before anything was saved.
+    func updateWidget() {
         let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
         let deck = widgetDeck
         if deck != deckShown, let url = CardWidgetDeck.url, (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {

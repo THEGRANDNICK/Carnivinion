@@ -85,6 +85,7 @@ struct RootView: View {
                     FairChoice(id: "cancel", title: t("cancel")) {}]
         }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
+        .task { model.updateWidget() }   // a fresh install: the widgets get their data before the first save
         // the Card widget shows the players' own card pictures too (#36)
         .task(id: assets.keys) { await assets.shareWithWidget() }
         .task(id: model.syncWanted) {

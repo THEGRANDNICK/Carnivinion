@@ -77,8 +77,8 @@ struct DrawFlowTests {
         #expect(model.currentGame?.kingdom.boxes == ["dominion"])
     }
 
-    /// Re-dealing replaces the kingdom on the table while nobody played it; a started game, a favourite
-    /// or one with a result stays in the history.
+    /// Re-dealing replaces the kingdom on the table while nobody played it; a started game, a favourite,
+    /// one dealt longer ago than the play time (opened from the history, or played off screen) or one with a result stays.
     @Test func reDealingReplacesAnUnplayedKingdom() throws {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -87,13 +87,14 @@ struct DrawFlowTests {
         #expect(model.history.count == 1)
         let id = try #require(model.currentGameID)
         let keeps: [(inout Game) -> Void] = [{ $0.started = 1 }, { $0.favorite = true },
+                                             { $0.date = Date(timeIntervalSinceNow: -Double(model.settings.playMin) * 60 - 1) },
                                              { $0.result = GameResult(p: ["Ann", "Ben"], w: ["Ann"]) }]
         for keep in keeps {
             let index = try #require(model.history.firstIndex { $0.id == model.currentGameID })
             keep(&model.history[index])
             #expect(model.deal(boxes: ["dominion"]))
         }
-        #expect(model.history.count == 4 && model.history.contains { $0.id == id })
+        #expect(model.history.count == 5 && model.history.contains { $0.id == id })
     }
 
     @Test func goWithoutAnyKingdomAsksForBoxes() {

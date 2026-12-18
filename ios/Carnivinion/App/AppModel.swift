@@ -65,8 +65,10 @@ final class AppModel {
             let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
                                                   manual: picked != nil, exactLandscapes: picked != nil)
             seen = engine.seen
-            // a re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started
-            if let old = currentGame, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil {
+            // a re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started,
+            // and dealt less than the play time ago (an older one may have been played away from the screen)
+            if let old = currentGame, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil,
+               Date().timeIntervalSince(old.date) < Double(settings.playMin) * 60 {
                 history.removeAll { $0.id == old.id }
             }
             let game = Game(kingdom: kingdom)

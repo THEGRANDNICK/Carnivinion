@@ -177,7 +177,7 @@ struct FairHeader: View {
             if model.tab == .kingdom, flow.stage == .wheel || (flow.stage == .boxes && !flow.manual), !flow.busy {
                 Button { flow.startManual() } label: {
                     stall(Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(Theme.red).padding(.top, 3))
+                        .foregroundStyle(Theme.redText).padding(.top, 3))
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(t("manual"))

@@ -132,7 +132,7 @@ struct RulebookView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.red).accessibilityHidden(true) }
+                        Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.redText).accessibilityHidden(true) }
                             .accessibilityLabel(t("closeS"))
                     }
                     ToolbarItem(placement: .primaryAction) {
@@ -190,7 +190,7 @@ struct ImportReportView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.red).accessibilityHidden(true) }
+                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.redText).accessibilityHidden(true) }
                         .accessibilityLabel(t("closeS"))
                 }
             }

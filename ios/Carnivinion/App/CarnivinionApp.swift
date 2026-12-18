@@ -6,6 +6,8 @@ struct CarnivinionApp: App {
     @State private var flow: DrawFlow
     @State private var assets = Assets()
     @State private var friends = FriendsSync()
+    /// The splash at start; UI tests skip it with the tour (`-noTour`), so nothing covers the tabs.
+    @State private var splash = !ProcessInfo.processInfo.arguments.contains("-noTour")
 
     init() {
         Theme.registerFonts()
@@ -22,6 +24,9 @@ struct CarnivinionApp: App {
                 .environment(flow)
                 .environment(assets)
                 .environment(friends)
+                .overlay {
+                    if splash { SplashView { splash = false } }
+                }
         }
     }
 }
@@ -60,7 +65,7 @@ struct RootView: View {
         .id(model.settings.language)   // every text is read again in the new language
         .environment(\.locale, Locale(identifier: Lang.code))
         .font(.text(17))
-        .tint(Theme.red)
+        .tint(Theme.redText)   // the lighter red at night, or links and controls sink into the dark
         .preferredColorScheme(model.settings.appearance.colorScheme)
         .onChange(of: model.settings) { model.save() }
         .onChange(of: model.history) { model.save() }

@@ -296,7 +296,7 @@ struct ParchmentSheet<Content: View>: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // red like every sheet's ✕, also in a sheet opened from this one's text colour (the score pad)
-                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.red).accessibilityHidden(true) }
+                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.redText).accessibilityHidden(true) }
                         .accessibilityLabel(t("closeS"))
                 }
                 ToolbarItem(placement: .principal) { SheetTitle(title: title) }

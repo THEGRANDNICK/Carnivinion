@@ -55,7 +55,7 @@ struct PileCard: View {
                     .buttonStyle(.plain)
                     .sensoryFeedback(.selection, trigger: lock)
                     .offset(x: 17, y: -17)
-                    .accessibilityLabel(t(lock == .locked ? "unkeep" : "keep"))
+                    .accessibilityLabel("\(model.cardName(pile.card)): \(t(lock == .locked ? "unkeep" : "keep"))")   // "Moat: keep"
                 }
             }
             .rotationEffect(.degrees(tilt(pile.card)))

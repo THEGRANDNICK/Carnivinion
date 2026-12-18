@@ -81,7 +81,7 @@ final class DrawUITests: XCTestCase {
         }
         sleep(1)
         keep("4b-result-players")
-        let pad = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " Ann")).firstMatch   // "Count points Ann"
+        let pad = app.buttons["scorePad-Ann"]   // "Count points Ann"; the crown's label ends in "Ann" too
         XCTAssertTrue(pad.waitForExistence(timeout: 5))
         pad.tap()
         sleep(1)

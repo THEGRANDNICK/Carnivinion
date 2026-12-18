@@ -15,6 +15,7 @@ struct ScorePadButton: View {
             }
             .buttonStyle(StallButtonStyle())
             .accessibilityLabel("\(t("scorePad")) \(player)")
+            .accessibilityIdentifier("scorePad-\(player)")
             .sheet(isPresented: $open) { ScorePadSheet(kingdom: kingdom, player: player, apply: apply).environment(model) }
         }
     }

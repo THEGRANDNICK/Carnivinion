@@ -17,7 +17,7 @@ struct PileCard: View {
     var body: some View {
         let card = model.data.cards[pile.card]
         let types = card?.t ?? (pile.card == "@Boons" ? ["Boon"] : pile.card == "@Hexes" ? ["Hex"] : [])
-        let height = wide ? width * 5 / 7.6 : width * 7.6 / 5
+        let height = wide ? width * 5 / 7.6 : width * 6.8 / 5   // a little shorter than a real card
         Button(action: open) { face(card, types: types, height: height) }
             .buttonStyle(PressStyle())
             .accessibilityLabel(([name] + marks + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
@@ -83,7 +83,7 @@ struct PileCard: View {
                 if let box = model.data.boxID(of: pile.card) { Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4) }
             }
         } else if let box = model.data.boxID(of: pile.card) {
-            Emblem(box: box, size: min(width * 0.44, (wide ? width * 5 / 7.6 : width * 7.6 / 5) * 0.3)).opacity(0.9)
+            Emblem(box: box, size: min(width * 0.44, (wide ? width * 5 / 7.6 : width * 6.8 / 5) * 0.34)).opacity(0.9)
         } else {
             BaseSymbol(tag: pile.card).frame(width: width * 0.5, height: width * 0.5)
         }
@@ -112,7 +112,15 @@ struct PileCard: View {
                 .overlay(LinearGradient(colors: [.white.opacity(0.18), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom))
                 .clipShape(RoundedRectangle(cornerRadius: 3))
                 .padding(rim)
-            VStack(spacing: rim * 0.6) {
+            // the wooden poles the scrolls hang on, down both sides
+            HStack {
+                CardPole(width: max(3.5, width * 0.045))
+                Spacer(minLength: 0)
+                CardPole(width: max(3.5, width * 0.045))
+            }
+            .padding(.horizontal, rim * 1.1)
+            .padding(.vertical, rim * 0.9)
+            VStack(spacing: 0) {
                 Text(name)
                     .font(.card(min(16.8, max(9.9, width * 0.125))))
                     .lineLimit(2)
@@ -123,15 +131,11 @@ struct PileCard: View {
                     .padding(.vertical, 2)
                     .frame(maxWidth: .infinity, minHeight: height * 0.15)
                     .background(ScrollBanner())
+                // the art from scroll to scroll between the poles: the picture, or the emblem on the type colour
                 art(card)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: height * (wide ? 0.42 : 0.4))
-                    .background(Color(hex: 0xE9DFC6))
-                    .clipShape(RoundedRectangle(cornerRadius: 2))
-                    .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.ink.opacity(0.55), lineWidth: 1))
-                    .padding(.horizontal, rim * 1.4)
-                // the text box: empty, the body's type colour shows, as on a card without its rules
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .padding(.horizontal, rim * 1.1 + max(3.5, width * 0.045))
                 Text(types.map(model.typeName).joined(separator: " – "))
                     .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
                     .lineLimit(2)
@@ -145,7 +149,7 @@ struct PileCard: View {
                     .background(ScrollBanner())
             }
             .padding(.vertical, rim * 1.3)
-            .padding(.horizontal, rim * 0.4)
+            .padding(.horizontal, rim * 0.5)
         }
         .frame(width: width, height: height)
         .background(Theme.paper)
@@ -453,6 +457,27 @@ struct CostCoin: View {
                     .frame(width: size * 0.66, height: size)
             }
         }
+    }
+}
+
+/// A dark wooden pole with brass knobs, down the side of a card.
+struct CardPole: View {
+    let width: Double
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: width / 2)
+            .fill(LinearGradient(colors: [Color(hex: 0x8A5A32), Color(hex: 0x3B2414), Color(hex: 0x6A4224)],
+                                 startPoint: .leading, endPoint: .trailing))
+            .frame(width: width)
+            .overlay(alignment: .top) { knob }
+            .overlay(alignment: .bottom) { knob }
+    }
+
+    private var knob: some View {
+        Circle()
+            .fill(RadialGradient(colors: [Color(hex: 0xE8E2D2), Color(hex: 0x8C8577)], center: UnitPoint(x: 0.35, y: 0.3),
+                                 startRadius: 0, endRadius: width))
+            .frame(width: width * 1.8, height: width * 1.8)
     }
 }
 

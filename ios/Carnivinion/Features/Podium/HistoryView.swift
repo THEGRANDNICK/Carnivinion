@@ -5,6 +5,8 @@ import SwiftUI
 struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// With VoiceOver an armed delete waits until it is tapped again: reading the card takes longer than four seconds.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// The history shows only the favourites: the kingdoms kept by name and the starred games.
     @State private var favOnly = false
     /// The delete button tapped once: it reads "Wirklich löschen?" and disarms after four seconds (DESIGN §11).
@@ -48,7 +50,7 @@ struct HistoryView: View {
         .onChange(of: favOnly) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {
-            guard armed != nil else { return }
+            guard armed != nil, !voiceOver else { return }
             try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { armed = nil }
         }
@@ -90,7 +92,11 @@ struct HistoryView: View {
     /// First tap arms, second tap within four seconds deletes.
     private func sweepButton(_ sweep: Sweep, _ title: String) -> some View {
         Button(armed == sweep ? t("reallyDelete") : title) {
-            guard armed == sweep else { armed = sweep; return }
+            guard armed == sweep else {
+                armed = sweep
+                AccessibilityNotification.Announcement(t("reallyDelete")).post()
+                return
+            }
             armed = nil
             switch sweep {
             case .game(let id): model.deleteGame(id)

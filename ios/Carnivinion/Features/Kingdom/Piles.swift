@@ -76,11 +76,15 @@ struct PileCard: View {
     /// The art of a photographed card: below its name banner, above its text box, inside its frame.
     /// A fixed share of the picture, so a photo with a wide border or taken askew is cut a little off.
     static func art(of photo: UIImage) -> UIImage {
+        if let art = arts.object(forKey: photo) { return art }   // cut once, not on every redraw while scrolling
         guard let cg = photo.cgImage else { return photo }
         let w = Double(cg.width), h = Double(cg.height)
         let rect = CGRect(x: w * 0.075, y: h * 0.115, width: w * 0.85, height: h * 0.41).integral
-        return cg.cropping(to: rect).map { UIImage(cgImage: $0) } ?? photo
+        let art = cg.cropping(to: rect).map { UIImage(cgImage: $0) } ?? photo
+        arts.setObject(art, forKey: photo)
+        return art
     }
+    private static let arts = NSCache<UIImage, UIImage>()
 
     private var lockSize: CGFloat { width < 130 ? 24 : 30 }
 

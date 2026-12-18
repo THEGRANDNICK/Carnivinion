@@ -1,0 +1,196 @@
+import AppIntents
+import SwiftUI
+import WidgetKit
+
+/// One card on the home screen (#29): picked in the edit sheet, or a random one that changes at the chosen pace.
+struct CardWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "card", intent: SelectCardIntent.self, provider: CardProvider()) { entry in
+            CardWidgetView(card: entry.card)
+                .containerBackground(for: .widget) {
+                    LinearGradient(colors: [Color(red: 0.98, green: 0.96, blue: 0.91), Color(red: 0.95, green: 0.90, blue: 0.78)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+                .widgetURL(entry.card.flatMap { URL(string: "carnivinion://card?k=\($0.key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")") })
+        }
+        .configurationDisplayName(LocalizedStringResource("wCard"))
+        .description(LocalizedStringResource("wCardDesc"))
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: the edit sheet
+
+struct CardEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("wCard"))
+    static let defaultQuery = CardQuery()
+
+    var id: String
+    var name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+
+    init(_ card: CardWidgetDeck.Card) { (id, name) = (card.key, card.name) }
+}
+
+/// Searches the deck by German and English name.
+struct CardQuery: EntityStringQuery {
+    private var deck: CardWidgetDeck { CardWidgetDeck.read() ?? CardWidgetDeck() }
+
+    func entities(for identifiers: [String]) async throws -> [CardEntity] {
+        identifiers.compactMap { deck.card($0) }.map(CardEntity.init)
+    }
+
+    func entities(matching string: String) async throws -> [CardEntity] { deck.search(string).map(CardEntity.init) }
+
+    func suggestedEntities() async throws -> [CardEntity] { deck.cards.map(CardEntity.init) }
+}
+
+enum CardPace: String, AppEnum {
+    case hourly, threeHours, daily
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("wPace"))
+    static let caseDisplayRepresentations: [CardPace: DisplayRepresentation] = [
+        .hourly: DisplayRepresentation(title: LocalizedStringResource("paceHourly")),
+        .threeHours: DisplayRepresentation(title: LocalizedStringResource("pace3h")),
+        .daily: DisplayRepresentation(title: LocalizedStringResource("paceDaily")),
+    ]
+
+    var pace: CardWidgetDeck.Pace { CardWidgetDeck.Pace(rawValue: rawValue) ?? .daily }
+}
+
+struct SelectCardIntent: WidgetConfigurationIntent {
+    static let title = LocalizedStringResource("wCard")
+    static let description = IntentDescription(LocalizedStringResource("wCardDesc"))
+
+    @Parameter(title: LocalizedStringResource("wRandom"), default: true) var random: Bool
+    @Parameter(title: LocalizedStringResource("wCard")) var card: CardEntity?
+    @Parameter(title: LocalizedStringResource("wPace"), default: .daily) var pace: CardPace
+
+    static var parameterSummary: some ParameterSummary {
+        When(\.$random, .equalTo, true) {
+            Summary { \.$random; \.$pace }
+        } otherwise: {
+            Summary { \.$random; \.$card }
+        }
+    }
+}
+
+// MARK: the timeline
+
+struct CardEntry: TimelineEntry {
+    var date = Date()
+    var card: CardWidgetDeck.Card?
+}
+
+struct CardProvider: AppIntentTimelineProvider {
+    private static let sample = CardWidgetDeck.Card(key: "Village", name: "Dorf", names: ["Village", "Dorf"], cost: "3", potion: 0, debt: 0,
+                                                    types: "Aktion", box: "dominion", text: "+1 Karte\n+2 Aktionen")
+
+    func placeholder(in context: Context) -> CardEntry { CardEntry(card: Self.sample) }
+
+    func snapshot(for configuration: SelectCardIntent, in context: Context) async -> CardEntry {
+        entries(for: configuration, from: Date(), count: 1).first ?? CardEntry(card: Self.sample)
+    }
+
+    /// A random card fills a day ahead (a week when it changes daily), one entry per step: no reload needed in between.
+    func timeline(for configuration: SelectCardIntent, in context: Context) async -> Timeline<CardEntry> {
+        guard configuration.random else { return Timeline(entries: entries(for: configuration, from: Date(), count: 1), policy: .never) }
+        let count = configuration.pace == .daily ? 7 : 24
+        return Timeline(entries: entries(for: configuration, from: Date(), count: count), policy: .atEnd)
+    }
+
+    private func entries(for configuration: SelectCardIntent, from date: Date, count: Int) -> [CardEntry] {
+        let deck = CardWidgetDeck.read() ?? CardWidgetDeck()
+        guard configuration.random else {
+            return [CardEntry(date: date, card: configuration.card.flatMap { deck.card($0.id) } ?? deck.random(step: 0))]
+        }
+        let pace = configuration.pace.pace
+        var entries = [CardEntry(date: date, card: deck.random(step: CardWidgetDeck.step(at: date, pace: pace)))]
+        var next = CardWidgetDeck.nextChange(after: date, pace: pace)
+        while entries.count < count {
+            entries.append(CardEntry(date: next, card: deck.random(step: CardWidgetDeck.step(at: next, pace: pace))))
+            next = CardWidgetDeck.nextChange(after: next, pace: pace)
+        }
+        return entries
+    }
+}
+
+// MARK: the look
+
+/// The card like a pile on the table: name on top, the expansion's emblem, cost coin and type line; medium also the text.
+struct CardWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let card: CardWidgetDeck.Card?
+
+    var body: some View {
+        if let card {
+            if family == .systemSmall {
+                face(card)
+            } else {
+                HStack(spacing: 12) {
+                    face(card).frame(maxWidth: 140)
+                    Text(card.text)
+                        .font(.custom("Alegreya Sans", size: 13).bold())
+                        .foregroundStyle(ink)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+            }
+        } else {
+            Text(LocalizedStringResource("wCardEmpty"))
+                .font(.custom("Alegreya Sans", size: 14).bold()).foregroundStyle(muted).multilineTextAlignment(.center)
+        }
+    }
+
+    private func face(_ card: CardWidgetDeck.Card) -> some View {
+        VStack(spacing: 4) {
+            Text(card.name)
+                .font(.custom("Grenze Gotisch", size: 20).weight(.heavy))
+                .foregroundStyle(ink)
+                .lineLimit(1).minimumScaleFactor(0.5)
+            emblem(card.box)
+            Spacer(minLength: 0)
+            HStack(spacing: 4) {
+                cost(card)
+                Text(card.types)
+                    .font(.custom("Alegreya Sans", size: 12).bold())
+                    .foregroundStyle(muted)
+                    .lineLimit(2).minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func emblem(_ box: String) -> some View {
+        if UIImage(named: "emblem-\(box)") != nil {
+            Image("emblem-\(box)").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
+        } else {
+            Image(systemName: "crown.fill").font(.system(size: 34)).foregroundStyle(gold).frame(height: 56).accessibilityHidden(true)
+        }
+    }
+
+    /// Coins, then debt, then potion, as on the table.
+    @ViewBuilder private func cost(_ card: CardWidgetDeck.Card) -> some View {
+        HStack(spacing: 2) {
+            if !card.cost.isEmpty, card.cost != "0" || (card.debt == 0 && card.potion == 0) {
+                badge(card.cost, fill: gold, text: ink)
+            }
+            if card.debt > 0 { badge("\(card.debt)", fill: red, text: .white) }
+            if card.potion > 0 {
+                Image(systemName: "flask.fill").font(.system(size: 13)).foregroundStyle(blue).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func badge(_ value: String, fill: Color, text: Color) -> some View {
+        Text(value)
+            .font(.custom("Grenze Gotisch", size: 14).weight(.heavy))
+            .foregroundStyle(text)
+            .minimumScaleFactor(0.6)
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(fill))
+            .overlay(Circle().strokeBorder(ink.opacity(0.4), lineWidth: 1))
+    }
+}

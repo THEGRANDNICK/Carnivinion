@@ -68,6 +68,13 @@ struct RootView: View {
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
         // joining a sync or merging results from outside asks first: any app or page can open such a link
         .onOpenURL { url in
+            // the "Card" widget: carnivinion://card?k=<card key> opens that card
+            if url.host() == "card", let key = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "k" })?.value {
+                model.tab = .kingdom
+                model.cardRequested = key
+                return
+            }
             let text = url.absoluteString
             let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
             if asks { askedLink = text } else { Task { await openLink(text) } }

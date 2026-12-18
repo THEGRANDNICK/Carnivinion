@@ -61,6 +61,11 @@ targets:
       - CarnivinionWidget
       - Carnivinion/Engine/PodiumSnapshot.swift
       - Carnivinion/Engine/Podium.swift
+      - Carnivinion/Engine/CardWidgetDeck.swift   # the "Card" widget's deck, written by the app
+      - path: Carnivinion/Resources/Localizable.xcstrings   # the edit sheet's words
+        buildPhase: resources
+      - path: Carnivinion/Resources/Emblems.xcassets
+        buildPhase: resources
       - path: Carnivinion/Resources/Fonts/GrenzeGotisch.ttf
         buildPhase: resources
       - path: Carnivinion/Resources/Fonts/AlegreyaSans-Bold.ttf

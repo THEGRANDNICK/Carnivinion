@@ -47,6 +47,10 @@ struct KingdomView: View {
             moreOpen = true
         }
         .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
+        .onChange(of: model.cardRequested, initial: true) {
+            if let key = model.cardRequested, model.data.cards[key] != nil { shownCard = CardKey(id: key) }
+            model.cardRequested = nil
+        }
         .sensoryFeedback(.success, trigger: flow.celebration)
         .onChange(of: awake, initial: true) { UIApplication.shared.isIdleTimerDisabled = awake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }

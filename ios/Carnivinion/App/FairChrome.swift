@@ -276,6 +276,9 @@ struct Garland: View {
 /// and the round red "Go" that deals a new kingdom from wherever you are.
 struct FairTabBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
+    /// The Go was held for the boxes; its release then deals nothing.
+    @State private var goHeld: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A phone turned sideways (#22): the label beside the icon, a lower bar.
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -356,6 +359,8 @@ struct FairTabBar: View {
     private var goButton: some View {
         let size: CGFloat = sizeClass == .compact ? 46 : 64
         return Button {
+            // a long press already went to the boxes: its release is no tap
+            if let held = goHeld { goHeld = nil; if Date().timeIntervalSince(held) < 5 { return } }
             FairAudio.shared.play(.tap)
             model.tab = .kingdom
             model.goDeal = true
@@ -372,9 +377,23 @@ struct FairTabBar: View {
                 .shadow(color: Theme.shade.opacity(0.45), radius: 4, y: 4)
         }
         .buttonStyle(PressStyle())
+        // held: back to the expansions to tap, the way "Mehr › Erweiterungen" goes
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+            goHeld = Date()
+            toBoxes()
+        })
+        .sensoryFeedback(.impact, trigger: goHeld) { _, held in held != nil }
+        .accessibilityAction(named: t("st2")) { toBoxes() }
         .frame(maxWidth: 180)
         .offset(y: sizeClass == .compact ? -8 : -18)
         .accessibilityIdentifier("tab-go")
+    }
+
+    private func toBoxes() {
+        guard !flow.busy else { return }
+        FairAudio.shared.play(.tap)
+        model.tab = .kingdom
+        flow.startManual()
     }
 }
 

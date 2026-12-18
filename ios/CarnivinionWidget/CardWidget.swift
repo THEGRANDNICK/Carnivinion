@@ -191,7 +191,19 @@ struct CardWidgetView: View {
         Image(uiImage: photo).resizable().scaledToFit()
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
-            .overlay(alignment: .bottomLeading) { cost(card).padding(5) }   // the cost sits lower on the card, cut off above
+            .overlay(alignment: .bottomLeading) {
+                // cost and type sit lower on the card, cut off above: shown on the picture instead
+                HStack(spacing: 4) {
+                    cost(card)
+                    Text(card.types)
+                        .font(.custom("Alegreya Sans", size: 12).bold())
+                        .foregroundStyle(ink)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.white.opacity(0.85), in: Capsule())
+                }
+                .padding(5)
+            }
             .accessibilityLabel(card.name)
     }
 

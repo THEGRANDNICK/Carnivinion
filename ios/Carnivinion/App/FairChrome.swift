@@ -186,16 +186,20 @@ struct FairHeader: View {
 struct LanguageMenu<Chip: View>: View {
     @Environment(AppModel.self) private var model
     @ViewBuilder let label: Chip
+    @State private var open = false
 
     var body: some View {
-        Menu {
-            ForEach([("de", "Deutsch"), ("en", "English")], id: \.0) { code, name in
-                Button { FairAudio.shared.play(.wood(on: true)); model.setLanguage(code) } label: {
-                    if Lang.code == code { SwiftUI.Label(name, systemImage: "checkmark") } else { Text(name) }
+        Button { open = true } label: { label }
+            .accessibilityLabel(t("language"))
+            .accessibilityValue(Lang.code == "en" ? "English" : "Deutsch")
+            .fairMenu($open, title: t("language")) {
+                [("de", "Deutsch"), ("en", "English")].map { code, name in
+                    FairChoice(id: "lang-" + code, title: name, current: Lang.code == code) {
+                        FairAudio.shared.play(.wood(on: true))
+                        model.setLanguage(code)
+                    }
                 }
             }
-        } label: { label }
-        .accessibilityLabel(t("language"))
     }
 }
 

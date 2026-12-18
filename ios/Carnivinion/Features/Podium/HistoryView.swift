@@ -41,11 +41,12 @@ struct HistoryView: View {
                 }
             }
         })
-        .alert(t("favName"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
-               presenting: renaming) { favorite in
-            TextField(t("favName"), text: $newName)
-            Button(t("cancel"), role: .cancel) {}
-            Button(t("renameDo")) { rename(favorite.id) }
+        // a small parchment sheet with the name, not a system alert
+        .sheet(item: $renaming) { favorite in
+            FairSmallSheet(title: t("favName")) {
+                TextField(t("favName"), text: $newName).fairField().submitLabel(.done).onSubmit { rename(favorite.id) }
+                Button(t("renameDo")) { rename(favorite.id) }.buttonStyle(StallButtonStyle(current: true))
+            }
         }
         .onChange(of: favOnly) { armed = nil }
         .onDisappear { armed = nil }
@@ -206,6 +207,7 @@ struct HistoryView: View {
     private func rename(_ id: UUID) {
         guard let i = model.settings.favorites.firstIndex(where: { $0.id == id }) else { return }
         model.settings.favorites[i].name = newName.trimmingCharacters(in: .whitespaces)
+        renaming = nil
     }
 
     /// In the favourites "Löschen" only takes the star away; in the history the game goes (armed first).

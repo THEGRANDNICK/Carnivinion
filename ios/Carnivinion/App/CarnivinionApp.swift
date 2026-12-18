@@ -72,10 +72,10 @@ struct RootView: View {
             let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
             if asks { askedLink = text } else { Task { await openLink(text) } }
         }
-        .confirmationDialog(t("openLinkAsk"), isPresented: Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }),
-                            titleVisibility: .visible) {
-            Button(t("openLinkYes")) { if let text = askedLink { Task { await openLink(text) } } }
-            Button(t("cancel"), role: .cancel) {}
+        .fairMenu(Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }), title: t("openLinkAsk")) {
+            let text = askedLink
+            return [FairChoice(id: "openLinkYes", title: t("openLinkYes")) { if let text { Task { await openLink(text) } } },
+                    FairChoice(id: "cancel", title: t("cancel")) {}]
         }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task(id: model.syncWanted) {

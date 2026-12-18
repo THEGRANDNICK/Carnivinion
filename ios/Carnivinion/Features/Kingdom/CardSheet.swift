@@ -17,6 +17,9 @@ struct CardSheet: View {
     @State private var shown: String?
     @State private var camera = false
     @State private var picking = false
+    /// The fair's choice sheets of "Photo ▾" and "…".
+    @State private var photoOpen = false
+    @State private var moreOpen = false
 
     var body: some View {
         NavigationStack {
@@ -165,21 +168,16 @@ struct CardSheet: View {
     /// (web `addPhoto`, `replacePhoto`, `fromGallery`, `removePhoto`).
     private var photoButtons: some View {
         let target = target, has = assets.keys.contains(target)
-        return Menu {
-            if CameraPicker.available {
-                Button(t(has ? "replacePhoto" : "addPhoto") + (items.count > 1 ? " – " + name(target) : ""), systemImage: "camera") {
-                    camera = true
-                }
-            }
-            Button(t("fromGallery"), systemImage: "photo.on.rectangle") { picking = true }
-            if has {
-                Button(t("removePhoto"), systemImage: "trash", role: .destructive) { assets.remove(target) }
-            }
-        } label: {
-            Text(t("photoMenu") + " ▾")
-        }
-        .menuStyle(.button)
+        let photo = t(has ? "replacePhoto" : "addPhoto") + (items.count > 1 ? " – " + name(target) : "")
+        return Button(t("photoMenu") + " ▾") { photoOpen = true }
         .buttonStyle(StallButtonStyle())
+        .fairMenu($photoOpen, title: t("photoMenu")) {
+            var rows: [FairChoice] = []
+            if CameraPicker.available { rows.append(FairChoice(id: "camera", title: photo) { camera = true }) }
+            rows.append(FairChoice(id: "fromGallery", title: t("fromGallery")) { picking = true })
+            if has { rows.append(FairChoice(id: "removePhoto", title: t("removePhoto"), danger: true) { assets.remove(target) }) }
+            return rows
+        }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .camera(isPresented: $camera) { save($0, for: target) }
         .onChange(of: picked) {
@@ -205,22 +203,22 @@ struct CardSheet: View {
                 model.replace(key)
                 dismiss()
             }
-            Menu {
-                Button(t("replaceWith"), systemImage: "list.bullet") { choosing = true }
-                Button(t(kept ? "unkeep" : "keep"), systemImage: kept ? "lock.open" : "lock") {
-                    FairAudio.shared.play(.wood(on: !kept))
-                    model.toggleLock(key)
-                }
-                Button(model.settings.blocked.contains(key) ? t("unblock") : t("block"), systemImage: "nosign", role: .destructive) {
-                    model.toggleBlock(key)
-                    dismiss()
-                }
-            } label: {
+            Button { moreOpen = true } label: {
                 Text(Image(systemName: "ellipsis")).accessibilityHidden(true)   // in a text line: as tall as "Replace" beside it
             }
             .accessibilityLabel(t("more"))
+            .fairMenu($moreOpen, title: model.cardName(key)) {
+                [FairChoice(id: "replaceWith", title: t("replaceWith")) { choosing = true },
+                 FairChoice(id: "keep", title: t(kept ? "unkeep" : "keep")) {
+                     FairAudio.shared.play(.wood(on: !kept))
+                     model.toggleLock(key)
+                 },
+                 FairChoice(id: "block", title: model.settings.blocked.contains(key) ? t("unblock") : t("block"), danger: true) {
+                     model.toggleBlock(key)
+                     dismiss()
+                 }]
+            }
         }
-        .menuStyle(.button)
         .buttonStyle(StallButtonStyle())
         .sheet(isPresented: $choosing, onDismiss: {
             guard let chosen else { return }

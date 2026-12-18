@@ -2914,13 +2914,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merken"
+            "value": "Favorit"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save"
+            "value": "Favorite"
           }
         }
       }
@@ -2954,7 +2954,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No favourites yet. Tap the star next to a game to keep it."
+            "value": "No favorites yet. Tap the star next to a game to keep it."
           }
         }
       }
@@ -3118,7 +3118,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu den Einstellungen"
+            "value": "Zu den Optionen"
           }
         },
         "en": {
@@ -4971,7 +4971,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle den Modus für die nächsten Runden. Mehr Optionen in den Einstellungen."
+            "value": "Wähle den Modus für die nächsten Runden. Mehr unter Optionen."
           }
         },
         "en": {
@@ -5396,7 +5396,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle zuerst unter Einstellungen die Boxen, die ihr besitzt."
+            "value": "Wähle zuerst unter Optionen die Boxen, die ihr besitzt."
           }
         },
         "en": {
@@ -5413,13 +5413,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe bei einem Königreich auf „Merken“, um es hier abzulegen."
+            "value": "Tippe bei einem Königreich auf „Favorit“, um es hier abzulegen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap “Save” on a kingdom to keep it here."
+            "value": "Tap “Favorite” on a kingdom to keep it here."
           }
         }
       }
@@ -5515,7 +5515,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Einstellungen → Bilder & Regeln."
+            "value": "Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Optionen → Bilder & Regeln."
           }
         },
         "en": {
@@ -8904,7 +8904,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skip"
+            "value": "No result"
           }
         }
       }
@@ -10190,13 +10190,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zufall"
+            "value": "Glücksrad"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Random"
+            "value": "Wheel of fortune"
           }
         }
       }
@@ -10275,13 +10275,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion stellt euch ein Dominion-Königreich aus euren Boxen auf einen echten Spieltisch – mit Glücksrad und Dosenwerfen zum Spaß. Hier eine kurze Tour."
+            "value": "Carnivinion stellt euch ein Dominion-Königreich aus euren Boxen auf einen echten Spieltisch – mit Glücksrad und Boxenwerfen zum Spaß. Hier eine kurze Tour."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carnivinion deals you a Dominion kingdom from your boxes onto a real table – with a wheel of fortune and a can toss for fun. Here is a quick tour."
+            "value": "Carnivinion deals you a Dominion kingdom from your boxes onto a real table – with a wheel of fortune and a box toss for fun. Here is a quick tour."
           }
         }
       }
@@ -10989,7 +10989,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Promos und Feinheiten findest du später in den Einstellungen."
+            "value": "Promos und Feinheiten findest du später in den Optionen."
           }
         },
         "en": {

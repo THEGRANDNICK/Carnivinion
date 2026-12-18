@@ -29,7 +29,7 @@ final class DrawUITests: XCTestCase {
 
     /// From the box grid through "More" to the wheel, then spin, box toss and the table with its result sheet.
     private func spinToTable(_ app: XCUIApplication) {
-        let more = app.buttons["moreMenu"]   // a round starts with the boxes to tap; "Random" is in the "More" menu
+        let more = app.buttons["moreMenu"]   // a round starts with the boxes to tap; the wheel of fortune is in the "More" menu
         if !more.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table: the name leads home
             app.buttons["Carnivinion"].tap()
             let noResult = app.buttons["askResNo"]

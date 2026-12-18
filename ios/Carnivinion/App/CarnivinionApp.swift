@@ -65,7 +65,7 @@ struct RootView: View {
         .id(model.settings.language)   // every text is read again in the new language
         .environment(\.locale, Locale(identifier: Lang.code))
         .font(.text(17))
-        .tint(Theme.red)
+        .tint(Theme.redText)   // the lighter red at night, or links and controls sink into the dark
         .preferredColorScheme(model.settings.appearance.colorScheme)
         .onChange(of: model.settings) { model.save() }
         .onChange(of: model.history) { model.save() }

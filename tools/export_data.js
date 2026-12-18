@@ -131,7 +131,9 @@ const ART = {
   brand: [sized(grab(/class="brand"[^>]*>\s*(<svg.*?<\/svg>)/), 40, 40), null],
   lock: [sized(paint(constLine('LOCKSVG'), LIGHT, null).replace(/#2B2118/g, '#FFFFFF'), 24, 24), null],
   unlock: [sized(paint(constLine('UNLOCKSVG'), LIGHT, 'muted'), 24, 24), null],
-  reload: [sized(paint(constLine('RELOADSVG'), LIGHT, null).replace(/#2B2118/g, '#3A2618'), 24, 24), null],
+  // the dark arrow turns light at night, as on the web (currentColor), or it vanishes on the dark stall
+  reload: [sized(paint(constLine('RELOADSVG'), LIGHT, null).replace(/#2B2118/g, '#3A2618'), 24, 24),
+    sized(paint(constLine('RELOADSVG'), DARK, 'ink'), 24, 24)],
   tankard: [sized(grab(/<div class="p-tank">(<svg.*?<\/svg>)/), 120, 60), null],
   puddle: [sized(grab(/<div class="p-puddle">(<svg.*?<\/svg>)/), 200, 40), null],
   coins: [sized(grab(/<div class="p-coins">(<svg.*?<\/svg>)/), 54, 40), null],

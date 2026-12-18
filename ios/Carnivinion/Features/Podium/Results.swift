@@ -565,7 +565,7 @@ struct FameSheet: View {
                     Medal(id: item.id, size: 46)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).font(.fair(18))
-                        Text(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.red)
+                        Text(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.redText)
                         Text(t("b_\(item.id)D")).font(.text(13.5)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

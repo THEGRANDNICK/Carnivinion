@@ -3,6 +3,16 @@
     {
       "filename": "reload.svg",
       "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "reload-dark.svg",
+      "idiom": "universal"
     }
   ],
   "info": {

@@ -63,9 +63,11 @@ struct PileCard: View {
     }
 
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
+    /// Not a related card's: a Prize does not borrow Tournament's picture, nor Madman Hermit's.
     private func picture(_ card: Card?) -> UIImage? {
-        assets.image(pile.card) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
+        assets.image(pile.card)
             ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
+            ?? (pile.card == "Trash" ? assets.setupImage("trash") : nil)
     }
 
     /// The art of a photographed card: below its name banner, above its text box, inside its frame.
@@ -99,7 +101,10 @@ struct PileCard: View {
                 if let photo = picture(card) {
                     // only the art of the player's own picture (its name and text are on the pile already),
                     // filling the art box; the box emblem small on the right; a tap shows the whole picture
-                    Color.clear.overlay { Image(uiImage: Self.art(of: photo)).resizable().scaledToFill() }
+                    // landscape cards keep the whole picture, kept to the top: their art sits differently
+                    Color.clear.overlay(alignment: wide ? .top : .center) {
+                        Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
+                    }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
                             if let box = model.data.boxID(of: pile.card) {
@@ -204,13 +209,15 @@ func tilt(_ tag: String) -> Double {
 
 /// A mat as a green felt board with a gold edge (web `.matpiece`).
 struct MatPiece: View {
+    @Environment(Assets.self) private var assets
     let pile: Pile
     let width: CGFloat
 
     var body: some View {
         let name = t(pile.name ?? pile.card)
+        let photo = assets.setupImage(String(pile.card.dropFirst(5)))   // web `setupPhoto`: the player's picture of the mat
         VStack(spacing: 6) {
-            Text(name)
+            Text(photo == nil ? name : "")
                 .font(.fair(min(20.8, max(15.2, width * 0.075))))
                 .foregroundStyle(Theme.paleGold)
                 .multilineTextAlignment(.center)
@@ -219,6 +226,7 @@ struct MatPiece: View {
                 .frame(width: width, height: width * 9 / 16)
                 .background(RadialGradient(colors: [Color(hex: 0x5E7D48), Color(hex: 0x3F5A30), Color(hex: 0x2E4424)],
                                            center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: width * 0.6))
+                .overlay { if let photo { Image(uiImage: photo).resizable().scaledToFill() } }
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.wood, lineWidth: 4))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.gold, lineWidth: 2).padding(4))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -237,6 +245,7 @@ struct MatPiece: View {
 
 /// Tokens as a stack of gold coins (web `.tokpiece`).
 struct TokenPiece: View {
+    @Environment(Assets.self) private var assets
     let pile: Pile
     let width: CGFloat
 
@@ -246,7 +255,9 @@ struct TokenPiece: View {
         let size = width * 0.78
         VStack(spacing: 6) {
             ZStack {
-                if key.hasPrefix("adv") && key != "adv" {
+                if let photo = assets.setupImage(key) {   // web `setupPhoto`: the player's picture of the token
+                    Image(uiImage: photo).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+                } else if key.hasPrefix("adv") && key != "adv" {
                     Text(label(key, name: name))
                         .font(.card(min(16, max(11.5, width * 0.12))))
                         .foregroundStyle(Theme.goldInk)

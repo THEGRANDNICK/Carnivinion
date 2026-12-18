@@ -42,6 +42,9 @@ final class Assets {
         return image
     }
 
+    /// The player's picture of a mat or token on the table (`exile`, `trash` …), from the `setup:` pictures.
+    func setupImage(_ piece: String) -> UIImage? { SetupPhoto.key(for: piece, in: keys).flatMap(image) }
+
     func url(_ key: String) -> URL {
         let name = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
         return directory.appendingPathComponent(name + (key.hasPrefix("rule:") ? ".pdf" : ".jpg"))

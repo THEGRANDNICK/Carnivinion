@@ -57,10 +57,10 @@ final class LandscapeUITests: XCTestCase {
         close.tap()
         app.buttons["tab-saved"].tap()
         keep("land-saved")
-        // History left the tab bar for the Podium and "More"; sideways the stall sits below the fold
+        // History left the tab bar: sideways it opens from "Mehr" (the Podium's stall is tested upright in TabsUITests)
+        app.buttons["tab-more"].tap()
         let toHistory = app.buttons["toHistory"]
         XCTAssertTrue(toHistory.waitForExistence(timeout: 5))
-        for _ in 0..<4 where !toHistory.isHittable { app.swipeUp() }
         toHistory.tap()
         XCTAssertTrue(app.buttons["closeHistory"].waitForExistence(timeout: 5))
         sleep(1)

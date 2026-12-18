@@ -25,6 +25,9 @@ targets:
         CFBundleDisplayName: Carnivinion
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:   # the crown on the sky while the app starts; the app's own splash takes over from it
+          UIColorName: LaunchBackground
+          UIImageName: Splash
         CFBundleURLTypes:   # carnivinion://…#c=… opens a kingdom, #s= results, #y= the friends sync
           - CFBundleURLName: de.nicolasvogt.carnivinion
             CFBundleURLSchemes: [carnivinion]
@@ -37,7 +40,6 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Carnivinion
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.board-games
         INFOPLIST_KEY_NSCameraUsageDescription: "Carnivinion liest mit der Kamera QR-Codes und die Kartennamen auf dem Tisch und macht Fotos von deinen Karten und Boxen."
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO   # only HTTPS: no export-compliance question for each TestFlight build
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight   # sideways with a compact header (#22)

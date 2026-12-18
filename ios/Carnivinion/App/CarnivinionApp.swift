@@ -6,6 +6,8 @@ struct CarnivinionApp: App {
     @State private var flow: DrawFlow
     @State private var assets = Assets()
     @State private var friends = FriendsSync()
+    /// The splash at start; UI tests skip it with the tour (`-noTour`), so nothing covers the tabs.
+    @State private var splash = !ProcessInfo.processInfo.arguments.contains("-noTour")
 
     init() {
         Theme.registerFonts()
@@ -22,6 +24,9 @@ struct CarnivinionApp: App {
                 .environment(flow)
                 .environment(assets)
                 .environment(friends)
+                .overlay {
+                    if splash { SplashView { withAnimation(.easeOut(duration: 0.35)) { splash = false } }.transition(.opacity) }
+                }
         }
     }
 }

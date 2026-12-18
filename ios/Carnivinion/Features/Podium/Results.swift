@@ -214,16 +214,26 @@ struct PodiumStandings: View {
             EmptyState(icon: "crown", text: t("podiumEmpty"))
         } else {
             VStack(spacing: Theme.Space.m) {
-                ZStack {
-                    HStack(alignment: .bottom, spacing: Theme.Space.s) {
-                        ForEach([1, 0, 2], id: \.self) { place in
-                            stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
+                if ranked.isEmpty {
+                    // no pale stands before anyone is ranked: one sentence says when the podium fills
+                    Text(t("podiumWaiting", ["n": "\(Podium.minGames)"]))
+                        .font(.fair(22))
+                        .foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.center)
+                        .halo()
+                        .padding(.vertical, Theme.Space.l)
+                } else {
+                    ZStack {
+                        HStack(alignment: .bottom, spacing: Theme.Space.s) {
+                            ForEach([1, 0, 2], id: \.self) { place in
+                                stand(place < ranked.count ? ranked[place] : nil, place: place + 1, titles: titles)
+                            }
                         }
+                        Confetti(trigger: celebration)
                     }
-                    Confetti(trigger: celebration)
                 }
                 Panel {
-                    tableRow(["#", "", t("scoreCol"), t("wins"), t("games"), t("best")], header: true)
+                    tableRow(["#", "", t("scoreCol"), t("colWins"), t("colGames"), t("colBest")], header: true)
                     ForEach(Array(ranked.enumerated()), id: \.element.name) { index, s in
                         Button { show(.player(s.name)) } label: {
                             tableRow(["\(index + 1)", s.name, percent(s.score), "\(s.wins)", "\(s.games)", best(s.best)],

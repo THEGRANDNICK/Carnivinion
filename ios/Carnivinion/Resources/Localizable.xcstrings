@@ -1973,6 +1973,40 @@
         }
       }
     },
+    "colBest": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestwert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best"
+          }
+        }
+      }
+    },
+    "colGames": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Games"
+          }
+        }
+      }
+    },
     "colPart": {
       "extractionState": "manual",
       "localizations": {
@@ -1986,6 +2020,23 @@
           "stringUnit": {
             "state": "translated",
             "value": ", {v} Colonies"
+          }
+        }
+      }
+    },
+    "colWins": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siege"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wins"
           }
         }
       }
@@ -6916,6 +6967,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Performance compares your wins with what you'd expect: in a 2-player game everyone wins half the time, in a 4-player game a quarter. 100 % means exactly as expected, 150 % half again as many wins. Shared wins are split. Everyone starts with a cushion of 2 average wins, so a few lucky games don't decide everything – and the podium only ranks players with at least 3 games."
+          }
+        }
+      }
+    },
+    "podiumWaiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Podium füllt sich, sobald jemand {n} Spiele gespielt hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The podium fills up once someone has played {n} games."
           }
         }
       }

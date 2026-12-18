@@ -130,7 +130,9 @@ struct FairHeader: View {
             // the fair music on or off in one tap; its volume is in Optionen
             Button { model.settings.music.toggle() } label: {
                 Image("lute").resizable().frame(width: 24, height: 24)
-                    .opacity(model.settings.music ? 1 : 0.4)
+                    // off: grey and a little lighter, still as dark as the muted ink (≥ 4.5 : 1), not a pale ghost
+                    .grayscale(model.settings.music ? 0 : 1)
+                    .opacity(model.settings.music ? 1 : 0.7)
                     .frame(width: 40, height: 40)
                     .background(Theme.surface)
                     .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }

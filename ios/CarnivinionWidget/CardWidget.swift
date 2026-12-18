@@ -177,8 +177,14 @@ struct CardWidgetView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Only the top of the player's own picture: the card's title and its art, without the rules text below.
     private func photo(_ card: CardWidgetDeck.Card) -> UIImage? {
-        CardWidgetDeck.pictures.flatMap { UIImage(contentsOfFile: CardWidgetDeck.pictureFile(card.key, in: $0).path) }
+        guard let folder = CardWidgetDeck.pictures,
+              let whole = UIImage(contentsOfFile: CardWidgetDeck.pictureFile(card.key, in: folder).path),
+              let cg = whole.cgImage,
+              let top = cg.cropping(to: CGRect(x: 0, y: 0, width: cg.width, height: Int(Double(cg.height) * 0.54)))
+        else { return nil }
+        return UIImage(cgImage: top)
     }
 
     private func picture(_ photo: UIImage, of card: CardWidgetDeck.Card) -> some View {

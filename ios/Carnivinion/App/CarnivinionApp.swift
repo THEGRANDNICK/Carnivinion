@@ -85,6 +85,8 @@ struct RootView: View {
                     FairChoice(id: "cancel", title: t("cancel")) {}]
         }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
+        // the Card widget shows the players' own card pictures too (#36)
+        .task(id: assets.keys) { await assets.shareWithWidget() }
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
             if !Task.isCancelled { await friends.sync(model) }

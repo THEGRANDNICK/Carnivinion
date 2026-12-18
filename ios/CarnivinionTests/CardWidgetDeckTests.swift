@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Testing
 @testable import Carnivinion
 
@@ -45,5 +46,28 @@ struct CardWidgetDeckTests {
             let shown = (round * 4..<round * 4 + 4).compactMap { deck.random(step: $0)?.key }
             #expect(Set(shown).count == 4)
         }
+    }
+}
+
+/// The players' own card pictures go small into the widget's folder, and leave it when removed (#36).
+@MainActor struct WidgetPictureTests {
+    @Test func cardPicturesAreSharedAndRemoved() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let assets = Assets(directory: root.appendingPathComponent("Assets"))
+        let jpeg = try #require(UIGraphicsImageRenderer(size: CGSize(width: 800, height: 1200)).image { context in
+            UIColor.red.setFill(); context.fill(CGRect(x: 0, y: 0, width: 800, height: 1200))
+        }.jpegData(compressionQuality: 0.8))
+        #expect(await assets.putPicture(jpeg, for: "Village"))
+        #expect(await assets.putPicture(jpeg, for: "box:dominion"))
+        let folder = root.appendingPathComponent("widget")
+        await assets.shareWithWidget(folder)
+        let file = CardWidgetDeck.pictureFile("Village", in: folder)
+        let shared = try #require(UIImage(contentsOfFile: file.path))
+        #expect(max(shared.size.width, shared.size.height) <= 300)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [file.lastPathComponent])
+        assets.remove("Village")
+        await assets.shareWithWidget(folder)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 }

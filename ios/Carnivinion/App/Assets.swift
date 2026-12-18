@@ -2,6 +2,7 @@ import Foundation
 import ImageIO
 import Observation
 import UIKit
+import WidgetKit
 
 /// Card pictures, box covers and icons, setup pieces and rulebook PDFs the user imported (web `PH` / IndexedDB "kr-photos"):
 /// one file each under Application Support/Assets, named by its web key. Everything stays on the device.
@@ -78,6 +79,34 @@ final class Assets {
         }.value
         if saved { stored(key) }
         return saved
+    }
+
+    /// The card pictures, 300 points small, into the app group for the Card widget (#36); removed ones go there too.
+    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures) async {
+        guard let folder else { return }
+        let cards = keys.filter { !$0.contains(":") || $0.hasPrefix("custom:") }   // cards; boxes, icons, rulebooks carry a prefix
+        let sources = Dictionary(uniqueKeysWithValues: cards.map { ($0, url($0)) })
+        let changed = await Task.detached { () -> Bool in
+            let manager = FileManager.default
+            try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
+            var changed = false
+            let there = Set((try? manager.contentsOfDirectory(atPath: folder.path)) ?? [])
+            for (key, source) in sources {
+                let file = CardWidgetDeck.pictureFile(key, in: folder)
+                let newer = (try? source.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                let made = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                guard !there.contains(file.lastPathComponent) || newer > made,
+                      let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 300) else { continue }
+                changed = (try? small.write(to: file, options: .atomic)) != nil || changed
+            }
+            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent })
+            for name in there.subtracting(wanted) {
+                try? manager.removeItem(at: folder.appendingPathComponent(name))
+                changed = true
+            }
+            return changed
+        }.value
+        if changed { WidgetCenter.shared.reloadTimelines(ofKind: "card") }
     }
 
     func remove(_ key: String) {

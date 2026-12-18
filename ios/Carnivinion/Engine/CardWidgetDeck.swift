@@ -39,6 +39,16 @@ struct CardWidgetDeck: Codable, Equatable {
 
     func card(_ key: String) -> Card? { cards.first { $0.key == key } }
 
+    /// The player's own card pictures, small, for the widget (#36): one file a card, named by its key.
+    static var pictures: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: PodiumSnapshot.group)?
+            .appendingPathComponent("widget-pictures", isDirectory: true)
+    }
+
+    static func pictureFile(_ key: String, in folder: URL) -> URL {
+        folder.appendingPathComponent((key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key) + ".jpg")
+    }
+
     /// The cards whose German or English name contains the text, ignoring case and accents; all for an empty text.
     func search(_ text: String) -> [Card] {
         let wanted = text.trimmingCharacters(in: .whitespaces)

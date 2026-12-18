@@ -149,8 +149,17 @@ struct CardWidgetView: View {
                 .font(.custom("Grenze Gotisch", size: 20).weight(.heavy))
                 .foregroundStyle(ink)
                 .lineLimit(1).minimumScaleFactor(0.5)
-            emblem(card.box)
-            Spacer(minLength: 0)
+            if let folder = CardWidgetDeck.pictures,
+               let photo = UIImage(contentsOfFile: CardWidgetDeck.pictureFile(card.key, in: folder).path) {
+                // the player's own picture (#36), the emblem small on it
+                Image(uiImage: photo).resizable().scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(alignment: .topTrailing) { emblem(card.box, size: 22).padding(3) }
+            } else {
+                emblem(card.box)
+                Spacer(minLength: 0)
+            }
             HStack(spacing: 4) {
                 cost(card)
                 Text(card.types)
@@ -163,11 +172,11 @@ struct CardWidgetView: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func emblem(_ box: String) -> some View {
+    @ViewBuilder private func emblem(_ box: String, size: CGFloat = 56) -> some View {
         if UIImage(named: "emblem-\(box)") != nil {
-            Image("emblem-\(box)").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
+            Image("emblem-\(box)").resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
         } else {
-            Image(systemName: "crown.fill").font(.system(size: 34)).foregroundStyle(gold).frame(height: 56).accessibilityHidden(true)
+            Image(systemName: "crown.fill").font(.system(size: size * 0.6)).foregroundStyle(gold).frame(height: size).accessibilityHidden(true)
         }
     }
 

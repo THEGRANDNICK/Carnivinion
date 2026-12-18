@@ -113,7 +113,8 @@ struct PileCard: View {
                 .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.ink)
-                .padding(.horizontal, card == nil ? 4 : coin + 3)
+                // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
+                .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
         }
@@ -378,9 +379,18 @@ struct CostCoin: View {
     let card: Card
     var size = 30.0
 
+    /// The coin is left out when debt alone is the cost.
+    static func showsCoin(_ card: Card) -> Bool { card.c != nil && (card.coins > 0 || card.dc == nil) }
+
+    /// How wide the badge is: a coin and a debt hexagon are `size` each, the potion two thirds, one point between them.
+    static func width(of card: Card, size: Double) -> Double {
+        let parts = [showsCoin(card) ? size : nil, card.dc.map { _ in size }, card.p.map { _ in size * 0.66 }].compactMap { $0 }
+        return parts.reduce(0, +) + Double(max(0, parts.count - 1))
+    }
+
     var body: some View {
         HStack(spacing: 1) {
-            if card.c != nil && (card.coins > 0 || card.dc == nil) {
+            if Self.showsCoin(card) {
                 Text(card.c ?? "")
                     .font(.text(size * 0.52, relativeTo: .subheadline).weight(.heavy))
                     .foregroundStyle(Theme.goldInk)

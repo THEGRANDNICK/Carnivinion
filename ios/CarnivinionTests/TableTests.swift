@@ -71,3 +71,14 @@ final class TableTests: XCTestCase {
         }
     }
 }
+
+/// The type line of a pile leaves room for the whole cost badge, not only the coin (G7: Scrying Pool's potion hid "Attack").
+final class CostBadgeTests: XCTestCase {
+    func testTheBadgeIsAsWideAsItsParts() throws {
+        let cards = TableTests.data.cards
+        XCTAssertEqual(CostCoin.width(of: try XCTUnwrap(cards["Village"]), size: 30), 30)
+        XCTAssertEqual(CostCoin.width(of: try XCTUnwrap(cards["Scrying Pool"]), size: 30), 30 + 1 + 19.8, accuracy: 0.001)
+        XCTAssertEqual(CostCoin.width(of: try XCTUnwrap(cards["Engineer"]), size: 30), 30)   // debt alone, no 0 coin
+        XCTAssertEqual(CostCoin.width(of: try XCTUnwrap(cards["Wedding"]), size: 30), 61)    // coins and debt
+    }
+}

@@ -7,7 +7,7 @@ Two independent reviewers (design against docs/DESIGN.md, UX walk-through of the
 | # | Item | From | Severity |
 |---|---|---|---|
 | F1 | Card text loses its line breaks ("+2 CardsWhen another player…"): `Lang.plain` drops the `<line>` tag. Turn it into a paragraph break; unit test on Moat. | D4, U1 | must |
-| F2 | The floating action bar (Result, More, Skip, Spin) covers the last cards, box tiles and the wheel sign. Content scrolls clear of it on every stage, portrait and landscape. | D1, U7 | must |
+| F2 | The floating action bar (Result, More, Skip, Spin) covers the last cards, box tiles and the wheel sign. Content scrolls clear of it on every stage, portrait and landscape. **Done for cards and tiles:** checked scrolled to the end on the table, the box grid and the wheel, upright and sideways; they already clear the bar. | D1, U7 | must |
 | F3 | First launch shows only Dominion with no way to find the other boxes. Add a "My boxes ▸" stall under the box grid that opens Options › Collection; when only one box is owned it starts ticked so Go works at once. | D19, U3 | must |
 | F4 | Every re-roll adds a game nobody played to History. Re-dealing replaces the current entry while it has no result, is not a favourite and was never started. | U2 | must |
 | F5 | Result sheet: Save stays disabled until it is valid (2+ players, a winner) with one status line instead of a far-away toast; chosen players look chosen (current stall); the winner's crown is filled and VoiceOver says "Winner: Ann" with the selected trait. | D5, U8, U10 | must |
@@ -22,6 +22,7 @@ Two independent reviewers (design against docs/DESIGN.md, UX walk-through of the
 
 ## Agreed: later (needs the owner or is bigger)
 
+- The wheel sign half hidden behind the action bar at rest (F2): fitting it needs a smaller wheel, which reverses the bigger-wheel choice; owner's call.
 - Compact table cards, three per row, type as a stripe instead of a full tint (D13): changes the look of the main screen; owner's call.
 - Scenery showing through tiles and headings (D2) and a fade under the bunting (D14): needs a visual pass on device.
 - Screenshot runs in German, dark mode, iPhone SE and the largest text size (D6, U25): CI time; worth an issue.

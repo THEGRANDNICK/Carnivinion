@@ -139,3 +139,48 @@ jobs:
             build/Tests.xcresult
             build/xcodebuild.log
           retention-days: 7
+
+  # The tabs in the settings players really use (#34): German, dark mode, the smallest iPhone, the largest text.
+  # One build, then the tab test four times; it never fails the run, it only collects screenshots.
+  screens:
+    name: Screenshots (German, dark, small phone, largest text)
+    runs-on: macos-26
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build for testing
+        run: |
+          brew install xcodegen
+          (cd ios && xcodegen generate)
+          set -o pipefail
+          xcodebuild build-for-testing -project ios/Carnivinion.xcodeproj -scheme Carnivinion \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO \
+            2>&1 | xcbeautify --renderer github-actions
+      - name: Take the screenshots
+        run: |
+          small=$(xcrun simctl list devices available | grep -oE "iPhone (SE \(3rd generation\)|16e)" | head -1)
+          run() {   # name, device, appearance, launch arguments
+            id=$(xcrun simctl list devices available | grep -F "$2 (" | grep -oE "[0-9A-F-]{36}" | head -1)
+            xcrun simctl boot "$id" || true
+            xcrun simctl ui "$id" appearance "$3"
+            TEST_RUNNER_SCREEN_ARGS="$4" xcodebuild test-without-building -project ios/Carnivinion.xcodeproj \
+              -scheme Carnivinion -destination "id=$id" -derivedDataPath build/dd \
+              -only-testing:CarnivinionUITests/TabsUITests/testAllTabsOpen \
+              -resultBundlePath "build/$1.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -5 || true
+            mkdir -p "build/screens/$1"
+            xcrun xcresulttool export attachments --path "build/$1.xcresult" --output-path "build/screens/$1" || true
+            xcrun simctl shutdown "$id" || true
+          }
+          run german "iPhone 17" light "-AppleLanguages (de) -AppleLocale de_DE"
+          run dark "iPhone 17" dark ""
+          run small "${small:-iPhone 17}" light ""
+          run largest-text "iPhone 17" light "-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-settings
+          path: build/screens
+          if-no-files-found: ignore
+          retention-days: 14

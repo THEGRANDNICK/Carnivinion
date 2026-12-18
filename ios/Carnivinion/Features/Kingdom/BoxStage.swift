@@ -19,6 +19,7 @@ struct BoxStage: View {
             if flow.manual {
                 VStack(spacing: 8) {
                     title
+                    ModeMenu()   // the game mode is chosen here too, as on the wheel
                     boxGrid
                     // the other boxes are ticked in Optionen › Sammlung, the first group there
                     Button(t("myBoxes") + " ▸") { model.tab = .settings }

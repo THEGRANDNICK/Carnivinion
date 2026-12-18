@@ -26,7 +26,13 @@ struct FriendsPanel: View {
 
     private var connect: some View {
         Group {
-            PanelRow(title: t("syncHint"), hint: t("syncSteps")) { EmptyView() }
+            // joining an existing group first (#35, U24): most players scan, one sets it up
+            PanelRow(title: t("syncJoinScan")) {
+                Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
+                    .buttonStyle(StallButtonStyle(current: true))
+                    .accessibilityIdentifier("friendsScan")
+            }
+            PanelRow(title: t("syncOwn"), hint: t("syncHint") + "\n\n" + t("syncSteps")) { EmptyView() }
             if let url = URL(string: "https://github.com/settings/personal-access-tokens/new") {
                 PanelRow(title: "") {   // red like every link (the generator's under own cards)
                     Link(t("syncTokenLink"), destination: url).font(.text(15).weight(.semibold)).foregroundStyle(Theme.redText)

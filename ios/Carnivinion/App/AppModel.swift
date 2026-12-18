@@ -9,6 +9,9 @@ enum AppTab: Hashable {
 /// The app's state: card data, settings, seen rotation and history. Everything stays on the device.
 @Observable
 final class AppModel {
+    /// The app's one model, for Siri and Shortcuts (#26), which run outside the views.
+    @MainActor static weak var live: AppModel?
+
     /// The card data with the players' own cards added (web `registerCustom`).
     private(set) var data: CardData
     @ObservationIgnored private let baseData: CardData
@@ -19,12 +22,15 @@ final class AppModel {
     var history: [Game]
     var currentGameID: UUID?
     /// The name at the top was tapped: back to the wheel once the table is on screen.
-    var goHome = false
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
     var tab = AppTab.kingdom
     /// The "Mehr" tab was tapped: the Kingdom opens its choice sheet for the step on screen.
     var moreRequested = false
+    /// Scannen is open: from "Mehr", the Podium or Friends (#35, U14).
+    var scanning = false
+    /// A card the "Card" widget asked to open.
+    var cardRequested: String?
     /// Where History was opened from (the Podium or the Kingdom's "More"): its ✕ goes back there.
     var historyBack = AppTab.podium
     /// One short line for the toast; cleared by the view after a few seconds.
@@ -435,10 +441,29 @@ final class AppModel {
     }
 
     @ObservationIgnored private var widgetShown: PodiumSnapshot?
+    @ObservationIgnored private var deckShown: CardWidgetDeck?
 
-    /// The home-screen widget shows the podium's top three; it is told only when they change.
-    private func updateWidget() {
+    /// The "Card" widget's deck: the kingdom cards of the owned expansions, in the app's language.
+    var widgetDeck: CardWidgetDeck {
+        let keys = Set(playableBoxes.flatMap { data.cardKeys(inBox: $0) })
+        let cards = keys.compactMap { key -> CardWidgetDeck.Card? in
+            guard let card = data.cards[key], card.k == "K" else { return nil }
+            return .init(key: key, name: Lang.pick(card.n), names: card.n.compactMap { $0 }, cost: card.c ?? "",
+                         potion: card.p ?? 0, debt: card.dc ?? 0, types: card.t.map(typeName).joined(separator: " – "),
+                         box: data.boxID(of: key) ?? "", text: Lang.plain(Lang.pick(card.d)))
+        }
+        return CardWidgetDeck(cards: cards.sorted { $0.name < $1.name })
+    }
+
+    /// The home-screen widgets: the podium's top three and the Card widget's deck; each is told only when it changes.
+    /// Also at start, so a fresh install fills them before anything was saved.
+    func updateWidget() {
         let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
+        let deck = widgetDeck
+        if deck != deckShown, let url = CardWidgetDeck.url, (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
+            deckShown = deck
+            WidgetCenter.shared.reloadTimelines(ofKind: "card")
+        }
         guard now != widgetShown, let url = PodiumSnapshot.url else { return }
         widgetShown = now
         guard (try? JSONEncoder().encode(now).write(to: url, options: .atomic)) != nil else { return }

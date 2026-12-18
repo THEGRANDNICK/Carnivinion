@@ -6580,6 +6580,57 @@
         }
       }
     },
+    "pace3h": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle 3 Stunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every 3 hours"
+          }
+        }
+      }
+    },
+    "paceDaily": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Täglich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        }
+      }
+    },
+    "paceHourly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Stunde"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every hour"
+          }
+        }
+      }
+    },
     "partOf": {
       "extractionState": "manual",
       "localizations": {
@@ -8960,6 +9011,40 @@
         }
       }
     },
+    "siriNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Königreich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New kingdom"
+          }
+        }
+      }
+    },
+    "siriNewDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieht ein neues Königreich mit deinen Einstellungen und öffnet den Tisch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deals a new kingdom with your settings and opens the table."
+          }
+        }
+      }
+    },
     "skip": {
       "extractionState": "manual",
       "localizations": {
@@ -9521,6 +9606,23 @@
         }
       }
     },
+    "syncJoinScan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends)."
+          }
+        }
+      }
+    },
     "syncJoined": {
       "extractionState": "manual",
       "localizations": {
@@ -9670,6 +9772,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync only works in the website version."
+          }
+        }
+      }
+    },
+    "syncOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder selbst einrichten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or set it up yourself"
           }
         }
       }
@@ -11047,6 +11166,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "VP"
+          }
+        }
+      }
+    },
+    "wCard": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card"
+          }
+        }
+      }
+    },
+    "wCardDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Karte deiner Wahl, oder immer wieder eine neue."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One card of your choice, or a new one now and then."
+          }
+        }
+      }
+    },
+    "wCardEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Carnivinion einmal, dann füllt sich der Stapel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Carnivinion once, then the deck fills up."
+          }
+        }
+      }
+    },
+    "wPace": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechsel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "wRandom": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällige Karte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random card"
           }
         }
       }

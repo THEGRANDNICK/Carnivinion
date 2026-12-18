@@ -140,10 +140,9 @@ struct FairHeader: View {
 
     private var row: some View {
         HStack(spacing: compact ? 14 : 10) {
-            // back to the wheel, like the website's name at the top (web `goHome`)
+            // to the Kingdom tab; it no longer starts a new round, a tap by mistake lost the table (#35, U20): that is Go's job
             Button {
                 model.tab = .kingdom
-                model.goHome = true
             } label: {
                 HStack(spacing: 10) {
                     Image("brand").resizable().frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)

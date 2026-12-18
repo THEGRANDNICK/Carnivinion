@@ -10,6 +10,7 @@ struct CarnivinionApp: App {
     init() {
         Theme.registerFonts()
         let model = AppModel()
+        AppModel.live = model
         _model = State(initialValue: model)
         _flow = State(initialValue: DrawFlow(model: model))
     }
@@ -68,6 +69,13 @@ struct RootView: View {
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
         // joining a sync or merging results from outside asks first: any app or page can open such a link
         .onOpenURL { url in
+            // the "Card" widget: carnivinion://card?k=<card key> opens that card
+            if url.host() == "card", let key = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "k" })?.value {
+                model.tab = .kingdom
+                model.cardRequested = key
+                return
+            }
             let text = url.absoluteString
             let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
             if asks { askedLink = text } else { Task { await openLink(text) } }
@@ -78,6 +86,9 @@ struct RootView: View {
                     FairChoice(id: "cancel", title: t("cancel")) {}]
         }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
+        .task { model.updateWidget() }   // a fresh install: the widgets get their data before the first save
+        // the Card widget shows the players' own card pictures too (#36)
+        .task(id: assets.keys) { await assets.shareWithWidget() }
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
             if !Task.isCancelled { await friends.sync(model) }
@@ -88,6 +99,14 @@ struct RootView: View {
         // the picture offer waits until "Which device is this?" is answered
         .sheet(isPresented: Binding(get: { friends.offer && friends.claimable.isEmpty }, set: { if !$0 { friends.offer = false } })) {
             AssetOfferSheet().environment(model).environment(friends).environment(assets)
+        }
+        // Scannen, out of the tab bar: closed by ✕ or once a code is taken
+        .sheet(isPresented: Binding(get: { model.scanning }, set: { model.scanning = $0 })) {
+            ScanView()
+                .background(FairBackground(tilts: false))   // the fairground behind already tilts
+                .overlay(alignment: .topTrailing) { CloseButton(id: "closeScan") { model.scanning = false }.padding(Theme.Space.m) }
+                .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+                .environment(model).environment(friends).environment(assets)
         }
         // the first-run tour; UI tests start with "-noTour"
         .fullScreenCover(isPresented: Binding(get: { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") },

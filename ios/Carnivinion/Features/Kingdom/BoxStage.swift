@@ -61,8 +61,15 @@ struct BoxStage: View {
                     }
                     .padding(8)
                     .frame(maxWidth: .infinity, minHeight: 60)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface.opacity(chosen ? 1 : 0.75)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? Theme.gold : Theme.wood.opacity(0.4),
+                    // frosted glass (#30): the fair shows through blurred, the name stays readable; a ticked box glows in its emblem's colour
+                    .background {
+                        let tile = RoundedRectangle(cornerRadius: 12)
+                        ZStack {
+                            tile.fill(.thinMaterial)
+                            tile.fill(chosen ? EmblemTint.of(id).opacity(0.3) : Theme.surface.opacity(0.35))
+                        }
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? EmblemTint.of(id) : Theme.wood.opacity(0.4),
                                                                               lineWidth: chosen ? 3 : 1))
                     .overlay(alignment: .topTrailing) {
                         if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Theme.green).padding(6) }
@@ -243,5 +250,32 @@ struct WrapLayout: Layout {
         }
         if !row.indices.isEmpty { rows.append(row) }
         return rows
+    }
+}
+
+/// The colour of a box's exported emblem: its disc, read once from the picture just inside the gold rim.
+enum EmblemTint {
+    @MainActor private static var cache: [String: Color] = [:]
+
+    @MainActor static func of(_ box: String) -> Color {
+        if let colour = cache[box] { return colour }
+        var colour = Theme.gold
+        if let image = UIImage(named: "emblem-\(box)")?.cgImage, let rgb = disc(of: image) {
+            colour = Color(red: rgb.0, green: rgb.1, blue: rgb.2)
+        }
+        cache[box] = colour
+        return colour
+    }
+
+    /// The pixel a fifth in from the left edge, half way down: on the coloured disc, past the rim, beside the icon.
+    private static func disc(of image: CGImage) -> (Double, Double, Double)? {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        context.draw(image, in: CGRect(x: -width * 0.2, y: -height * 0.5, width: width, height: height))
+        guard pixel[3] > 200 else { return nil }
+        return (Double(pixel[0]) / 255, Double(pixel[1]) / 255, Double(pixel[2]) / 255)
     }
 }

@@ -38,5 +38,6 @@ enum Lang {
         html.replacingOccurrences(of: "<line>|<hr>", with: "\n\n", options: .regularExpression)
             .replacingOccurrences(of: "<br>|<n>", with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)   // "<br><line><br>": one paragraph break
     }
 }

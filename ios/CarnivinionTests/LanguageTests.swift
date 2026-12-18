@@ -18,6 +18,8 @@ final class LanguageTests: XCTestCase {
         let moat = RandomizerTests.data.cards["Moat"]?.d.first ?? nil
         XCTAssertTrue(Lang.plain(moat ?? "").hasPrefix("+2 Cards\n\nWhen another player plays an Attack card"))
         XCTAssertEqual(Lang.plain("a<br>b<n><i>c</i>"), "a\nb\nc")
+        let pasture = Lang.plain(RandomizerTests.data.cards["Pasture"]?.d.first.flatMap { $0 } ?? "")
+        XCTAssertTrue(pasture.contains("\n\nWorth 1") && !pasture.contains("\n\n\n"), pasture)
     }
 
     func testGameDatesReadNaturally() throws {

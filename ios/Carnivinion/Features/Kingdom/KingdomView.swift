@@ -178,7 +178,7 @@ struct KingdomView: View {
     private var actionBar: some View {
         HStack(alignment: .bottom, spacing: Theme.Space.m) {
             if flow.busy {
-                TentButton(title: t("skipAnim"), primary: true) { flow.skipMoment() }
+                TentButton(title: t("skipAnim"), id: "skipMoment") { flow.skipMoment() }   // a plain tent: skipping is no main action
             } else if flow.pending {
                 TentButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
             } else {

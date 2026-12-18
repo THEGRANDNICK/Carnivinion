@@ -19,12 +19,13 @@ final class AppModel {
     var history: [Game]
     var currentGameID: UUID?
     /// The name at the top was tapped: back to the wheel once the table is on screen.
-    var goHome = false
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
     var tab = AppTab.kingdom
     /// The "Mehr" tab was tapped: the Kingdom opens its choice sheet for the step on screen.
     var moreRequested = false
+    /// Scannen is open: from "Mehr", the Podium or Friends (#35, U14).
+    var scanning = false
     /// Where History was opened from (the Podium or the Kingdom's "More"): its ✕ goes back there.
     var historyBack = AppTab.podium
     /// One short line for the toast; cleared by the view after a few seconds.

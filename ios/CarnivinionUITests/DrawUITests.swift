@@ -31,8 +31,8 @@ final class DrawUITests: XCTestCase {
     private func spinToTable(_ app: XCUIApplication) {
         let grid = app.buttons["myBoxes"]   // a round starts with the boxes to tap; the wheel of fortune is in "Mehr"
         let more = app.buttons["tab-more"]
-        if !grid.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table: the name leads home
-            app.buttons["Carnivinion"].tap()
+        if !grid.waitForExistence(timeout: 5) {   // a game from an earlier run is still on the table
+            app.buttons["tab-go"].press(forDuration: 1)   // holding Go leads back to the expansions
             let noResult = app.buttons["askResNo"]
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }

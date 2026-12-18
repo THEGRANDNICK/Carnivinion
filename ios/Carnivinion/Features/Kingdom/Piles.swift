@@ -55,6 +55,7 @@ struct PileCard: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .opacity(lock == .open ? 0.6 : 1)   // the open ones quiet, the kept ones stand out (#35, U21)
                     .sensoryFeedback(.selection, trigger: lock)
                     .offset(x: 22 - lockSize / 6, y: -(22 - lockSize / 6))
                     .accessibilityLabel("\(model.cardName(pile.card)): \(t(lock == .locked ? "unkeep" : "keep"))")   // "Moat: keep"

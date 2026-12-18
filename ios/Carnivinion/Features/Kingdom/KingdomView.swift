@@ -5,14 +5,12 @@ struct KingdomView: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
-    @Environment(FriendsSync.self) private var friends
     @State private var shownCard: CardKey?
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
     @State private var askChoice: AskResultSheet.Choice?
     /// The question came from the "Go" in the tab bar: "no" deals the new kingdom at once.
     @State private var askDeal = false
-    @State private var scanning = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
@@ -54,18 +52,6 @@ struct KingdomView: View {
         // the game on the table was deleted (here or in the history): back to the wheel instead of an empty table
         .onChange(of: model.currentGame == nil, initial: true) { _, gone in
             if gone, flow.stage == .kingdom, !flow.picking { flow.newRound() }
-        }
-        // also when the name was tapped on another tab, which opens this one
-        .onChange(of: model.goHome, initial: true) {
-            guard model.goHome else { return }
-            model.goHome = false
-            guard !flow.busy else { return }
-            // a game on the table that was played and has no result asks first, as on the website
-            if flow.asksForResult {
-                askResult = true
-            } else {
-                flow.newRound()
-            }
         }
         .onChange(of: model.goDeal, initial: true) {
             guard model.goDeal else { return }
@@ -110,29 +96,6 @@ struct KingdomView: View {
                 }
             }
         })
-        .sheet(isPresented: $scanning) { scanSheet }
-    }
-
-    /// Scannen, out of the tab bar: over the box grid or the table, closed by ✕ or once a code is taken.
-    private var scanSheet: some View {
-        ScanView()
-            .background(FairBackground(tilts: false))   // the fairground behind already tilts
-            .overlay(alignment: .topTrailing) {
-                Button { scanning = false } label: {
-                    Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).accessibilityHidden(true)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(Theme.surface))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.redText)   // red like every sheet's ✕
-                .accessibilityLabel(t("closeS"))
-                .accessibilityIdentifier("closeScan")
-                .padding(Theme.Space.m)
-            }
-            .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
-            .environment(model)
-            .environment(friends)
-            .environment(assets)
     }
 
     /// Every 15 seconds with the kingdom in front of the players, like the web; background time does not count.
@@ -247,7 +210,7 @@ struct KingdomView: View {
             }
         }
         return choices + [FairChoice(id: "toHistory", title: t("history")) { model.showHistory() },
-                          FairChoice(id: "scanItem", title: t("scan")) { scanning = true }]
+                          FairChoice(id: "scanItem", title: t("scan")) { model.scanning = true }]
     }
 
     /// The list view: the kingdom as a compact playset instead of the table.

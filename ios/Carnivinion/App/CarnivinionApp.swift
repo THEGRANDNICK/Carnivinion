@@ -89,6 +89,14 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { friends.offer && friends.claimable.isEmpty }, set: { if !$0 { friends.offer = false } })) {
             AssetOfferSheet().environment(model).environment(friends).environment(assets)
         }
+        // Scannen, out of the tab bar: closed by ✕ or once a code is taken
+        .sheet(isPresented: Binding(get: { model.scanning }, set: { model.scanning = $0 })) {
+            ScanView()
+                .background(FairBackground(tilts: false))   // the fairground behind already tilts
+                .overlay(alignment: .topTrailing) { CloseButton(id: "closeScan") { model.scanning = false }.padding(Theme.Space.m) }
+                .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+                .environment(model).environment(friends).environment(assets)
+        }
         // the first-run tour; UI tests start with "-noTour"
         .fullScreenCover(isPresented: Binding(get: { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") },
                                               set: { if !$0 { model.settings.tutSeen = true; model.tourAgain = false } })) { TourView() }

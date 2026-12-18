@@ -25,15 +25,7 @@ struct HistoryView: View {
                 // a page of its own, not a tab: its title and the ✕ of every sheet, back to the Podium or the Kingdom
                 HStack(spacing: Theme.Space.m) {
                     SheetTitle(title: t("history")).frame(maxWidth: .infinity, alignment: .leading)
-                    Button { model.closeHistory() } label: {
-                        Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).accessibilityHidden(true)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(Theme.surface))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.redText)
-                    .accessibilityLabel(t("closeS"))
-                    .accessibilityIdentifier("closeHistory")
+                    CloseButton(id: "closeHistory") { model.closeHistory() }
                 }
                 history
             }

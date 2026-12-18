@@ -71,9 +71,43 @@ struct PileCard: View {
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
 
     private func face(_ card: Card?, types: [String], height: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 6)
+        return Group {
+            if let photo = picture(card), !wide {
+                // the player's own picture is the card already: shown alone, its name, cost and types printed on it;
+                // the box emblem small on the left, clear of the lock; a tap opens the card big as before
+                Color.clear.overlay(alignment: .top) { Image(uiImage: photo).resizable().scaledToFill() }
+                    .clipped()
+                    .overlay(alignment: .topLeading) {
+                        if let box = model.data.boxID(of: pile.card) {
+                            Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
+                        }
+                    }
+            } else {
+                framed(card, types: types, height: height)
+            }
+        }
+        .frame(width: width, height: height)
+        .background(Theme.paper)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
+        .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
+        .background {
+            if pile.count > 1 {
+                ForEach((1...6).reversed(), id: \.self) { step in
+                    shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
+                        .offset(x: Double(step), y: Double(step) * 1.5)
+                }
+            }
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
+    }
+
+    /// The drawn card: coloured name band, emblem or the player's picture, types and cost coin.
+    private func framed(_ card: Card?, types: [String], height: CGFloat) -> some View {
         let band = Theme.band(types)
         let coin = min(32, max(20, width * 0.24))
-        let shape = RoundedRectangle(cornerRadius: 6)
         return VStack(spacing: 0) {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
@@ -119,23 +153,9 @@ struct PileCard: View {
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
         }
         .frame(width: width, height: height)
-        .background(Theme.paper)
         .overlay(alignment: .bottomLeading) {
             if let card { CostCoin(card: card, size: coin).padding(2) }
         }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
-        .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
-        .background {
-            if pile.count > 1 {
-                ForEach((1...6).reversed(), id: \.self) { step in
-                    shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
-                        .offset(x: Double(step), y: Double(step) * 1.5)
-                }
-            }
-        }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
     }
 }
 

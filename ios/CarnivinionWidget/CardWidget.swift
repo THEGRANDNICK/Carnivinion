@@ -191,6 +191,7 @@ struct CardWidgetView: View {
         Image(uiImage: photo).resizable().scaledToFit()
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            .overlay(alignment: .topTrailing) { emblem(card.box, size: 22).padding(4) }
             .overlay(alignment: .bottomLeading) {
                 // cost and type sit lower on the card, cut off above: shown on the picture instead
                 HStack(spacing: 4) {

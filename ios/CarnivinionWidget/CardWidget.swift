@@ -124,7 +124,21 @@ struct CardWidgetView: View {
     let card: CardWidgetDeck.Card?
 
     var body: some View {
-        if let card {
+        if let card, let photo = photo(card) {
+            // the player's own picture is the whole card already (#36): shown whole, beside its text in the medium size
+            if family == .systemSmall {
+                picture(photo, of: card)
+            } else {
+                HStack(spacing: 12) {
+                    picture(photo, of: card)
+                    Text(card.text)
+                        .font(.custom("Alegreya Sans", size: 13).bold())
+                        .foregroundStyle(ink)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+            }
+        } else if let card {
             if family == .systemSmall {
                 face(card)
             } else {
@@ -149,17 +163,8 @@ struct CardWidgetView: View {
                 .font(.custom("Grenze Gotisch", size: 20).weight(.heavy))
                 .foregroundStyle(ink)
                 .lineLimit(1).minimumScaleFactor(0.5)
-            if let folder = CardWidgetDeck.pictures,
-               let photo = UIImage(contentsOfFile: CardWidgetDeck.pictureFile(card.key, in: folder).path) {
-                // the player's own picture (#36), the emblem small on it
-                Image(uiImage: photo).resizable().scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(alignment: .topTrailing) { emblem(card.box, size: 22).padding(3) }
-            } else {
-                emblem(card.box)
-                Spacer(minLength: 0)
-            }
+            emblem(card.box)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
                 cost(card)
                 Text(card.types)
@@ -170,6 +175,17 @@ struct CardWidgetView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func photo(_ card: CardWidgetDeck.Card) -> UIImage? {
+        CardWidgetDeck.pictures.flatMap { UIImage(contentsOfFile: CardWidgetDeck.pictureFile(card.key, in: $0).path) }
+    }
+
+    private func picture(_ photo: UIImage, of card: CardWidgetDeck.Card) -> some View {
+        Image(uiImage: photo).resizable().scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            .accessibilityLabel(card.name)
     }
 
     @ViewBuilder private func emblem(_ box: String, size: CGFloat = 56) -> some View {

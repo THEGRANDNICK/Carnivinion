@@ -191,6 +191,7 @@ struct CardWidgetView: View {
         Image(uiImage: photo).resizable().scaledToFit()
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            .overlay(alignment: .bottomLeading) { cost(card).padding(5) }   // the cost sits lower on the card, cut off above
             .accessibilityLabel(card.name)
     }
 

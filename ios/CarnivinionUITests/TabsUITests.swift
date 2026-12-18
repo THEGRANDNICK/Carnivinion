@@ -6,6 +6,8 @@ final class TabsUITests: XCTestCase {
     func testAllTabsOpen() {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
+        // CI's screenshot job sets the language or text size (#34): TEST_RUNNER_SCREEN_ARGS="-AppleLanguages (de)"
+        app.launchArguments += (ProcessInfo.processInfo.environment["SCREEN_ARGS"] ?? "").split(separator: " ").map(String.init)
         app.launch()
         XCTAssertTrue(app.buttons["tab-go"].waitForExistence(timeout: 10), "no Go button")
         for tab in ["kingdom", "saved", "settings"] {

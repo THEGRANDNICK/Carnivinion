@@ -397,7 +397,11 @@ struct CostCoin: View {
                     .frame(minWidth: size, minHeight: size)
                     .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xFFE28A), Theme.gold, Color(hex: 0xC98E12)],
                                                              center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.6)))
-                    .overlay(Circle().strokeBorder(Color(hex: 0xC98E12), lineWidth: 2))
+                    // metal: a light sheen on the upper half and a rim lit from the top left
+                    .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .center))
+                        .padding(size * 0.1))
+                    .overlay(Circle().strokeBorder(LinearGradient(colors: [Color(hex: 0xFFF1B8), Color(hex: 0xA8740C)],
+                                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
                     .shadow(color: .black.opacity(0.25), radius: 1.5, y: 2)
             }
             if let debt = card.dc {

@@ -234,7 +234,19 @@ struct CardWidgetView: View {
             .foregroundStyle(text)
             .minimumScaleFactor(0.6)
             .frame(width: 24, height: 24)
-            .background(Circle().fill(fill))
-            .overlay(Circle().strokeBorder(ink.opacity(0.4), lineWidth: 1))
+            .background {
+                if fill == gold {   // the coin as metal, as in the app's CostCoin
+                    Circle().fill(RadialGradient(colors: [Color(red: 1, green: 0.886, blue: 0.541), gold, Color(red: 0.788, green: 0.557, blue: 0.071)],
+                                                 center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 14))
+                        .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .center))
+                            .padding(2.5))
+                        .overlay(Circle().strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.945, blue: 0.722),
+                                                                               Color(red: 0.659, green: 0.455, blue: 0.047)],
+                                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
+                        .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
+                } else {
+                    Circle().fill(fill).overlay(Circle().strokeBorder(ink.opacity(0.4), lineWidth: 1))
+                }
+            }
     }
 }

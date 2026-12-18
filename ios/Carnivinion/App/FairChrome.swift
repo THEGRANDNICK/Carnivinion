@@ -157,19 +157,16 @@ struct FairHeader: View {
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
             Spacer()
+            // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
+            LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
+                .buttonStyle(PressStyle())
+                .accessibilityIdentifier("headerLanguage")
             // the fair music on or off in one tap; its volume is in Optionen
             Button { model.settings.music.toggle() } label: {
-                Image("lute").resizable().frame(width: 24, height: 24)
+                stall(Image("lute").resizable().frame(width: 24, height: 24)
                     // off: grey and a little lighter, still as dark as the muted ink (≥ 4.5 : 1), not a pale ghost
                     .grayscale(model.settings.music ? 0 : 1)
-                    .opacity(model.settings.music ? 1 : 0.7)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.surface)
-                    .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                                      topTrailingRadius: 4))
-                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                                    topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
+                    .opacity(model.settings.music ? 1 : 0.7))
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(t("music"))
@@ -179,6 +176,21 @@ struct FairHeader: View {
         .padding(.horizontal, 16)
         .padding(.top, compact ? 4 : 12)
         .padding(.bottom, compact ? 2 : 8)
+    }
+
+    /// A small striped stall, 40 points tall, in a 44-point target.
+    private func stall(_ face: some View) -> some View {
+        face
+            .padding(.horizontal, 8)
+            .frame(minWidth: 40, minHeight: 40)
+            .background(Theme.surface)
+            .overlay(alignment: .top) { Stripes(colours: [Theme.red, Theme.cream], width: 8).frame(height: 5) }
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                              topTrailingRadius: 4))
+            .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
+                                            topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 }
 

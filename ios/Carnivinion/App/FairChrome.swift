@@ -30,7 +30,6 @@ struct FairBackground: View {
                     let time = reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate
                     ZStack(alignment: .topLeading) {
                         clouds(time)
-                        birds(time)
                         Image("scene").resizable().frame(width: 1440, height: 1000).accessibilityHidden(true)
                         Image("sails").resizable().frame(width: 80, height: 80).accessibilityHidden(true)
                             .rotationEffect(.degrees(time.truncatingRemainder(dividingBy: 16) / 16 * 360))
@@ -75,28 +74,37 @@ struct FairBackground: View {
         }
         .frame(width: 1440, height: 1000, alignment: .topLeading)
     }
+}
 
-    /// Web birds: three flying across with flapping wings.
-    private func birds(_ time: Double) -> some View {
-        let birds: [[Double]] = [[230, 34, -4], [420, 44, -26], [520, 52, -40]]
-        return ZStack(alignment: .topLeading) {
-            ForEach(0..<birds.count, id: \.self) { index in
-                let (y, duration, delay) = (birds[index][0], birds[index][1], birds[index][2])
-                let step = (time - delay).truncatingRemainder(dividingBy: duration) / duration
-                let x = step < 0.5 ? -80 + 1560 * step : 700 + 1680 * (step - 0.5)
-                let dy = step < 0.5 ? -36 * step : -18 + 48 * (step - 0.5)
-                let flap = 1 - 1.6 * abs((time / 0.35).truncatingRemainder(dividingBy: 2) - 1)
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: 0))
-                    path.addQuadCurve(to: CGPoint(x: 12, y: 0), control: CGPoint(x: 6, y: -6 * flap))
-                    path.addQuadCurve(to: CGPoint(x: 24, y: 0), control: CGPoint(x: 18, y: -6 * flap))
+/// Web birds: three flying across with flapping wings, in the sky strip of the header (the garland's rope), where no text is:
+/// the page below never has one crossing a heading. Still in reduced motion and Low Power Mode.
+struct HeaderBirds: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    var body: some View {
+        if !reduceMotion && !lowPower {
+            TimelineView(.animation(minimumInterval: 1 / 15)) { timeline in
+                Canvas { context, size in
+                    let time = timeline.date.timeIntervalSinceReferenceDate
+                    let flap = 1 - 1.6 * abs((time / 0.35).truncatingRemainder(dividingBy: 2) - 1)
+                    for (y, duration, delay) in [(4.0, 34.0, -4.0), (12.0, 44.0, -26.0), (8.0, 52.0, -40.0)] {
+                        let x = -40 + (size.width + 80) * ((time - delay).truncatingRemainder(dividingBy: duration) / duration)
+                        var wings = Path()
+                        wings.move(to: CGPoint(x: x, y: y))
+                        wings.addQuadCurve(to: CGPoint(x: x + 12, y: y), control: CGPoint(x: x + 6, y: y - 6 * flap))
+                        wings.addQuadCurve(to: CGPoint(x: x + 24, y: y), control: CGPoint(x: x + 18, y: y - 6 * flap))
+                        context.stroke(wings, with: .color(Theme.woodDark), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    }
                 }
-                .stroke(Theme.woodDark, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .frame(width: 24, height: 8)
-                .position(x: x, y: y + dy)
+            }
+            .frame(height: 24)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
+                lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
         }
-        .frame(width: 1440, height: 1000, alignment: .topLeading)
     }
 }
 
@@ -106,9 +114,10 @@ struct FairHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(DrawFlow.self) private var flow
     @Environment(\.verticalSizeClass) private var sizeClass
+    @Environment(\.lowScreen) private var low
 
-    /// A phone turned sideways (#22): one low row.
-    private var compact: Bool { sizeClass == .compact }
+    /// A phone turned sideways (#22) or any window under about 600 points high: one low row.
+    private var compact: Bool { sizeClass == .compact || low }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -116,6 +125,7 @@ struct FairHeader: View {
             ZStack(alignment: .top) {
                 Garland().frame(height: 26).padding(.top, Self.rope)
                 Valance().frame(height: 13)
+                HeaderBirds().frame(maxHeight: .infinity, alignment: .bottom)
             }
             .frame(height: Self.trim, alignment: .top)
             .ignoresSafeArea(edges: .horizontal)
@@ -351,7 +361,8 @@ struct FairTabBar: View {
                 Image(current ? "tab-\(icon)" : "tab-\(icon)-off").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
                     .overlay(alignment: .top) {
                         if current {
-                            Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -27)
+                            Image("raven").resizable().frame(width: 28, height: 25).accessibilityHidden(true).offset(y: -20)
+                                .allowsHitTesting(false)
                                 .transition(.scale.combined(with: .opacity))
                         }
                     }
@@ -625,6 +636,18 @@ struct WoodSegment<Value: Hashable>: View {
 /// How far the page in front is scrolled, kept apart from the root view so a scroll frame does not redraw every tab.
 @Observable final class ScrollDepth {
     var value: CGFloat = 0
+}
+
+/// The window is low (under about 600 points, or across: the iPhone Duo closed, an iPad in landscape): chrome shrinks.
+private struct LowScreenKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var lowScreen: Bool {
+        get { self[LowScreenKey.self] }
+        set { self[LowScreenKey.self] = newValue }
+    }
 }
 
 /// How far the page in front is scrolled, for the background's depth (#20).

@@ -61,7 +61,7 @@ struct Playset: View {
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.6)
                                 .multilineTextAlignment(.center)
-                                .foregroundStyle(Theme.ink)
+                                .bandName(card?.t ?? [])
                                 .padding(2)
                                 .frame(maxWidth: .infinity, minHeight: 26)
                                 .background(bands(card))
@@ -99,7 +99,7 @@ struct Playset: View {
                             Spacer(minLength: 4)
                             Text((card?.t ?? []).map(model.typeName).joined(separator: " – ")).font(.text(13).weight(.heavy))
                         }
-                        .foregroundStyle(Theme.ink)
+                        .bandName(card?.t ?? [])
                         .padding(.horizontal, 8)
                         .frame(maxHeight: .infinity)
                         .background(bands(card))

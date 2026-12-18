@@ -31,6 +31,8 @@ struct PodiumView: View {
             .padding(.top, Theme.Space.garland)
             .padding(.horizontal, Theme.Space.l)
             .padding(.bottom, Theme.Space.xxl)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .fairParallax()
         .onChange(of: model.hasFameNews, initial: true) { if model.hasFameNews, sheet == nil { fame = true } }

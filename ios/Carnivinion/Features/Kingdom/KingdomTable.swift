@@ -14,6 +14,7 @@ struct KingdomTable: View {
 
     @Environment(\.verticalSizeClass) private var sizeClass
     @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.lowScreen) private var low
     @State private var blackMarket = false
 
     private let gap = 14.0
@@ -57,7 +58,7 @@ struct KingdomTable: View {
         .padding(.bottom, 84)
         .background(TableTop())
         .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }
-        .padding(.top, 58)
+        .padding(.top, low ? 52 : 58)
         .background(alignment: .top) {
             HStack { Pole(); Spacer(); Pole() }
                 .padding(.horizontal, 10)
@@ -65,7 +66,7 @@ struct KingdomTable: View {
                 .padding(.bottom, -26)
         }
         .overlay(alignment: .top) { StallRoof() }
-        .padding(.top, 22)
+        .padding(.top, low ? 6 : 22)   // less room above the roof on a low window
         .sheet(isPresented: $blackMarket) {
             BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
@@ -221,7 +222,7 @@ struct PlayerStepper: View {
                 .frame(minWidth: 26)
                 .contentTransition(.numericText())
             stepButton("+", by: 1)
-            Text(t("players")).font(.text(15).weight(.bold))
+            Text(t("players")).font(.text(15).weight(.bold)).lineLimit(1).fixedSize()
         }
         .foregroundStyle(onWood ? Color(hex: 0xFFF1D6) : Theme.text)
         .accessibilityElement(children: .ignore)

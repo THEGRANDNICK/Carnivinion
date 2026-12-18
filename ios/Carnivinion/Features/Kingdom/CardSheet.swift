@@ -34,7 +34,7 @@ struct CardSheet: View {
                                 .font(.text(16).weight(.heavy))
                                 .padding(.horizontal, 10).padding(.vertical, 4)
                                 .background(Capsule().fill(Theme.band(card.t).first ?? Theme.sunk))
-                                .foregroundStyle(Theme.ink)
+                                .foregroundStyle(Theme.bandText(card.t))
                         }
                         // the box with its emblem, and the name in the other language (web `.sub`)
                         let other: String? = card.n.count > 1 ? card.n[1 - Lang.index] : nil
@@ -53,14 +53,24 @@ struct CardSheet: View {
                         extras(card)
                         links(card)
                     }
-                    photoButtons
-                    if let kingdom = model.currentGame?.kingdom, model.engine().slot(of: key, in: kingdom) != nil {
-                        actions
-                    }
                 }
                 .font(.text(16))
                 .padding(Theme.Space.l)
-                .padding(.bottom, 64)   // room for the page dots
+            }
+            // swapping a card is the main job at the table: Replace · More · Photo stay at the bottom, in thumb reach,
+            // with room under them for the page dots
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                WrapLayout(spacing: Theme.Space.s) {   // one row; at large text sizes they wrap instead of clipping
+                    if let kingdom = model.currentGame?.kingdom, model.engine().slot(of: key, in: kingdom) != nil {
+                        actions
+                    }
+                    photoButtons
+                }
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.top, Theme.Space.s)
+                .padding(.bottom, 40)
+                .frame(maxWidth: .infinity)
+                .background(Theme.surface)
             }
             .background(Theme.surface)
             .navigationTitle(model.cardName(key))
@@ -235,6 +245,5 @@ struct CardSheet: View {
         }, content: {
             ReplacePicker(key: key) { chosen = $0 }.environment(model).environment(assets)
         })
-        .padding(.top, Theme.Space.m)
     }
 }

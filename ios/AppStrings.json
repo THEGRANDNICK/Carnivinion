@@ -65,5 +65,8 @@
   "expanded": ["Expanded", "Ausgeklappt"],
   "collapsed": ["Collapsed", "Eingeklappt"],
   "syncRestoredLater": ["{n} results restored here; your friends get them with the next sync", "{n} Ergebnisse hier wiederhergestellt; die Freunde bekommen sie beim nächsten Sync"],
-  "scoreNotCounted": ["Castles, Dame Josephine, Territory and landmarks are not counted: add their points as victory tokens.", "Schlösser, Dame Josephine, Territorium und Landmarken zählt das nicht: ihre Punkte als Siegpunktmarker eintragen."]
+  "scoreNotCounted": ["Castles, Dame Josephine, Territory and landmarks are not counted: add their points as victory tokens.", "Schlösser, Dame Josephine, Territorium und Landmarken zählt das nicht: ihre Punkte als Siegpunktmarker eintragen."],
+  "btnSave": ["Save", "Speichern"],
+  "btnLoad": ["Load", "Laden"],
+  "btnView": ["View", "Ansehen"]
 }

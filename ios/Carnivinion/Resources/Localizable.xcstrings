@@ -1599,6 +1599,57 @@
         }
       }
     },
+    "btnLoad": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load"
+          }
+        }
+      }
+    },
+    "btnSave": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "btnView": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        }
+      }
+    },
     "byRule": {
       "extractionState": "manual",
       "localizations": {
@@ -11278,13 +11329,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Handy wird nicht dunkel, solange das Königreich auf dem Tisch liegt."
+            "value": "Der Bildschirm bleibt an, solange das Königreich auf dem Tisch liegt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The phone doesn't go dark while the kingdom is on the table."
+            "value": "The screen stays on while the kingdom is on the table."
           }
         }
       }

@@ -42,6 +42,8 @@ struct RootView: View {
     @State private var depth = ScrollDepth()
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
     @State private var keyboard = false
+    /// The window is under 600 points high or wider than tall (iPad across): the header, roof and titles shrink (see `lowScreen`).
+    @State private var low = false
     /// A sync or results link from outside, waiting for "yes".
     @State private var askedLink: String?
 
@@ -60,8 +62,18 @@ struct RootView: View {
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboard = false }
+        // only a keyboard that really covers the screen hides the bar; a hardware keyboard's shortcut bar (about 55 points) does not
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            // no frame, or a floating or split iPad keyboard that does not reach the bottom edge, is no keyboard here
+            let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .null
+            let screen = UIScreen.main.bounds.height
+            keyboard = !end.isEmpty && end.maxY >= screen - 1 && end.minY < screen - 100
+        }
+        .onChange(of: phase) { if phase == .active { keyboard = false } }
+        .environment(\.lowScreen, low)
+        .background(GeometryReader { geo in
+            Color.clear.onChange(of: geo.size, initial: true) { low = geo.size.height < 600 || geo.size.width > geo.size.height }
+        }.ignoresSafeArea())
         .id(model.settings.language)   // every text is read again in the new language
         .environment(\.locale, Locale(identifier: Lang.code))
         .font(.text(17))

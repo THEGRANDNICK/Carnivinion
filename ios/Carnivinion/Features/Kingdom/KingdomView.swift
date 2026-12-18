@@ -17,6 +17,7 @@ struct KingdomView: View {
     /// The action bar's "More ▾" choice sheet is open.
     @State private var moreOpen = false
     @Environment(\.verticalSizeClass) private var sizeClass
+    @Environment(\.lowScreen) private var low
 
     var body: some View {
         Group {
@@ -122,7 +123,7 @@ struct KingdomView: View {
                 PickStage(flow: flow, width: width) { shownCard = CardKey(id: $0) }
             } else if let game = model.currentGame {
                 VStack(spacing: 0) {
-                    roundRow(game.kingdom).padding(.top, StageTitle.top)   // under the garland, like a stage's title
+                    roundRow(game.kingdom).padding(.top, low ? Theme.Space.s : StageTitle.top)   // under the garland, like a stage's title
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
@@ -186,6 +187,8 @@ struct KingdomView: View {
             }
         }
         .padding(.horizontal, Theme.Space.l)
+        // on the table the tent sits at the trailing edge: out of the column above Go, which re-deals without undo
+        .frame(maxWidth: .infinity, alignment: flow.stage == .kingdom && !flow.picking ? .trailing : .center)
         .padding(.top, sizeClass == .compact ? Theme.Space.xs : Theme.Space.s)   // a phone sideways keeps the room for the stage (#22)
         .padding(.bottom, sizeClass == .compact ? Theme.Space.m : Theme.Space.xl)   // above the Go, which stands out of the tab bar
         .frame(maxWidth: .infinity)

@@ -51,7 +51,8 @@ struct ResultSheet: View {
                 ForEach(names, id: \.self) { name in
                     let on = result.p.contains(name)
                     Button(name) { toggle(name) }
-                        .buttonStyle(StallButtonStyle(current: on))
+                        .buttonStyle(.plain)
+                        .woodChip(on: on)
                         .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -68,25 +69,32 @@ struct ResultSheet: View {
                 }
                 if !result.manual && result.w.count > 1 { tieBox }
             }
-            // one status line above "save", which waits until the result is complete
-            if let missing = result.missing {
-                Text(t(missing)).font(.text(14)).foregroundStyle(Theme.muted)
+            // deleting the whole game lives on its card in the history, not next to "save"
+            if model.history.first(where: { $0.id == gameID })?.result != nil {
+                Button(deleteArmed ? t("reallyDelete") : t("delResult")) {
+                    guard deleteArmed else { deleteArmed = true; return }
+                    model.removeResult(for: gameID)
+                    dismiss()
+                }
+                .buttonStyle(StallButtonStyle(danger: true))
             }
-            WrapLayout(spacing: Theme.Space.s, leading: true) {
-                Button(t("saveResult"), action: save).buttonStyle(StallButtonStyle(current: true))
+        }
+        // "save" stays at the bottom, in thumb reach, with one status line above it while the result is incomplete
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: Theme.Space.s) {
+                if let missing = result.missing {
+                    Text(t(missing)).font(.text(14)).foregroundStyle(Theme.muted)
+                }
+                Button(action: save) { Text(t("saveResult")).frame(maxWidth: .infinity) }
+                    .buttonStyle(StallButtonStyle(current: true))
                     .disabled(result.missing != nil)
                     .opacity(result.missing != nil ? 0.5 : 1)
-                // deleting the whole game lives on its card in the history, not next to "save"
-                if model.history.first(where: { $0.id == gameID })?.result != nil {
-                    Button(deleteArmed ? t("reallyDelete") : t("delResult")) {
-                        guard deleteArmed else { deleteArmed = true; return }
-                        model.removeResult(for: gameID)
-                        dismiss()
-                    }
-                    .buttonStyle(StallButtonStyle(danger: true))
-                }
+                    .accessibilityIdentifier("saveResult")
             }
-            .buttonStyle(StallButtonStyle())
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.vertical, Theme.Space.s)
+            .frame(maxWidth: .infinity)
+            .background(Theme.surface)
         }
         .onAppear(perform: load)
         .task(id: deleteArmed) {

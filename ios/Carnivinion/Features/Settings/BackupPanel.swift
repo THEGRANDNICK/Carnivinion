@@ -17,12 +17,12 @@ struct BackupPanel: View {
                 if busy {
                     ProgressView().tint(Theme.red)
                 } else {
-                    Button(t("exportPhotos")) { export() }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("backupSave")
+                    Button(t("btnSave")) { export() }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("backupSave")
                         .fileMover(isPresented: Binding(get: { saved != nil }, set: { if !$0 { saved = nil } }), file: saved) { _ in }
                 }
             }
             PanelRow(title: t("restoreBackup")) {
-                Button(t("restoreBackup")) { importing = true }.buttonStyle(StallButtonStyle()).disabled(busy)
+                Button(t("btnLoad")) { importing = true }.buttonStyle(StallButtonStyle()).disabled(busy)
                     .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
                     guard case .success(let url) = result else { return }
                     busy = true

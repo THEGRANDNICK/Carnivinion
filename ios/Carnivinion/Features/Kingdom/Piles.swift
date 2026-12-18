@@ -18,7 +18,11 @@ struct PileCard: View {
         let card = model.data.cards[pile.card]
         let types = card?.t ?? (pile.card == "@Boons" ? ["Boon"] : pile.card == "@Hexes" ? ["Hex"] : [])
         let height = wide ? width * 5 / 7.6 : width * 6.8 / 5   // a little shorter than a real card
-        Button(action: open) { face(card, types: types, height: height) }
+        Button {
+            // a long press already opened the choice sheet: its release is no tap
+            if PileMenu.held { PileMenu.held = false; return }
+            open()
+        } label: { face(card, types: types, height: height) }
             .buttonStyle(PressStyle())
             .accessibilityLabel(([name] + marks + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
             .accessibilityIdentifier(lock == .none ? "" : "tablePile")
@@ -50,12 +54,12 @@ struct PileCard: View {
                             .accessibilityHidden(true)
                             .frame(width: lockSize, height: lockSize)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))
+                            .overlay(Circle().strokeBorder(lock == .locked ? .clear : Theme.line, lineWidth: 1))
                             .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .opacity(lock == .open ? 0.6 : 1)   // the open ones quiet, the kept ones stand out (#35, U21)
                     .sensoryFeedback(.selection, trigger: lock)
                     .offset(x: 22 - lockSize / 6, y: -(22 - lockSize / 6))
                     .accessibilityLabel("\(model.cardName(pile.card)): \(t(lock == .locked ? "unkeep" : "keep"))")   // "Moat: keep"
@@ -90,6 +94,14 @@ struct PileCard: View {
 
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
 
+    private func typeLine(_ text: String) -> some View {
+        Text(text)
+            .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
+            .minimumScaleFactor(0.55)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Theme.ink)
+    }
+
     private func face(_ card: Card?, types: [String], height: CGFloat) -> some View {
         let band = Theme.band(types)
         let coin = min(32, max(20, width * 0.24))
@@ -100,7 +112,7 @@ struct PileCard: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.55)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.ink)
+                .bandName(types)
                 .padding(.horizontal, 3)
                 .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, minHeight: height * 0.18)
@@ -131,12 +143,11 @@ struct PileCard: View {
             .overlay(alignment: .top) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
             .clipped()
-            Text(types.map(model.typeName).joined(separator: " – "))
-                .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.ink)
+            // the types on one line with dashes; if that does not fit, one type a line without them (no dash starting a line)
+            ViewThatFits(in: .horizontal) {
+                typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                typeLine(types.map(model.typeName).joined(separator: "\n")).lineLimit(3)
+            }
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
                 .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
                 .padding(.vertical, 4)
@@ -172,13 +183,17 @@ struct PileMenu: ViewModifier {
     @State private var choosing = false
     @State private var chosen: String?
     @State private var open = false
+    /// A long press on a pile just ended; the button's tap on release is then not a tap.
+    static var held = false
 
     @ViewBuilder func body(content: Content) -> some View {
         if on {
             let kept = model.currentGame?.kingdom.locked.contains(card) == true
             content
                 // a long press opens the fair's choice sheet, not the system's context menu; a tap still opens the card
-                .highPriorityGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in open = true })
+                // simultaneous, so a slow drag still scrolls the table (#49); the pile's tap skips the release after it
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in PileMenu.held = true; open = true })
+                .onChange(of: open) { if !open { PileMenu.held = false } }
                 .accessibilityAction(named: t("more")) { open = true }
                 .fairMenu($open, title: model.cardName(card)) {
                     [FairChoice(id: "replace", title: t("replace")) {

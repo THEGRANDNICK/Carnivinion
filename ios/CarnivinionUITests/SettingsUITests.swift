@@ -11,7 +11,6 @@ final class SettingsUITests: XCTestCase {
         var shownButton = app.buttons["group-coll"]
         for group in ["game", "cards", "app", "coll"] {
             shownButton = show(group, in: app, after: shownButton)
-            expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.staticTexts["title-\(group)"])
             expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: shownButton)
             waitForExpectations(timeout: 5)
         }

@@ -313,6 +313,7 @@ struct SettingsView: View {
             PanelRow(title: t("sheltersS")) { WoodSegment(selection: $model.settings.shelters, options: choices) }
             SwitchRow(title: t("noAttacks"), isOn: $model.settings.noAttacks)
             SwitchRow(title: t("reactPair"), isOn: $model.settings.reactionWithAttack)
+            SwitchRow(title: t("bmDraw"), isOn: $model.settings.bmDraw)
             SeenRows()
         }
     }

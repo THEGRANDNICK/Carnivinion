@@ -90,7 +90,7 @@ struct KingdomTable: View {
 
     /// A centred, wrapping row of piles, mats and tokens (web `.frow`).
     private func row(_ piles: [Pile], wide: @escaping (Pile) -> Bool = { _ in false }) -> some View {
-        WrapLayout(spacing: gap, lineSpacing: 26) {
+        WrapLayout(spacing: gap, lineSpacing: 26, top: true) {   // tokens with a two-line name keep their coins in line
             ForEach(piles, id: \.self) { pile in
                 if pile.card != "@mat:blackmarket", let perPlayer = TableSetup.mats[String(pile.card.dropFirst(5))],
                    pile.card.hasPrefix("@mat:") {

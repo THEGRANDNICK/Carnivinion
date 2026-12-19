@@ -301,12 +301,27 @@ struct TokenPiece: View {
                 Circle().fill(Color(hex: 0x8A6420)).offset(y: 3)
             }
             .shadow(color: .black.opacity(0.45), radius: 6, y: 10)
-            Text(name).font(.card(13.6)).foregroundStyle(Color(hex: 0xFFF1D6)).shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
-                .multilineTextAlignment(.center)
+            // smaller rather than broken inside a word ("Schuldenmar-ker"): the first size whose longest word fits
+            ViewThatFits(in: .horizontal) {
+                ForEach([13.6, 12, 10.5], id: \.self) { size in nameLine(name, size: size) }
+                nameLine(name, size: 10.5)
+            }
         }
         .frame(width: width)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
+    }
+
+    /// The name under the token; its ideal width is that of its longest word, so a size where a word would break does not fit.
+    private func nameLine(_ name: String, size: CGFloat) -> some View {
+        let longest = name.components(separatedBy: " ").max { $0.count < $1.count } ?? name
+        return ZStack {
+            Text(longest).font(.card(size)).fixedSize().hidden()
+            Text(name).font(.card(size)).foregroundStyle(Color(hex: 0xFFF1D6)).shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
+                .multilineTextAlignment(.center)
+                .frame(width: width)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// The word on an Adventures token: the web's short names, or the name without "Marker"/"token".

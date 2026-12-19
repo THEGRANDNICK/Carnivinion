@@ -153,9 +153,18 @@ extension CardData {
             return english.map { key + "#" + $0.name }
         }
         if let names = Self.virtualPiles[key] { return names.map { key + "#" + $0 } }
+        if let type = Self.decks[key] { return deck(type) }
         guard cards[key]?.g == key, let members = groups[key] else { return [] }
         return members.filter { $0 != key && cards[$0] != nil }
             .sorted { (cards[$0]?.costKey ?? 0, $0) < (cards[$1]?.costKey ?? 0, $1) }
+    }
+
+    /// The Boons and Hexes decks on the table: their pile has no card of its own, its cards are the cards of that type.
+    static let decks = ["@Boons": "Boon", "@Hexes": "Hex"]
+
+    /// Every card of a deck's type, by name ("The Earth's Gift" …, "Bad Omens" …).
+    func deck(_ type: String) -> [String] {
+        cards.filter { $0.value.t.contains(type) }.map(\.key).sorted()
     }
 
     /// What the card sheet flips through: the pile's cards, the pile's own picture first when it has one (web `photoItems`).
@@ -168,6 +177,11 @@ extension CardData {
     /// (Page → Champion, Hermit and Madman, Tournament and its Prizes, Flag Bearer and Flag …).
     func flipItems(_ key: String, hasPicture: (String) -> Bool) -> [String] {
         let items = photoItems(key, hasPicture: hasPicture)
+        // a Boon or a Hex flips through its whole deck
+        if items.count == 1, let type = cards[key]?.t.first(where: Self.decks.values.contains) {
+            let all = deck(type)
+            return all.contains(where: hasPicture) ? all : items
+        }
         guard items.count == 1, let group = cards[key]?.g, group != key, let members = groups[group] else { return items }
         let flip = members.filter { $0 != group && cards[$0] != nil }
             .sorted { (cards[$0]?.costKey ?? 0, $0) < (cards[$1]?.costKey ?? 0, $1) }

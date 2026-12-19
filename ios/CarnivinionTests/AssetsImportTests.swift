@@ -27,6 +27,22 @@ final class AssetsImportTests: XCTestCase {
         XCTAssertNil(assets.image("Village"))
     }
 
+    /// A picture whose name has a hyphen is read again (Will-o'-Wisp, City-state): its file keeps the "-", as the
+    /// stored pictures on the phone are named, so the name the app looks for has it too.
+    func testHyphenatedPictureIsFound() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let jpg = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 30)).jpegData(withCompressionQuality: 0.8) { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
+        }
+        try jpg.write(to: directory.appendingPathComponent("Will-o%27-Wisp.jpg"))
+        let assets = Assets(directory: directory)
+        XCTAssertEqual(assets.keys, ["Will-o'-Wisp"])
+        XCTAssertNotNil(assets.image("Will-o'-Wisp"))
+    }
+
     /// The bundle's box icons are shown as the box emblem, and keep their see-through background (Nick's test).
     func testBoxIconIsFoundAndStaysTransparent() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

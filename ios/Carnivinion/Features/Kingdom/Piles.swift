@@ -127,6 +127,7 @@ struct PileCard: View {
                     // landscape cards keep the whole picture, kept to the top: their art sits differently
                     Color.clear.overlay(alignment: wide ? .top : .center) {
                         Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
+                            .allowsHitTesting(false)   // its overflow, clipped away, must not take a neighbour's taps
                     }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
@@ -172,6 +173,9 @@ struct PileCard: View {
             if let card { CostCoin(card: card, size: coin).padding(2) }
         }
         .clipShape(shape)
+        // a tap counts on the card only: clipping hides a wide picture's overflow but still lets it take taps, so a
+        // neighbour's art took the taps meant for the card beside it (Bat opened Horn)
+        .contentShape(shape)
         .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
         .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
         .background {

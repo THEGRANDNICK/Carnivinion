@@ -152,7 +152,11 @@ struct KingdomTable: View {
                              lock: isWide ? lockState(pile.card) : .none,
                              width: isWide ? min(270, (inner - gap) / 2 * 1.45) : smallWidth, wide: isWide) {
                         if pile.card == "@mat:blackmarket" { blackMarket = true }
-                        if model.data.cards[pile.card] != nil { open(pile.card) }
+                        if model.data.cards[pile.card] != nil {
+                            open(pile.card)
+                        } else if let first = model.data.pileMembers(pile.card).first {
+                            open(first)   // the Boons or Hexes deck: its first card, the sheet flips through the rest
+                        }
                     }
                 }
             }

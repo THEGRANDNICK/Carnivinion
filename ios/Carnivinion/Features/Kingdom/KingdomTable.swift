@@ -7,6 +7,8 @@ struct KingdomTable: View {
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
     let kingdom: Kingdom
+    /// The boxes in play, shown in the roof.
+    var boxes: [String] = []
     /// Width of the page; the piles are sized from it like the web's grid.
     let width: CGFloat
     let order: ([String]) -> [String]
@@ -54,7 +56,7 @@ struct KingdomTable: View {
             section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck) }
         }
         .padding(.horizontal, 12)
-        .padding(.top, 14)
+        .padding(.top, 14)   // the mode sign hangs beside the "Kingdom" heading
         .padding(.bottom, 84)
         .background(TableTop())
         .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }
@@ -65,12 +67,43 @@ struct KingdomTable: View {
                 .padding(.top, 30)
                 .padding(.bottom, -26)
         }
-        .overlay(alignment: .top) { StallRoof() }
+        .overlay(alignment: .top) { StallRoof(leftPennant: false) }
+        .overlay(alignment: .top) { roof }
         .padding(.top, low ? 6 : 22)   // less room above the roof on a low window
         .sheet(isPresented: $blackMarket) {
             BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
     }
+
+    private var hasMode: Bool { kingdom.mode.map { $0 != "normal" } ?? false }
+
+    /// On the roof: the sort flags on the left corner, the box emblems in the stripes, the mode sign hanging on the right.
+    private var roof: some View {
+        ZStack(alignment: .top) {
+            HStack(spacing: 6) {
+                ForEach(boxes, id: \.self) { Emblem(box: $0, size: 32) }
+            }
+            .frame(height: 40)
+            .padding(.horizontal, 116)   // clear of the flags
+            .boxSheets()
+            HStack(alignment: .top) {
+                SortFlags()
+                Spacer()
+                if hasMode {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 44) { cord; cord }
+                        ModePlaque(kingdom: kingdom)
+                    }
+                    .padding(.top, 50)
+                    .padding(.trailing, 18)
+                }
+            }
+            .padding(.leading, 12)
+            .offset(y: -28)
+        }
+    }
+
+    private var cord: some View { Rectangle().fill(Theme.woodDark).frame(width: 2, height: 22) }
 
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
                                         @ViewBuilder content: () -> Content) -> some View {
@@ -265,5 +298,43 @@ struct Stripes: View {
                 index += 1
             }
         }
+    }
+}
+
+
+/// Three little flags on the roof's corner pole, one per order of the kingdom cards: by cost, by name, by box.
+/// The raised red one is the order in use; a tap on another switches (the same setting as in Optionen).
+struct SortFlags: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 3) {
+            Rectangle().fill(Theme.woodDark).frame(width: 3, height: 34)
+            ForEach([(CardSort.cost, "dollarsign", "sCost"), (.name, "character", "sName"), (.box, "shippingbox.fill", "sSet")],
+                    id: \.0) { sort, icon, label in
+                let on = model.settings.sort == sort
+                Button { model.settings.sort = sort } label: {
+                    ZStack(alignment: .leading) {
+                        Path { path in path.addLines([.zero, CGPoint(x: 32, y: 11), CGPoint(x: 0, y: 22)]) }
+                            .fill(on ? Theme.red : Theme.gold.opacity(0.8))
+                            .frame(width: 32, height: 22)
+                        Image(systemName: icon)
+                            .font(.system(size: 11, weight: .heavy))
+                            .foregroundStyle(on ? Color.white : Theme.ink)
+                            .padding(.leading, 3.5)
+                    }
+                    .offset(y: on ? 0 : 6)
+                    .frame(width: 32, height: 34, alignment: .top)
+                    .contentShape(Rectangle().inset(by: -8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(t("sortBy")): \(t(label))")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .animation(.spring(duration: 0.3), value: model.settings.sort)
+        .sensoryFeedback(.selection, trigger: model.settings.sort)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("sortFlags")
     }
 }

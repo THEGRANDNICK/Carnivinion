@@ -123,29 +123,22 @@ struct KingdomView: View {
                 PickStage(flow: flow, width: width) { shownCard = CardKey(id: $0) }
             } else if let game = model.currentGame {
                 VStack(spacing: 0) {
-                    roundRow(game.kingdom).padding(.top, low ? Theme.Space.s : StageTitle.top)   // under the garland, like a stage's title
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
-                    KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
+                    // the boxes sit in the roof, the mode hangs under it and the sort flags fly on it (owner 2026-12-19)
+                    KingdomTable(kingdom: game.kingdom, boxes: roofBoxes(game.kingdom), width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
                 }
             }
         }
     }
 
-    /// The boxes in play and the mode sign above the table (web `.roundrow`); the sort is in Optionen.
-    private func roundRow(_ kingdom: Kingdom) -> some View {
+    /// The boxes in play, for the table's roof (web `.roundrow`).
+    private func roofBoxes(_ kingdom: Kingdom) -> [String] {
         var boxes: [String] = []
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
         }
-        return HStack(spacing: Theme.Space.s) {
-            ForEach(boxes.isEmpty ? kingdom.boxes : boxes, id: \.self) { box in
-                Emblem(box: box, size: 40)
-            }
-            ModePlaque(kingdom: kingdom)
-            Spacer(minLength: 0)
-        }
-        .boxSheets()
+        return boxes.isEmpty ? kingdom.boxes : boxes
     }
 
     /// The tent buttons of each step, like the web's action bar.
@@ -224,7 +217,12 @@ struct KingdomView: View {
     private func kingdomList(_ kingdom: Kingdom) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
-                roundRow(kingdom)
+                HStack(spacing: Theme.Space.s) {   // the list has no roof: boxes and mode in a row above it
+                    ForEach(roofBoxes(kingdom), id: \.self) { Emblem(box: $0, size: 40) }
+                    ModePlaque(kingdom: kingdom)
+                    Spacer(minLength: 0)
+                }
+                .boxSheets()
                 Playset(kingdom: kingdom, order: sorted) { shownCard = CardKey(id: $0, all: tableKeys(kingdom)) }
             }
             .padding(.horizontal, Theme.Space.l)

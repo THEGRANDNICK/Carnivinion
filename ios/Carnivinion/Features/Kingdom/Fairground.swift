@@ -87,6 +87,9 @@ struct Booth<Content: View>: View {
 
 /// Roof, valance and pennants of a stall or the card table (web `.roof`, `.valance`, `.pflag`).
 struct StallRoof: View {
+    /// The table's roof leaves its left corner to the sort flags.
+    var leftPennant = true
+
     var body: some View {
         ZStack(alignment: .top) {
             Canvas { context, size in
@@ -123,7 +126,7 @@ struct StallRoof: View {
             .shadow(color: .black.opacity(0.35), radius: 1.5, y: 4)
             .padding(.top, 39)
             HStack {
-                Pennant(colour: Theme.gold)
+                if leftPennant { Pennant(colour: Theme.gold) }
                 Spacer()
                 Pennant(colour: Theme.blue)
             }

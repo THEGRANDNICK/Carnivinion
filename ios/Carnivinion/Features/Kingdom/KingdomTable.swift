@@ -81,7 +81,9 @@ struct KingdomTable: View {
     private var roof: some View {
         ZStack(alignment: .top) {
             HStack(spacing: 6) {
-                ForEach(boxes, id: \.self) { Emblem(box: $0, size: 32) }
+                // three at most in the roof; the rest behind "+n" (owner 2026-12-19)
+                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 32) }
+                if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .frame(height: 40)
             .padding(.horizontal, 116)   // clear of the flags
@@ -336,5 +338,35 @@ struct SortFlags: View {
         .sensoryFeedback(.selection, trigger: model.settings.sort)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sortFlags")
+    }
+}
+
+
+/// "+n" in the roof for the boxes past the third; a tap shows them all, each opening its box as in the roof.
+struct MoreBoxes: View {
+    let boxes: [String]
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            Text("+\(boxes.count)")
+                .font(.text(14).weight(.heavy))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color(hex: 0xFBF6E9)))
+                .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
+                .contentShape(Circle().inset(by: -6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t("moreBoxes", ["n": "\(boxes.count)"]))
+        .popover(isPresented: $open) {
+            WrapLayout(spacing: 8, lineSpacing: 8) {
+                ForEach(boxes, id: \.self) { Emblem(box: $0, size: 40) }
+            }
+            .frame(width: CGFloat(min(boxes.count, 5)) * 48 - 8)   // five a row at most, so it fits a phone
+            .padding(Theme.Space.m)
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(Theme.surface)
+        }
     }
 }

@@ -5135,6 +5135,23 @@
         }
       }
     },
+    "moreBoxes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} weitere Boxen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} more boxes"
+          }
+        }
+      }
+    },
     "moreOpts": {
       "extractionState": "manual",
       "localizations": {

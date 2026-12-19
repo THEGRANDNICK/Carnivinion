@@ -1,4 +1,5 @@
 {
+  "moreBoxes": ["{n} more boxes", "{n} weitere Boxen"],
   "syncJoinScan": ["Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends).", "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."],
   "syncOwn": ["Or set it up yourself", "Oder selbst einrichten"],
   "siriNew": ["New kingdom", "Neues Königreich"],

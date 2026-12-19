@@ -84,7 +84,7 @@ struct KingdomTable: View {
             // on a wooden sign at the roof's left, so the emblems stand out from the stripes (owner 2026-12-19)
             HStack(spacing: 6) {
                 // three at most; the rest behind "+n"
-                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 26) }
+                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 26, tint: Theme.cream) }   // on dark wood
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .padding(.horizontal, 6)

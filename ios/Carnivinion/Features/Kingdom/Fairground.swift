@@ -6,6 +6,8 @@ import SwiftUI
 struct Emblem: View {
     let box: String
     var size: CGFloat = 40
+    /// The colour of a symbol shown without a disc: ink on light ground, cream on dark wood.
+    var tint: Color = Theme.ink
     @Environment(Assets.self) private var assets: Assets?
     @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.openBox) private var openBox
@@ -27,16 +29,15 @@ struct Emblem: View {
             // a box photo, or an edition icon that is a photo too (no see-through parts, e.g. a picture of a card):
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
             // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
-            // the symbol alone, white with a dark edge, without a disc: readable on a card picture and on cream (owner)
-            if let icon = assets?.icon(box: box), icon.isOpaque, assets?.image("box:\(box)") == nil, icon.plainGround != nil,
-               let symbol = icon.symbol {
+            // the symbol alone, without a disc and without a shadow (cheap to draw), in the tint (owner, #77)
+            if let symbol = Self.symbol(box, assets) {
                 Image(uiImage: symbol)
+                    .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
+                    .foregroundStyle(tint)
                     .padding(size * 0.06)
                     .frame(width: size, height: size)
-                    .shadow(color: .black.opacity(0.9), radius: max(1, size / 30))
-                    .shadow(color: .black.opacity(0.5), radius: max(2, size / 12))
             } else if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
@@ -64,6 +65,13 @@ struct Emblem: View {
 }
 
 extension Emblem {
+    /// The box's icon as a bare symbol (its dark part), when the icon is one drawn on white and no box photo wins.
+    @MainActor static func symbol(_ box: String, _ assets: Assets?) -> UIImage? {
+        guard let assets, assets.image("box:\(box)") == nil, let icon = assets.icon(box: box), icon.isOpaque,
+              icon.plainGround != nil else { return nil }
+        return icon.symbol
+    }
+
     /// Every box emblem that comes from the player's pictures, drawn as on the table, for the widget (PNG by box id).
     @MainActor static func forWidget(_ assets: Assets) -> [String: Data] {
         let boxes = Set(assets.keys.compactMap { key -> String? in
@@ -328,7 +336,7 @@ extension UIImage {
     @MainActor var symbol: UIImage? {
         if let known = UIImage.symbols.object(forKey: self) { return known }
         guard let cg = cgImage else { return nil }
-        let scale = min(1, 256 / Double(max(cg.width, cg.height)))
+        let scale = min(1, 160 / Double(max(cg.width, cg.height)))
         let w = max(1, Int(Double(cg.width) * scale)), h = max(1, Int(Double(cg.height) * scale))
         var px = [UInt8](repeating: 0, count: w * h * 4)
         guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,

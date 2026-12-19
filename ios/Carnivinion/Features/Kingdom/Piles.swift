@@ -129,8 +129,18 @@ struct PileCard: View {
                         Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
                     }
                         .clipped()
+                        .overlay {
+                            // the box's symbol big and see-through over the art, as DominGen shows it (owner, #77)
+                            if let box = model.data.boxID(of: pile.card), let symbol = Emblem.symbol(box, assets) {
+                                Image(uiImage: symbol).renderingMode(.template).resizable().scaledToFit()
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .frame(width: width * 0.42, height: width * 0.42)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         .overlay(alignment: .topTrailing) {
-                            if let box = model.data.boxID(of: pile.card) {
+                            // a box photo has no symbol: it stays the small round emblem in the corner
+                            if let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) == nil {
                                 Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
                             }
                         }

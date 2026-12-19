@@ -274,6 +274,8 @@ final class AppModel {
     /// The tour on the first start (web `tutSeen`), not for someone who played before the app had it; or asked for again.
     var showsTour: Bool { tourAgain || (!settings.tutSeen && history.isEmpty) }
     var tourAgain = false
+    /// The splash has gone: the first-run tour waits for it instead of covering it (owner 2026-12-19).
+    var splashDone = true
 
     // MARK: friends sync
 

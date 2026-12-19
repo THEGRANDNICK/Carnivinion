@@ -378,14 +378,13 @@ struct BaseSymbol: View {
             context.stroke(shield, with: .color(ink), lineWidth: 1.5)
             context.draw(Text(value).font(.fair(value.count > 1 ? 15 : 19)).foregroundColor(.white), at: CGPoint(x: 20, y: 22))
         case "pot":
-            var flask = Path()
-            flask.addLines([CGPoint(x: 16, y: 5), CGPoint(x: 24, y: 5), CGPoint(x: 24, y: 14), CGPoint(x: 33, y: 30),
-                            CGPoint(x: 29.5, y: 36), CGPoint(x: 10.5, y: 36), CGPoint(x: 7, y: 30), CGPoint(x: 16, y: 14)])
-            flask.closeSubpath()
-            context.fill(flask, with: .color(colour))
+            // the same flask as beside the cost, in the token's 40 pt square
+            let flask = FlaskShape().path(in: CGRect(x: 8, y: 3, width: 24, height: 35))
+            context.fill(flask, with: .linearGradient(Gradient(colors: [Color(hex: 0x7FB2EA), colour, Color(hex: 0x23467C)]),
+                                                      startPoint: CGPoint(x: 10, y: 10), endPoint: CGPoint(x: 30, y: 38)))
             context.stroke(flask, with: .color(ink), lineWidth: 1.5)
-            context.stroke(Path { $0.addLines([CGPoint(x: 11, y: 25), CGPoint(x: 29, y: 25)]) }, with: .color(.white.opacity(0.6)),
-                lineWidth: 2)
+            context.fill(Path(roundedRect: CGRect(x: 15, y: 1, width: 10, height: 6), cornerRadius: 1.5), with: .color(Color(hex: 0x9A6A3E)))
+            context.fill(Path(ellipseIn: CGRect(x: 12, y: 19, width: 6, height: 9)), with: .color(.white.opacity(0.45)))
         case "mat":
             context.fill(Path(roundedRect: CGRect(x: 3, y: 9, width: 34, height: 22), cornerRadius: 3), with: .color(Color(hex: 0xC9A56B)))
             context.stroke(Path(roundedRect: CGRect(x: 3, y: 9, width: 34, height: 22), cornerRadius: 3),
@@ -456,12 +455,7 @@ struct CostCoin: View {
                     .frame(width: size, height: size)
                     .background(Hexagon().fill(Color(hex: 0xB5462F)))
             }
-            if card.p != nil {
-                UnevenRoundedRectangle(topLeadingRadius: size * 0.26, bottomLeadingRadius: size * 0.33,
-                                       bottomTrailingRadius: size * 0.33, topTrailingRadius: size * 0.26)
-                    .fill(Color(hex: 0x3F6FB0))
-                    .frame(width: size * 0.66, height: size)
-            }
+            if card.p != nil { PotionFlask().frame(width: size * 0.66, height: size) }
         }
     }
 }
@@ -492,5 +486,52 @@ struct PileCount: View {
                                                      center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 20)))
             .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
             .shadow(color: .black.opacity(0.4), radius: 2.5, y: 3)
+    }
+}
+
+
+/// Alchemy's potion: a round-bottomed flask with a cork, filled blue, its rim gold like the coin beside it.
+struct PotionFlask: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            ZStack(alignment: .top) {
+                FlaskShape()
+                    .fill(LinearGradient(colors: [Color(hex: 0x7FB2EA), Color(hex: 0x3F6FB0), Color(hex: 0x23467C)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    // the sheen on the bulb, lit from the top left like the coin
+                    .overlay(alignment: .topLeading) {
+                        Ellipse().fill(.white.opacity(0.5))
+                            .frame(width: w * 0.22, height: h * 0.2)
+                            .offset(x: w * 0.2, y: h * 0.48)
+                    }
+                    .overlay(FlaskShape().stroke(LinearGradient(colors: [Color(hex: 0xFFF1B8), Color(hex: 0xA8740C)],
+                                                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
+                // the cork
+                RoundedRectangle(cornerRadius: w * 0.06)
+                    .fill(Color(hex: 0x9A6A3E))
+                    .frame(width: w * 0.42, height: h * 0.15)
+            }
+            .shadow(color: .black.opacity(0.25), radius: 1.5, y: 2)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The flask's outline: a short neck on a round bulb that fills the width.
+struct FlaskShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let r = rect.width / 2, cx = rect.midX, cy = rect.maxY - r
+        let neck = rect.width * 0.16   // half the neck's width
+        let top = rect.minY + rect.height * 0.1
+        let join = asin(neck / r)       // where the neck meets the bulb, from the top
+        return Path { path in
+            path.move(to: CGPoint(x: cx - neck, y: top))
+            path.addLine(to: CGPoint(x: cx + neck, y: top))
+            path.addLine(to: CGPoint(x: cx + neck, y: cy - r * cos(join)))
+            path.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: .radians(-.pi / 2 + join),
+                        endAngle: .radians(3 * .pi / 2 - join), clockwise: false)
+            path.closeSubpath()
+        }
     }
 }

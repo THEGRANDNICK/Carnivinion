@@ -209,7 +209,10 @@ struct CardWidgetView: View {
     }
 
     @ViewBuilder private func emblem(_ box: String, size: CGFloat = 56) -> some View {
-        if UIImage(named: "emblem-\(box)") != nil {
+        if let folder = CardWidgetDeck.pictures, let own = UIImage(contentsOfFile: CardWidgetDeck.emblemFile(box, in: folder).path) {
+            // the emblem the app draws from the player's box pictures, as on the table
+            Image(uiImage: own).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        } else if UIImage(named: "emblem-\(box)") != nil {
             Image("emblem-\(box)").resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             Image(systemName: "crown.fill").font(.system(size: size * 0.6)).foregroundStyle(gold).frame(height: size).accessibilityHidden(true)

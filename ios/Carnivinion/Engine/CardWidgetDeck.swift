@@ -49,6 +49,11 @@ struct CardWidgetDeck: Codable, Equatable {
         folder.appendingPathComponent((key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key) + ".jpg")
     }
 
+    /// A box's emblem drawn from the player's own pictures, for the widget; none means the exported emblem.
+    static func emblemFile(_ box: String, in folder: URL) -> URL {
+        pictureFile("emblem:" + box, in: folder)
+    }
+
     /// The cards whose German or English name contains the text, ignoring case and accents; all for an empty text.
     func search(_ text: String) -> [Card] {
         let wanted = text.trimmingCharacters(in: .whitespaces)

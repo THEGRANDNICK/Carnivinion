@@ -62,6 +62,23 @@ struct Emblem: View {
     }
 }
 
+extension Emblem {
+    /// Every box emblem that comes from the player's pictures, drawn as on the table, for the widget (PNG by box id).
+    @MainActor static func forWidget(_ assets: Assets) -> [String: Data] {
+        let boxes = Set(assets.keys.compactMap { key -> String? in
+            let parts = key.split(separator: ":")
+            return parts.count >= 2 && (parts[0] == "box" || parts[0] == "icon") ? String(parts[1]) : nil
+        })
+        var pictures: [String: Data] = [:]
+        for box in boxes {
+            let renderer = ImageRenderer(content: Emblem(box: box, size: 44).environment(assets))
+            renderer.scale = 3
+            if let png = renderer.uiImage?.pngData() { pictures[box] = png }
+        }
+        return pictures
+    }
+}
+
 /// A market stall (web `.booth`): striped roof with scallops, two poles with pennants, a striped back wall
 /// holding the moment, and a wooden counter with a red sign.
 struct Booth<Content: View>: View {

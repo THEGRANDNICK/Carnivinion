@@ -102,7 +102,9 @@ final class Assets {
     }
 
     /// The card pictures, 300 points small, into the app group for the Card widget (#36); removed ones go there too.
-    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures) async {
+    /// `emblems` are the boxes' emblems as the table draws them from the player's pictures (PNG by box id), so the
+    /// widget shows the same ones.
+    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures, emblems: [String: Data] = [:]) async {
         guard let folder else { return }
         let cards = keys.filter { !$0.contains(":") || $0.hasPrefix("custom:") }   // cards; boxes, icons, rulebooks carry a prefix
         let sources = Dictionary(uniqueKeysWithValues: cards.map { ($0, url($0)) })
@@ -119,7 +121,13 @@ final class Assets {
                       let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 300) else { continue }
                 changed = (try? small.write(to: file, options: .atomic)) != nil || changed
             }
-            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent })
+            for (box, png) in emblems {
+                let file = CardWidgetDeck.emblemFile(box, in: folder)
+                guard (try? Data(contentsOf: file)) != png else { continue }
+                changed = (try? png.write(to: file, options: .atomic)) != nil || changed
+            }
+            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent }
+                             + emblems.keys.map { CardWidgetDeck.emblemFile($0, in: folder).lastPathComponent })
             for name in there.subtracting(wanted) {
                 try? manager.removeItem(at: folder.appendingPathComponent(name))
                 changed = true

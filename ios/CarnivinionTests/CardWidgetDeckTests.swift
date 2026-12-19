@@ -70,4 +70,25 @@ struct CardWidgetDeckTests {
         await assets.shareWithWidget(folder)
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
+
+    /// A box's emblem made from the player's pictures reaches the widget, so it shows the same emblem as the table.
+    @Test func boxEmblemsFromOwnPicturesAreShared() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let assets = Assets(directory: root.appendingPathComponent("Assets"))
+        let jpeg = try #require(UIGraphicsImageRenderer(size: CGSize(width: 200, height: 200)).image { context in
+            UIColor.blue.setFill(); context.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+        }.jpegData(compressionQuality: 0.8))
+        #expect(await assets.putPicture(jpeg, for: "box:dominion"))
+        let emblems = Emblem.forWidget(assets)
+        #expect(Array(emblems.keys) == ["dominion"])
+        let folder = root.appendingPathComponent("widget")
+        await assets.shareWithWidget(folder, emblems: emblems)
+        let file = CardWidgetDeck.emblemFile("dominion", in: folder)
+        let shared = try #require(UIImage(contentsOfFile: file.path))
+        #expect(shared.size.width > 0)
+        assets.remove("box:dominion")
+        await assets.shareWithWidget(folder, emblems: Emblem.forWidget(assets))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
 }

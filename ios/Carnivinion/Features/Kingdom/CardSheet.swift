@@ -26,6 +26,7 @@ struct CardSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     gallery
+                        .task(id: key) { assets.prefetch(items) }   // the pile's other pictures before the first flip
                     if let card = model.data.cards[key] {
                         // the same coin as on the table, and the type in the card's colour (#35, D21)
                         HStack(spacing: Theme.Space.m) {

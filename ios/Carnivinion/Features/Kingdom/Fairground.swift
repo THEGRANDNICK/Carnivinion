@@ -6,8 +6,8 @@ import SwiftUI
 struct Emblem: View {
     let box: String
     var size: CGFloat = 40
-    /// The colour of a symbol shown without a disc: ink on light ground, cream on dark wood.
-    var tint: Color = Theme.ink
+    /// The colour of a symbol shown without a disc: the text colour (dark by day, light at night); fixed ink on cream.
+    var tint: Color = Theme.text
     /// White with a baked-in dark shadow instead of the tint (on wood and on pictures).
     var shadowed = false
     @Environment(Assets.self) private var assets: Assets?
@@ -32,7 +32,7 @@ struct Emblem: View {
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
             // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
             // the symbol alone, without a disc and without a shadow (cheap to draw), in the tint (owner, #77)
-            if shadowed, let symbol = Self.symbol(box, assets)?.shadowedSymbol {
+            if shadowed, let symbol = Self.shadowedSymbol(box, assets) {
                 Image(uiImage: symbol).resizable().scaledToFit().frame(width: size, height: size)
             } else if let symbol = Self.symbol(box, assets) {
                 Image(uiImage: symbol)
@@ -74,6 +74,11 @@ extension Emblem {
         plainIcon(box, assets)?.symbol
     }
 
+    /// The same symbol white with its shadow baked in, made from the icon (not from the symbol: that would invert it).
+    @MainActor static func shadowedSymbol(_ box: String, _ assets: Assets?) -> UIImage? {
+        plainIcon(box, assets)?.shadowedSymbol
+    }
+
     @MainActor private static func plainIcon(_ box: String, _ assets: Assets?) -> UIImage? {
         guard let assets, assets.image("box:\(box)") == nil, let icon = assets.icon(box: box), icon.isOpaque,
               icon.plainGround != nil else { return nil }
@@ -89,7 +94,7 @@ extension Emblem {
         var pictures: [String: Data] = [:]
         // only boxes the emblem really draws from a picture (not an unread edition or a stray backup name)
         for box in boxes where assets.image("box:\(box)") != nil || assets.icon(box: box) != nil {
-            let renderer = ImageRenderer(content: Emblem(box: box, size: 56).environment(assets))   // the widget's size
+            let renderer = ImageRenderer(content: Emblem(box: box, size: 56, shadowed: true).environment(assets))   // the widget's size
             renderer.scale = 3
             if let png = renderer.uiImage?.pngData() { pictures[box] = png }
         }
@@ -344,7 +349,7 @@ extension UIImage {
     @MainActor var symbol: UIImage? {
         if let known = UIImage.symbols.object(forKey: self) { return known }
         guard let cg = cgImage else { return nil }
-        let scale = min(1, 160 / Double(max(cg.width, cg.height)))
+        let scale = min(1, 256 / Double(max(cg.width, cg.height)))
         let w = max(1, Int(Double(cg.width) * scale)), h = max(1, Int(Double(cg.height) * scale))
         // the context owns its pixels: a Swift array handed in with & is only valid during the call (the white square bug)
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
@@ -412,6 +417,14 @@ extension UIImage {
         let edge = (0..<(side * side)).filter { $0 / side == 0 || $0 / side == side - 1 || $0 % side == 0 || $0 % side == side - 1 }
         let light = (0..<(side * side)).filter(white)
         guard edge.filter(white).count * 100 >= edge.count * 50, light.count * 100 >= side * side * 25 else { return nil }
+        // a symbol is one or two tones (black, or a yellow moon with its outline); a photo on white has many
+        var tones: [Int: Int] = [:]
+        let ink = (0..<(side * side)).filter { !white($0) }
+        for cell in ink {
+            let tone = (0..<3).map { Int(px[cell * 4 + $0]) / 86 }
+            tones[tone[0] * 9 + tone[1] * 3 + tone[2], default: 0] += 1
+        }
+        guard tones.values.sorted(by: >).prefix(2).reduce(0, +) * 100 >= max(1, ink.count) * 70 else { return nil }
         var sum = [0, 0, 0]
         for cell in light { for c in 0..<3 { sum[c] += Int(px[cell * 4 + c]) } }
         let n = CGFloat(light.count * 255)

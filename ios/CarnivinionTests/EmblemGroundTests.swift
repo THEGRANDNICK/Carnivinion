@@ -77,6 +77,39 @@ import UIKit
         #expect(paw.shadowedSymbol === shadowed)            // made once
     }
 
+    /// The roof and the card art show the shadowed symbol the way the app gets it: solid where the icon is black,
+    /// clear where it is white (it came out inverted, a white block with a hole, when made from the symbol).
+    @Test func theAppsShadowedSymbolIsNotInverted() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let assets = Assets(directory: root)
+        let paw = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.black.cgColor); ctx.fillEllipse(in: rect.insetBy(dx: 16, dy: 16))
+        }
+        #expect(await assets.putPicture(try #require(paw.pngData()), for: "icon:menagerie:2"))
+        let shadowed = try #require(Emblem.shadowedSymbol("menagerie", assets)?.cgImage)
+        let w = shadowed.width, h = shadowed.height
+        let ctx = try #require(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(shadowed, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = try #require(ctx.data).bindMemory(to: UInt8.self, capacity: w * h * 4)
+        #expect(px[(h / 2 * w + w / 2) * 4 + 3] > 240)   // the paw's middle: solid
+        #expect(px[3] < 10)                                // a corner of the white ground: clear
+    }
+
+    /// A photo or card on a white ground has many tones: it stays a photo (the reviewer found covers that passed).
+    @Test func aPhotoOnWhiteStaysAPhoto() {
+        let token = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            for i in 0..<8 {
+                ctx.setFillColor(UIColor(hue: CGFloat(i) / 8, saturation: 0.7, brightness: 0.4 + CGFloat(i % 3) * 0.2, alpha: 1).cgColor)
+                ctx.fill(CGRect(x: 14 + (i % 4) * 9, y: 18 + (i / 4) * 14, width: 9, height: 14))
+            }
+        }
+        #expect(token.plainGround == nil)
+    }
+
     @Test func photoHasNoPlainGround() {
         let photo = image { ctx, rect in
             ctx.setFillColor(UIColor.blue.cgColor); ctx.fill(rect)

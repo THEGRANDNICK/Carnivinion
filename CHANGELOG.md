@@ -12,7 +12,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 
 ### Fixed
 - Smoother with card pictures (#79): the sky (clouds, windmill, birds) moves by Core Animation, so the app does no work while idle; pictures are read in the background and ahead of time (at start and after each deal); shadows come from plain shapes; a card's box is looked up in a table built once; saving runs in the background. Measured on an iPhone 15: 3.9 s of main-thread work in 3 minutes of use. Device check: two freezes of 2–4 s remain unexplained and need one more recording.
-- Edition icons drawn in black on white show as the symbol alone, white with a dark edge and without a circle, never cut off; photos still fill their circle (#77).
+- Box icons show as the bare symbol, never cut off: big, see-through and with a shadow over a card's picture (like DominGen) and on the roof's sign; in lists in the text colour. Box photos keep their circle (#77).
 - The Card widget shows the same box emblems as the table, made from your own box pictures (#77).
 
 ## 0.2.0 – 2026-12-19

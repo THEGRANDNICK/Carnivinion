@@ -108,7 +108,7 @@ struct RootView: View {
         // the Card widget shows the players' own card pictures too (#36)
         .task(id: assets.revision) {   // once after an import of hundreds of pictures, not once per picture (#79)
             try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { await assets.shareWithWidget(emblems: Emblem.forWidget(assets)) }
+            if !Task.isCancelled { await assets.shareWithWidget(emblems: assets.emblemsStale ? Emblem.forWidget(assets) : nil) }
         }
         .task { assets.prefetchEmblems() }
         // the table's pictures are read while the splash shows and right after each deal, before they are scrolled to

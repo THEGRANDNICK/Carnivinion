@@ -95,8 +95,12 @@ struct CardWidgetDeckTests {
         let shared = try #require(UIImage(contentsOfFile: file.path)?.cgImage)
         #expect(shared.width == 168)   // drawn at the widget's 56 points, 3×
         let revision = assets.revision
+        #expect(!assets.emblemsStale)
         #expect(await assets.putPicture(jpeg, for: "box:dominion"))   // replaced under the same key
-        #expect(assets.revision > revision)
+        #expect(assets.revision > revision && assets.emblemsStale)
+        #expect(await assets.putPicture(jpeg, for: "Smithy"))           // a card picture: the emblems stay
+        await assets.shareWithWidget(folder, emblems: nil)
+        #expect(FileManager.default.fileExists(atPath: file.path))
         assets.remove("box:dominion")
         await assets.shareWithWidget(folder, emblems: Emblem.forWidget(assets))
         #expect(!FileManager.default.fileExists(atPath: file.path))

@@ -131,10 +131,11 @@ struct PileCard: View {
                         .clipped()
                         .overlay {
                             // the box's symbol big and see-through over the art, as DominGen shows it (owner, #77)
-                            if let box = model.data.boxID(of: pile.card), let symbol = Emblem.symbol(box, assets)?.shadowedSymbol {
+                            if let box = model.data.boxID(of: pile.card), let symbol = Emblem.shadowedSymbol(box, assets) {
                                 Image(uiImage: symbol).resizable().scaledToFit()   // shadow baked in: no live shadow
                                     .opacity(0.7)
-                                    .frame(width: width * 0.5, height: width * 0.5)
+                                    .frame(maxWidth: width * 0.5, maxHeight: width * 0.5)   // smaller in a low landscape art box
+                                    .padding(4)
                                     .allowsHitTesting(false)
                             }
                         }
@@ -145,7 +146,7 @@ struct PileCard: View {
                             }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
-                    Emblem(box: box, size: width * 0.44).opacity(0.9)
+                    Emblem(box: box, size: width * 0.44, tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
                 }

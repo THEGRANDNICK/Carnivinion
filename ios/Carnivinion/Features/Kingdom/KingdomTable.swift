@@ -67,6 +67,7 @@ struct KingdomTable: View {
                 .padding(.top, 30)
                 .padding(.bottom, -26)
         }
+        .overlay(alignment: .top) { modeSign }
         .overlay(alignment: .top) { StallRoof() }
         .overlay(alignment: .top) { roof }
         .padding(.top, low ? 6 : 22)   // less room above the roof on a low window
@@ -97,22 +98,25 @@ struct KingdomTable: View {
             .padding(.leading, 30)
             .frame(height: 40)
             .boxSheets()
-            HStack(alignment: .top) {
-                Spacer()
-                if hasMode {
-                    VStack(spacing: 0) {
-                        HStack(spacing: 44) { cord; cord }
-                        ModePlaque(kingdom: kingdom)
-                    }
-                    .padding(.top, 50)
-                    .padding(.trailing, 18)
-                }
+        }
+    }
+
+    /// The mode sign hangs on two cords from behind the roof, so the cords start under its scallops and the sign is clear
+    /// of them (owner 2026-12-19).
+    @ViewBuilder private var modeSign: some View {
+        if hasMode {
+            VStack(spacing: 0) {
+                HStack(spacing: 44) { cord; cord }
+                ModePlaque(kingdom: kingdom)
             }
+            .padding(.top, 52)
+            .padding(.trailing, 18)
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .offset(y: -28)
         }
     }
 
-    private var cord: some View { Rectangle().fill(Theme.woodDark).frame(width: 2, height: 22) }
+    private var cord: some View { Rectangle().fill(Theme.woodDark).frame(width: 2, height: 38) }
 
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
                                         @ViewBuilder content: () -> Content) -> some View {

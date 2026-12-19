@@ -20,7 +20,13 @@ final class FairAudio {
     }
 
     private var engine = AVAudioEngine()
-    private var source: AVAudioSourceNode?
+    /// Starting the engine and the audio session waits on the audio server, a long moment on a phone: it runs
+    /// here, never on the main thread, and a sound asked for meanwhile plays once it is up (#79).
+    private let queue = DispatchQueue(label: "carnivinion.audio", qos: .userInitiated)
+    /// Running, or being started on `queue`.
+    private var live = false
+    /// The engine that has its source node; read and written only on `queue`.
+    private nonisolated(unsafe) static var sourced: ObjectIdentifier?
     private let shared = OSAllocatedUnfairLock(initialState: AudioShared())
     private var idleCheck: Task<Void, Never>?
 
@@ -89,7 +95,7 @@ final class FairAudio {
         idleCheck = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds + 20))
             guard let self, !Task.isCancelled, !musicOn, shared.withLock({ $0.idle && $0.pending.isEmpty }) else { return }
-            engine.pause()
+            pause()
         }
     }
 
@@ -110,7 +116,7 @@ final class FairAudio {
     /// The media services restarted: every engine and node is gone, so both are made anew.
     private func rebuild() {
         engine = AVAudioEngine()
-        source = nil
+        live = false
         resume()
     }
 
@@ -118,8 +124,8 @@ final class FairAudio {
     func setActive(_ active: Bool) {
         if active {
             if musicOn { updateMusic() }
-        } else if engine.isRunning {
-            engine.pause()
+        } else if live {
+            pause()
         }
     }
 
@@ -133,20 +139,33 @@ final class FairAudio {
     }
 
     @discardableResult private func start() -> Bool {
-        if engine.isRunning { return true }
-        if source == nil {
-            try? AVAudioSession.sharedInstance().setCategory(.ambient)
-            var rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
-            if rate <= 0 { rate = 44_100 }
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1) else { return false }
-            let node = Self.sourceNode(Renderer(rate: rate, shared: shared), format: format)
-            engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: format)
-            source = node
+        if live { return true }
+        live = true
+        nonisolated(unsafe) let engine = engine
+        let shared = shared
+        queue.async {
+            if Self.sourced != ObjectIdentifier(engine) {   // a new engine: give it its source once
+                Self.sourced = ObjectIdentifier(engine)
+                try? AVAudioSession.sharedInstance().setCategory(.ambient)
+                var rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
+                if rate <= 0 { rate = 44_100 }
+                guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1) else { return }
+                let node = Self.sourceNode(Renderer(rate: rate, shared: shared), format: format)
+                engine.attach(node)
+                engine.connect(node, to: engine.mainMixerNode, format: format)
+            }
+            try? AVAudioSession.sharedInstance().setActive(true)
+            if (try? engine.start()) == nil {
+                Task { @MainActor in FairAudio.shared.live = false }   // the next sound tries again
+            }
         }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        do { try engine.start() } catch { return false }
         return true
+    }
+
+    private func pause() {
+        live = false
+        nonisolated(unsafe) let engine = engine
+        queue.async { engine.pause() }
     }
 }
 

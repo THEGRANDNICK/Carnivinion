@@ -449,6 +449,8 @@ final class AppModel {
 
     @ObservationIgnored private var widgetShown: PodiumSnapshot?
     @ObservationIgnored private var deckShown: CardWidgetDeck?
+    @ObservationIgnored private var deckBuiltFor: DeckInputs?
+    private struct DeckInputs: Equatable { let boxes: [String]; let language: Int; let custom: [CustomCard] }
 
     /// The "Card" widget's deck: the kingdom cards of the owned expansions, in the app's language.
     var widgetDeck: CardWidgetDeck {
@@ -466,10 +468,15 @@ final class AppModel {
     /// Also at start, so a fresh install fills them before anything was saved.
     func updateWidget() {
         let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
-        let deck = widgetDeck
-        if deck != deckShown, let url = CardWidgetDeck.url, (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
-            deckShown = deck
-            WidgetCenter.shared.reloadTimelines(ofKind: "card")
+        // the deck is hundreds of cards with their texts: built again only when the boxes, the language or own cards change (#79)
+        let deckFor = DeckInputs(boxes: playableBoxes, language: Lang.index, custom: settings.custom)
+        if deckFor != deckBuiltFor, let url = CardWidgetDeck.url {
+            deckBuiltFor = deckFor
+            let deck = widgetDeck
+            if deck != deckShown, (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
+                deckShown = deck
+                WidgetCenter.shared.reloadTimelines(ofKind: "card")
+            }
         }
         guard now != widgetShown, let url = PodiumSnapshot.url else { return }
         widgetShown = now

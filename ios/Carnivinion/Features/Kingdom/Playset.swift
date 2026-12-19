@@ -119,8 +119,8 @@ struct Playset: View {
 
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
     private func picture(_ key: String, _ card: Card?) -> UIImage? {
-        assets.image(key) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.image($0) }.first
-            ?? model.data.pileMembers(key).lazy.compactMap { assets.image($0) }.first
+        assets.thumb(key) ?? card?.g.flatMap { model.data.groups[$0] }?.lazy.compactMap { assets.thumb($0) }.first
+            ?? model.data.pileMembers(key).lazy.compactMap { assets.thumb($0) }.first
     }
 
     private func bands(_ card: Card?) -> some View {

@@ -33,4 +33,28 @@ final class AssetDecodeTests: XCTestCase {
         try XCTUnwrap(small.jpegData(compressionQuality: 0.5)).write(to: url)
         XCTAssertEqual(Assets.decoded(url)?.cgImage?.height, 400)
     }
+
+    /// The table never waits for a photo: a paper sheet first, the picture (half as long) once read (#79).
+    @MainActor func testTheTableGetsAStandInThenThePicture() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 2000, height: 2800), format: format).image { context in
+            UIColor.green.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 2000, height: 2800))
+        }
+        try XCTUnwrap(photo.jpegData(compressionQuality: 0.5)).write(to: dir.appendingPathComponent("Moat.jpg"))
+        let assets = Assets(directory: dir)
+
+        XCTAssertTrue(assets.thumb("Moat") === Assets.blank, "not read on the main thread")
+        XCTAssertNil(assets.thumb("Village"), "no picture, no stand-in")
+        var picture = assets.thumb("Moat")
+        for _ in 0..<200 where picture === Assets.blank {
+            try await Task.sleep(for: .milliseconds(10))
+            picture = assets.thumb("Moat")
+        }
+        XCTAssertEqual(picture?.cgImage?.height, Assets.side / 2)
+    }
 }

@@ -45,10 +45,48 @@ final class Assets {
         return image
     }
 
+    /// A card's picture for the table: half as long as `image`, and read in the background. Until it is ready a
+    /// plain paper sheet stands in, so a deal or a scroll never waits for a photo (owner's iPhone, 0.2.0, #79).
+    func thumb(_ key: String) -> UIImage? {
+        guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
+        _ = ready   // read here, so the views that asked draw again once the pictures are in
+        if let image = cache.object(forKey: "t:\(key)" as NSString) { return image }
+        if decoding.insert(key).inserted {
+            let file = url(key)
+            Task.detached(priority: .userInitiated) {
+                let image = Self.decoded(file, side: Self.side / 2)
+                await self.took(image, for: key)
+            }
+        }
+        return Self.blank
+    }
+
+    private func took(_ image: UIImage?, for key: String) {
+        decoding.remove(key)
+        if let image {
+            cache.setObject(image, forKey: "t:\(key)" as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+        }
+        if decoding.isEmpty { ready += 1 }   // one redraw for a whole deal, not one per card
+    }
+
+    /// Counts the batches of table pictures that came in.
+    private var ready = 0
+    @ObservationIgnored private var decoding: Set<String> = []
+    /// The stand-in while a picture is read: the card's paper colour.
+    static let blank: UIImage = {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 10, height: 14), format: format).image { context in
+            UIColor(red: 251 / 255, green: 246 / 255, blue: 233 / 255, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 10, height: 14))
+        }
+    }()
+
     /// The picture read once, at most `side` pixels long and decoded now. A photo straight from the camera is
     /// 12 megapixels: kept whole and decoded lazily, every pile scrolled into view decoded it again, and the table
     /// stuttered on a phone (owner's iPhone 15, 2026-12-18).
-    nonisolated static func decoded(_ url: URL) -> UIImage? {
+    nonisolated static func decoded(_ url: URL, side: Int = side) -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -133,6 +171,7 @@ final class Assets {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
         cache.removeObject(forKey: key as NSString)
+        cache.removeObject(forKey: "t:\(key)" as NSString)
     }
 
     private nonisolated static func store(_ data: Data, at file: URL, in directory: URL) -> Bool {
@@ -146,6 +185,7 @@ final class Assets {
     private func stored(_ key: String) {
         keys.insert(key)
         cache.removeObject(forKey: key as NSString)
+        cache.removeObject(forKey: "t:\(key)" as NSString)
     }
 
     /// Single files or .zip archives, like the web's "Import pictures & rules".

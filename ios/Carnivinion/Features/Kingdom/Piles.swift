@@ -72,8 +72,8 @@ struct PileCard: View {
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
     /// Not a related card's: a Prize does not borrow Tournament's picture, nor Madman Hermit's.
     private func picture(_ card: Card?) -> UIImage? {
-        assets.image(pile.card)
-            ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
+        assets.thumb(pile.card)
+            ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.thumb($0) }.first
             ?? (pile.card == "Trash" ? assets.setupImage("trash") : nil)
     }
 

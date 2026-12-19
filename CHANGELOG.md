@@ -15,6 +15,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **Header:** a sort button (cost, name, box) replaces the reshuffle button. "Selbst wählen" is gone from the header because it is in "Mehr". On the Podium, Share and History sit beside the language.
 - **Sharing** opens the iPhone's share menu at once (AirDrop, WhatsApp, Messages …), with "QR-Code zeigen" in it.
 - **Podium:** All titles, the rule and Scan sit in one row.
+- **Optionen tidied up:** each group has short blocks with a title. Game: draw, events & co., kingdom rules, variety behind "Mehr Optionen". A new Podium group holds the result questions and the friends sync. App: view, sound, help. Language and sort order are only in the header now.
 - **History:** one bin at the top asks whether to delete the games without a result or the whole history.
 
 ### Look

@@ -2,6 +2,11 @@
 
 The iOS app's releases, newest first. Each entry says what changed and what only a real device can show.
 
+## Unreleased
+
+### Fixed
+- Smoother with card pictures: the table reads its pictures in the background at half size, a card's box is looked up in a table built once, the sound starts without holding up the screen, and the Card widget's data is only rebuilt when the boxes, the language or own cards change (#79).
+
 ## 0.2.0 – 2026-12-19
 
 ### New

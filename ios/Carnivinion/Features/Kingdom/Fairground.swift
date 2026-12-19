@@ -10,6 +10,8 @@ struct Emblem: View {
     var tint: Color?
     /// White with a baked-in dark shadow instead of the tint (on wood and on pictures).
     var shadowed = false
+    /// Light with a thin dark rim: white washed with the box's colour by this much (0.25: a breath of colour).
+    var wash: Double?
     @Environment(Assets.self) private var assets: Assets?
     @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.openBox) private var openBox
@@ -38,7 +40,15 @@ struct Emblem: View {
             } else if let symbol = Self.symbol(box, assets) {
                 let shape = Image(uiImage: symbol).renderingMode(.template).resizable().scaledToFit()
                 ZStack {
-                    if let tint {
+                    if let wash {
+                        // a thin rim: the same shape dark, set off a hair in four directions, no live blur
+                        let rim = size * 0.025
+                        ForEach(0..<4, id: \.self) { side in
+                            shape.foregroundStyle(EmblemTint.shade(box, 0.4))
+                                .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)
+                        }
+                        shape.foregroundStyle(EmblemTint.wash(box, wash))
+                    } else if let tint {
                         shape.foregroundStyle(tint)
                     } else {
                         // the box's colour like its tile's rim, over the same shape darker and set off a little:

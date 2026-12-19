@@ -50,7 +50,7 @@ struct BoxStage: View {
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
-                        Emblem(box: id, size: 40, shadowed: true)   // white with its shadow: the tile carries the colour (owner)
+                        Emblem(box: id, size: 40, wash: 0.25)   // light with a dark rim, a breath of the box's colour (owner)
                             .environment(\.openBox, nil)   // a tap on the tile ticks the box, also on its emblem (owner 2026-12-19)
                         Text(model.boxName(id))
                             .font(.text(16).weight(.heavy))
@@ -276,6 +276,13 @@ enum EmblemTint {
     @MainActor static func shade(_ box: String, _ factor: Double) -> Color {
         guard let c = rgb(box) else { return Theme.gold }
         return Color(red: c.0 * factor, green: c.1 * factor, blue: c.2 * factor)
+    }
+
+    /// White with `amount` of the box's colour in it (0.25: a breath of colour).
+    @MainActor static func wash(_ box: String, _ amount: Double) -> Color {
+        guard let c = rgb(box) else { return .white }
+        func mix(_ v: Double) -> Double { 1 - (1 - v) * amount }
+        return Color(red: mix(c.0), green: mix(c.1), blue: mix(c.2))
     }
 
     /// The box's colour lighter, so a dark box colour (Nocturne's navy) still shows on the night's dark tile.

@@ -2,6 +2,11 @@
 
 The iOS app's releases, newest first. Each entry says what changed and what only a real device can show.
 
+## Unreleased
+
+### Changed
+- **New logo:** the splash screen, the header and the tour show the app icon's crown on red (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
+
 ## 0.2.0 – 2026-12-19
 
 ### New

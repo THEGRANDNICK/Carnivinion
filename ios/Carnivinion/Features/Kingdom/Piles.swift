@@ -576,16 +576,16 @@ private struct BoxColour: View {
     var body: some View {
         let shape = Image(uiImage: symbol).renderingMode(.template).resizable()
         GeometryReader { geo in
-            let rim = max(1, geo.size.width * 0.012)
+            let rim = max(1.2, geo.size.width * 0.016)
             ZStack {
                 ForEach(0..<4, id: \.self) { side in
                     shape.foregroundStyle(EmblemTint.shade(box, 0.6))
                         .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)
                 }
-                .opacity(0.85)
+                .opacity(0.95)
                 // the fill: cut out of the rim first, so the art shows through it and not the dark rim beneath
                 shape.blendMode(.destinationOut)
-                shape.foregroundStyle(EmblemTint.light(box)).opacity(0.35)
+                shape.foregroundStyle(EmblemTint.light(box)).opacity(0.6)
             }
             .compositingGroup()
         }

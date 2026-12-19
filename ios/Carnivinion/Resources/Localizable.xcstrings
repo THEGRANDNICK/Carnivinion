@@ -392,6 +392,40 @@
         }
       }
     },
+    "appVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion {v} (Build {b})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion {v} (build {b})"
+          }
+        }
+      }
+    },
+    "appVersionHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedrückt halten zeigt die App-Version"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold to show the app version"
+          }
+        }
+      }
+    },
     "apply": {
       "extractionState": "manual",
       "localizations": {

@@ -175,8 +175,16 @@ struct FairHeader: View {
                 }
             }
             .buttonStyle(PressStyle())
+            // held: the app's version, e.g. to say which one a bug was seen in (owner 2026-12-19)
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
+                let info = Bundle.main.infoDictionary
+                let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+                let build = info?["CFBundleVersion"] as? String ?? "?"
+                model.toast = t("appVersion", ["v": version, "b": build])
+            })
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
+            .accessibilityHint(t("appVersionHint"))
             Spacer()
             // the order of the cards on the table, one tap to the next (owner 2026-12-19: Go already re-deals, so the
             // reload button made way for this)

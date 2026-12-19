@@ -14,6 +14,7 @@ final class AssetNamesTests: XCTestCase {
         XCTAssertEqual(names.classify("Königshof.JPG"), .asset(.card, keys: ["King's Court"]))
         XCTAssertEqual(names.classify("Sauna-Avanto.jpg"), .asset(.card, keys: ["Sauna - Avanto"]))
         XCTAssertEqual(names.classify("Farm.jpg"), .asset(.card, keys: ["Harem"]))
+        XCTAssertEqual(names.classify("Will-o'-Wisp.jpg"), .asset(.card, keys: ["Will-o'-Wisp"]))
     }
 
     func testPictureOfAPilesCard() {

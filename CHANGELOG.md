@@ -20,6 +20,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - A white square behind the box symbols is gone (#77).
 - A tap on a card no longer opens its neighbour (Bat opened Horn): a wide picture's hidden overflow took the taps.
 - The Boons and Hexes decks show a Boon's and a Hex's picture, and a tap opens them to flip through all 12.
+- Pictures whose name has a hyphen (Will-o'-Wisp, City-state, Ill-Gotten Gains …) show again: their file was never found.
 - The Card widget shows the same box emblems as the table, made from your own box pictures (#77).
 
 ## 0.2.0 – 2026-12-19

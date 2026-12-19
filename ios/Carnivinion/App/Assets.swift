@@ -146,9 +146,12 @@ final class Assets {
     func setupImage(_ piece: String) -> UIImage? { SetupPhoto.key(for: piece, in: keys).flatMap(image) }
 
     func url(_ key: String) -> URL {
-        let name = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        // "-" stays: Foundation writes "%2D" as "-" on disk but reads "%2D" literally, so Will-o'-Wisp was never found
+        let name = key.addingPercentEncoding(withAllowedCharacters: Self.fileCharacters) ?? key
         return directory.appendingPathComponent(name + (key.hasPrefix("rule:") ? ".pdf" : ".jpg"))
     }
+
+    private static let fileCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))
 
     private static func key(fromFile name: String) -> String? {
         guard let dot = name.range(of: ".", options: .backwards) else { return nil }

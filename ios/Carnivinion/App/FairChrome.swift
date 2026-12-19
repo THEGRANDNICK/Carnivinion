@@ -144,6 +144,17 @@ struct FairHeader: View {
         .zIndex(1)
     }
 
+    /// The scores as link and as the website's file, in the iPhone's share menu; its "QR-Code zeigen" opens the sheet.
+    private func shareScores() {
+        let codes = ShareCode(data: model.data)
+        guard let shared = ScoreShare.code(model.history, codes: codes), let link = URL(string: websiteURL + "#s=" + shared.code)
+        else { return }
+        var items: [Any] = [link]
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(ScoreShare.fileName())
+        if (try? ScoreShare.file(model.history, codes: codes)?.write(to: file, options: .atomic)) != nil { items.append(file) }
+        FairShare.present(items) { model.sharingScores = true }
+    }
+
     /// The rope starts where the scallops end (12.5 points under the band), the pennants hang 24 below it.
     static let rope: CGFloat = 10
     static let trim: CGFloat = rope + 26
@@ -179,20 +190,11 @@ struct FairHeader: View {
                     .accessibilityLabel(t("toWheel"))
                     .accessibilityIdentifier("headerWheel")
             }
-            // during the wheel and the can toss: back to tapping the expansions by hand
-            if model.tab == .kingdom, flow.stage == .wheel || (flow.stage == .boxes && !flow.manual), !flow.busy {
-                Button { flow.startManual() } label: {
-                    stall(Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(Theme.redText).padding(.top, 3))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(t("manual"))
-                .accessibilityIdentifier("headerGrid")
-            }
+            // "Selbst wählen" left the header: it is in "Mehr" already (owner 2026-12-19)
             // on the Podium: share the scores and the games played, in reach at the top (owner 2026-12-19)
             if model.tab == .podium {
                 if model.history.contains(where: { $0.result != nil }) {
-                    Button { model.sharingScores = true } label: {
+                    Button { shareScores() } label: {
                         stall(Image(systemName: "square.and.arrow.up").font(.system(size: 19, weight: .semibold))
                             .foregroundStyle(Theme.redText).padding(.top, 1))
                     }

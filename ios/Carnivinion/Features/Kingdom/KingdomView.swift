@@ -141,6 +141,14 @@ struct KingdomView: View {
         return boxes.isEmpty ? kingdom.boxes : boxes
     }
 
+    /// The kingdom's link in the iPhone's share menu at once; its "QR-Code zeigen" opens the sheet with the code
+    /// and "Favorit speichern".
+    private func shareKingdom() {
+        guard let kingdom = model.currentGame?.kingdom,
+              let link = URL(string: websiteURL + "#c=" + ShareCode(data: model.data).encode(kingdom)) else { return }
+        FairShare.present([link]) { sharing = true }
+    }
+
     /// The tent buttons of each step, like the web's action bar.
     private var actionBar: some View {
         HStack(alignment: .bottom, spacing: Theme.Space.m) {
@@ -183,7 +191,7 @@ struct KingdomView: View {
                 choices = [FairChoice(id: "manual", title: t("manual")) { flow.startManual() }]
             case .kingdom:
                 choices = [
-                    FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { sharing = true },
+                    FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { shareKingdom() },
                     FairChoice(id: "toBoxes", title: t("st2")) { flow.startManual() },
                     FairChoice(id: "toWheel", title: t("toWheel")) { flow.toWheel() }
                 ]

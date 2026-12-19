@@ -80,4 +80,30 @@ final class AssetDecodeTests: XCTestCase {
         }
         XCTAssertNil(picture)
     }
+
+    /// A picture removed while it is still being read does not come back from that reading (#79).
+    @MainActor func testARemovedPictureIsNotShownByAnOldReading() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 640)).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 400, height: 640))
+        }
+        try XCTUnwrap(photo.jpegData(compressionQuality: 0.5)).write(to: dir.appendingPathComponent("Moat.jpg"))
+        let assets = Assets(directory: dir)
+        XCTAssertTrue(assets.thumb("Moat") === Assets.blank)
+        XCTAssertNil(assets.sharp("Moat"))
+        assets.remove("Moat")
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertNil(assets.thumb("Moat"))
+        XCTAssertNil(assets.sharp("Moat"))
+    }
+
+    /// The sky's parts stand where the clock has them, so a rebuild (turning the phone) does not make them jump (#79).
+    func testTheSkyFollowsTheClock() {
+        XCTAssertEqual(SkyMotionView.phase(duration: 16, delay: 0, at: 40), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(SkyMotionView.phase(duration: 70, delay: -10, at: 40), 50.0 / 70, accuracy: 1e-9)
+        XCTAssertEqual(SkyMotionView.phase(duration: 10, delay: 0, at: -3), 0.7, accuracy: 1e-9, "never below 0")
+    }
 }

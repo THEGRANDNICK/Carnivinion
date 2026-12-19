@@ -36,6 +36,12 @@ final class SkyMotionView: UIView {
     /// The time the still scene shows, as in the web's reduced motion.
     private static let stillTime = 40.0
 
+    /// How far through its loop a part is at `time` (the clock, or the still time), 0 up to 1 (web: CSS time and delay).
+    static func phase(duration: Double, delay: Double, at time: Double = Date().timeIntervalSinceReferenceDate) -> Double {
+        let phase = (time - delay).truncatingRemainder(dividingBy: duration) / duration
+        return phase < 0 ? phase + 1 : phase
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.size != built, bounds.width > 0 else { return }   // built again only when the size changes
@@ -51,14 +57,13 @@ final class SkyMotionView: UIView {
     /// Moves `layer` along x from `from` to `to` once every `duration` seconds, starting `delay` seconds early
     /// (negative, like the web's CSS delays); still, it stands where it is at `stillTime`.
     private func drift(_ layer: CALayer, from: CGFloat, to: CGFloat, duration: Double, delay: Double) {
-        let phase = (Self.stillTime - delay).truncatingRemainder(dividingBy: duration) / duration
-        layer.position.x = from + (to - from) * phase
+        layer.position.x = from + (to - from) * Self.phase(duration: duration, delay: delay, at: Self.stillTime)
         guard moving else { return }
         let move = CABasicAnimation(keyPath: "position.x")
         move.fromValue = from
         move.toValue = to
         move.duration = duration
-        move.timeOffset = (-delay).truncatingRemainder(dividingBy: duration)
+        move.timeOffset = Self.phase(duration: duration, delay: delay) * duration   // where the clock has it: no jump on a rebuild
         loop(move, on: layer, key: "drift")
     }
 
@@ -73,15 +78,16 @@ final class SkyMotionView: UIView {
 
     /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
     private func buildClouds() {
-        let clouds: [(y: CGFloat, k: CGFloat, duration: Double, delay: Double)] =
-            [(200, 1, 70, -10), (330, 1.3, 95, -50), (470, 0.9, 80, -30), (260, 0.7, 120, -95), (560, 1.1, 105, -70)]
+        let clouds: [[Double]] = [[200, 1, 70, -10], [330, 1.3, 95, -50], [470, 0.9, 80, -30], [260, 0.7, 120, -95], [560, 1.1, 105, -70]]
         let scale = bounds.width / 1440
         for cloud in clouds {
-            let k = cloud.k * scale
+            let (y, big, duration, delay) = (cloud[0], cloud[1], cloud[2], cloud[3])
+            let k = big * scale
             let size = CGSize(width: 130 * k, height: 44 * k), centre = CGPoint(x: 63 * k, y: 27 * k)
             let image = UIGraphicsImageRenderer(size: size).image { context in
                 UIColor.white.withAlphaComponent(0.55).setFill()
-                for (w, h, x, y) in [(120.0, 32.0, 0.0, 0.0), (68, 32, 30, -10), (52, 24, -28, -6)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+                for part in [[120.0, 32, 0, 0], [68, 32, 30, -10], [52, 24, -28, -6]] {   // width, height, x, y
+                    let (w, h, x, y) = (part[0], part[1], part[2], part[3])
                     context.cgContext.fillEllipse(in: CGRect(x: centre.x + (x - w / 2) * k, y: centre.y + (y - h / 2) * k,
                                                              width: w * k, height: h * k))
                 }
@@ -91,9 +97,9 @@ final class SkyMotionView: UIView {
             piece.contentsScale = image.scale
             piece.bounds = CGRect(origin: .zero, size: size)
             piece.anchorPoint = CGPoint(x: centre.x / size.width, y: centre.y / size.height)
-            piece.position.y = cloud.y * scale
+            piece.position.y = y * scale
             layer.addSublayer(piece)
-            drift(piece, from: -260 * scale, to: 1700 * scale, duration: cloud.duration, delay: cloud.delay)
+            drift(piece, from: -260 * scale, to: 1700 * scale, duration: duration, delay: delay)
         }
     }
 
@@ -116,6 +122,7 @@ final class SkyMotionView: UIView {
         turn.fromValue = 0
         turn.toValue = 2 * Double.pi
         turn.duration = 16
+        turn.timeOffset = Self.phase(duration: 16, delay: 0) * 16
         loop(turn, on: sails, key: "turn")
     }
 

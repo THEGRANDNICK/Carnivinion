@@ -227,7 +227,9 @@ struct TableTop: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0x3C230F).opacity(0.55), lineWidth: 3))
         .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.woodMid, lineWidth: 6).padding(-6))
-        .background(RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid).padding(-6).shadow(color: .black.opacity(0.3), radius: 14, y: 14))
+        .background {
+            RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid).padding(-6).shadow(color: .black.opacity(0.3), radius: 14, y: 14)
+        }
     }
 }
 

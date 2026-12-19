@@ -96,6 +96,20 @@ final class CatalogTests: XCTestCase {
         XCTAssertTrue(CustomCard.newID().hasPrefix("c"))
     }
 
+    /// A burst of changes is saved once in the background; a later save still writes the newest state (#79).
+    @MainActor func testSavesInTheBackgroundKeepTheNewestState() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        model.settings.players = 5
+        model.saveSoon()
+        model.saveSoon()
+        try await Task.sleep(for: .milliseconds(100))
+        model.settings.players = 2
+        model.save()
+        XCTAssertEqual(AppModel(data: data, directory: dir).settings.players, 2)
+    }
+
     /// The playable boxes are worked out once, and again after each change of the collection (#79).
     func testPlayableBoxesFollowTheCollection() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

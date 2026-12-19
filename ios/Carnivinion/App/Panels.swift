@@ -18,7 +18,9 @@ struct Panel<Content: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 11.5).strokeBorder(Theme.woodMid, lineWidth: 3).padding(-3))
             .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Theme.woodDark, lineWidth: 2).padding(-5))
             // from the frame's shape behind, not from the panel with all its rows (#79)
-            .background(RoundedRectangle(cornerRadius: 13).fill(Theme.woodDark).padding(-5).shadow(color: .black.opacity(0.25), radius: 10, y: 10))
+            .background {
+                RoundedRectangle(cornerRadius: 13).fill(Theme.woodDark).padding(-5).shadow(color: .black.opacity(0.25), radius: 10, y: 10)
+            }
             .padding(Self.frame)
     }
 }

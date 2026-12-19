@@ -66,6 +66,7 @@ struct PileCard: View {
                 }
             }
             .rotationEffect(.degrees(tilt(pile.card)))
+            .compositingGroup()   // dimmed as one card: the stack and shadow card under it do not show through
             .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
     }
 
@@ -168,7 +169,7 @@ struct PileCard: View {
             let deep = pile.count > 1
             shape.fill(Theme.ink)
                 .offset(x: deep ? 6 : 0, y: deep ? 9 : 0)
-                .shadow(color: .black.opacity(0.4), radius: deep ? 6 : 5, x: 3, y: 5)
+                .shadow(color: .black.opacity(0.4), radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5)
             if deep {
                 ForEach((1...6).reversed(), id: \.self) { step in
                     shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))

@@ -39,7 +39,7 @@ struct CatalogSheet: View {
 
     var body: some View {
         let key = filter + "|" + query
-        let sections = cached?.key == key ? cached!.sections : model.engine().catalog(filter, query: query, name: model.cardName)
+        let sections = cached?.key == key ? cached!.sections : CatalogSections()   // sorted in onChange, once
         ParchmentSheet(title: t("cardsCatT")) {
             SearchField(query: $query)
             WoodSegment(selection: $filter, options: [("owned", t("owned")), ("all", t("all"))])

@@ -156,7 +156,7 @@ struct CardSheet: View {
             if target != key, let card = model.data.cards[target] {
                 Text(Lang.plain(Lang.pick(card.d))).frame(maxWidth: .infinity, alignment: .leading)
             }
-        } else if let photo = assets.sharp(key) ?? assets.thumb(key) {
+        } else if let photo = picture(of: key) {
             Image(uiImage: photo).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, maxHeight: 420)
@@ -164,9 +164,15 @@ struct CardSheet: View {
         }
     }
 
+    /// The sharp picture, else the table's while it is read; nothing while only the paper stand-in is there, so a wide
+    /// card does not first show a tall sheet.
+    private func picture(of key: String) -> UIImage? {
+        assets.sharp(key) ?? assets.thumb(key).flatMap { $0 === Assets.blank ? nil : $0 }
+    }
+
     /// One picture of a pile; a camera sign and the name while it has none (web `.nophoto`).
     @ViewBuilder private func picture(_ item: String) -> some View {
-        if let photo = assets.sharp(item) ?? assets.thumb(item) {
+        if let photo = picture(of: item) {
             Image(uiImage: photo).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel(name(item))

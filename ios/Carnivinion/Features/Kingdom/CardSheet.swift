@@ -123,38 +123,49 @@ struct CardSheet: View {
         }
     }
 
-    /// A pile's cards (web `photoItems`): the card itself, or the pile's own picture and its cards.
-    private var items: [String] { model.data.photoItems(key, hasPicture: assets.keys.contains) }
+    /// A pile's or group's cards (web `photoItems`): the card itself, or the pile's own picture and its cards.
+    private var items: [String] { model.data.flipItems(key, hasPicture: assets.keys.contains) }
     private var target: String {
         let items = items
-        return shown.flatMap { items.contains($0) ? $0 : nil } ?? items.first ?? key
+        return shown.flatMap { items.contains($0) ? $0 : nil } ?? (items.contains(key) ? key : items.first ?? key)
     }
 
-    /// "Knights#Dame Anna" is shown as "Dame Anna" (web `itemName`).
+    /// "Loot#Amphora" is shown as "Amphore" (web `itemName`).
     private func name(_ item: String) -> String {
-        item.contains("#") ? String(item.split(separator: "#").last ?? "") : model.cardName(item)
+        guard item.contains("#") else { return model.cardName(item) }
+        return model.data.subCard(item, language: Lang.index)?.name ?? String(item.split(separator: "#").last ?? "")
     }
 
-    /// The card's picture, or a pile's pictures to swipe through with the shown one's text (web `.pgal`).
+    /// The card's picture, or a pile's pictures to flip through by tapping, with the shown one's text (web `.pgal`).
+    /// A tap, not a swipe: sideways belongs to the pager between the table's cards.
     @ViewBuilder private var gallery: some View {
-        let items = items, target = target
+        let items = items, target = target, index = items.firstIndex(of: target) ?? 0
         if items.count > 1 {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(items, id: \.self) { picture($0).containerRelativeFrame(.horizontal) }
-                }
-                .scrollTargetLayout()
+            Button {
+                FairAudio.shared.play(.card)
+                withAnimation(.snappy(duration: 0.25)) { shown = items[(index + 1) % items.count] }
+            } label: {
+                picture(target).frame(maxWidth: .infinity).frame(height: 360).id(target).transition(.opacity)
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $shown)
-            .scrollIndicators(.hidden)
-            .frame(height: 360)
-            Text(verbatim: "\(name(target)) · \((items.firstIndex(of: target) ?? 0) + 1) / \(items.count)")
+            .buttonStyle(.plain)
+            .accessibilityLabel(name(target))
+            .accessibilityHint(t("tapToFlip"))
+            HStack(spacing: 6) {
+                ForEach(items, id: \.self) { item in
+                    Circle().fill(item == target ? Theme.red : Theme.muted.opacity(0.35)).frame(width: 7, height: 7)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+            Text(verbatim: "\(name(target)) · \(index + 1) / \(items.count) · \(t("tapToFlip"))")
                 .font(.text(14.5))
                 .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             if target != key, let card = model.data.cards[target] {
                 Text(Lang.plain(Lang.pick(card.d))).frame(maxWidth: .infinity, alignment: .leading)
+            } else if let sub = model.data.subCard(target, language: Lang.index), !sub.text.isEmpty {
+                Text(Lang.plain(sub.text)).frame(maxWidth: .infinity, alignment: .leading)
             }
         } else if let photo = assets.image(key) {
             Image(uiImage: photo).resizable().scaledToFit()

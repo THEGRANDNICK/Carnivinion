@@ -2,6 +2,11 @@
 
 The iOS app's releases, newest first. Each entry says what changed and what only a real device can show.
 
+## Unreleased
+
+### New
+- **Flip through a pile:** tap the picture in a card's sheet to see the next card of its pile or group: split piles, Knights, Castles, Ruins, Loot, Envious/Deluded, Miserable, the Travellers (Page → Champion), Prizes, Heirlooms and more (#83). Pictures of Loot and Ruins cards are found by their own names.
+
 ## 0.2.0 – 2026-12-19
 
 ### New

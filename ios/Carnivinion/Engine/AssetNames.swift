@@ -29,8 +29,10 @@ struct AssetNames {
         // English first: the asset bundle names cards in English ("Sauna-Avanto.jpg", "King's Court.jpg")
         for key in keys { add(key, key, to: &english, normalize: Self.plain); add(data.cards[key]?.n.first ?? nil, key, to: &english, normalize: Self.plain) }
         // the cards of a pile without card data of their own ("Dame Anna.jpg" → "Knights#Dame Anna", web `VIRT`)
-        for (pile, members) in CardData.virtualPiles {
-            for member in members { add(member, pile + "#" + member, to: &english, normalize: Self.plain) }
+        for pile in CardData.describedPiles.union(CardData.virtualPiles.keys).sorted() {   // and "Amphora.jpg" → "Loot#Amphora" (#83)
+            for member in data.pileMembers(pile) {
+                add(member.components(separatedBy: "#").last, member, to: &english, normalize: Self.plain)
+            }
         }
         for key in keys {
             for name in [key, data.cards[key]?.n.first ?? nil].compactMap({ $0 }) {

@@ -9130,6 +9130,91 @@
         }
       }
     },
+    "setDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawing"
+          }
+        }
+      }
+    },
+    "setHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        }
+      }
+    },
+    "setSound": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        }
+      }
+    },
+    "setVariety": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwechslung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variety"
+          }
+        }
+      }
+    },
+    "setView": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        }
+      }
+    },
     "setup": {
       "extractionState": "manual",
       "localizations": {
@@ -9969,13 +10054,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."
+            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Podium)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends)."
+            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Podium)."
           }
         }
       }

@@ -1,4 +1,9 @@
 {
+  "setDraw": ["Drawing", "Ziehung"],
+  "setVariety": ["Variety", "Abwechslung"],
+  "setView": ["View", "Ansicht"],
+  "setSound": ["Sound", "Ton"],
+  "setHelp": ["Help", "Hilfe"],
   "appVersion": ["Carnivinion {v} (build {b})", "Carnivinion {v} (Build {b})"],
   "appVersionHint": ["Hold to show the app version", "Gedrückt halten zeigt die App-Version"],
   "showQR": ["Show QR code", "QR-Code zeigen"],
@@ -18,7 +23,7 @@
   "bmTake": ["Use as Black Market deck", "Als Schwarzmarkt-Stapel nehmen"],
   "bmPick": ["Pick by hand", "Von Hand wählen"],
   "bmClear": ["Clear", "Leeren"],
-  "syncJoinScan": ["Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends).", "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."],
+  "syncJoinScan": ["Is someone in your group connected already? Scan the sync QR code on their device (Options › Podium).", "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Podium)."],
   "syncOwn": ["Or set it up yourself", "Oder selbst einrichten"],
   "siriNew": ["New kingdom", "Neues Königreich"],
   "siriNewDesc": ["Deals a new kingdom with your settings and opens the table.", "Zieht ein neues Königreich mit deinen Einstellungen und öffnet den Tisch."],

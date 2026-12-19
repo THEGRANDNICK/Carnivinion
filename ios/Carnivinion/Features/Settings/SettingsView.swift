@@ -12,7 +12,7 @@ struct SettingsView: View {
     @SceneStorage("moreGame") private var moreGame = false
     @Environment(\.lowScreen) private var low
 
-    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "catFriends"), ("app", "catApp")]
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "podium"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
@@ -26,12 +26,12 @@ struct SettingsView: View {
                         section("game") { players; modes; moreOptions }
                         section("cards") {
                             CatalogPanel()
+                            blocked
                             GroupTitle(title: t("picturesT"), small: true)
                             PicturesPanel()
                             RulebooksPanel()
-                            blocked
                         }
-                        section("friends") { FriendsPanel() }
+                        section("friends") { podium; FriendsPanel() }
                         section("app") {
                             app
                             GroupTitle(title: t("backupT"), small: true)
@@ -105,6 +105,7 @@ struct SettingsView: View {
             Color.clear.preference(key: GroupTops.self, value: [id: geo.frame(in: .named("panels")).minY])
         })
         .id("section-" + id)
+        .padding(.top, id == "coll" ? 0 : Theme.Space.xxl)   // each group starts clear of the one before; outside the id, so a jump lands on the group
     }
 
     /// The last group whose title has reached the top; at the end of the page the one tapped, if its title shows, else the last.
@@ -260,17 +261,31 @@ struct SettingsView: View {
             .accessibilityValue(t(moreGame ? "expanded" : "collapsed"))
         }
         .padding(.top, Theme.Space.xl)
-        if moreGame { wheel; rules; requirements; landscapes }
+        if moreGame { drawing; kingdomRules; variety }
     }
 
-    @ViewBuilder private var wheel: some View {
+    /// What is drawn: how many expansions, and the landscapes (owner 2026-12-19: one block per question).
+    @ViewBuilder private var drawing: some View {
         @Bindable var model = model
-        GroupTitle(title: t("wheelS"), small: true)
+        GroupTitle(title: t("setDraw"), small: true)
         Panel {
             StepperRow(title: t("minBoxes"), value: $model.settings.minBoxes, range: 1...model.settings.maxBoxes)
             StepperRow(title: t("maxBoxes"), value: $model.settings.maxBoxes,
                        range: model.settings.minBoxes...max(model.settings.minBoxes, model.data.boxes.count))
             SwitchRow(title: t("perBox"), isOn: $model.settings.perBox)
+        }
+        GroupTitle(title: t("landTitle"), small: true)
+        Panel {
+            StepperRow(title: t("landMax"), value: $model.settings.maxLandscapes, range: 0...4)
+            SwitchRow(title: t("landMode"), hint: t("landModeHint"), isOn: $model.settings.landscapeDeck)
+        }
+    }
+
+    /// The results: asked for after a game, and when a game counts as played; they feed the Podium.
+    @ViewBuilder private var podium: some View {
+        @Bindable var model = model
+        GroupTitle(title: t("podium"), small: true, first: true)
+        Panel {
             SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
             StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
         }
@@ -333,23 +348,17 @@ struct SettingsView: View {
         return themes.map { type in (type, cards.filter { $0.t.contains(type) }.count) }.filter { $0.1 > 0 }
     }
 
-    @ViewBuilder private var rules: some View {
+    /// What the kingdom must or must not have, in one block instead of "Regeln" and "Königreich-Regeln".
+    @ViewBuilder private var kingdomRules: some View {
         @Bindable var model = model
         let choices = [(RuleChoice.rule, t("byRule")), (.always, t("always")), (.never, t("never"))]
-        GroupTitle(title: t("rules"), small: true)
+        GroupTitle(title: t("reqTitle"), small: true)
         Panel {
             PanelRow(title: t("colonyS")) { WoodSegment(selection: $model.settings.colony, options: choices) }
             PanelRow(title: t("sheltersS")) { WoodSegment(selection: $model.settings.shelters, options: choices) }
             SwitchRow(title: t("noAttacks"), isOn: $model.settings.noAttacks)
             SwitchRow(title: t("reactPair"), isOn: $model.settings.reactionWithAttack)
             SwitchRow(title: t("bmDraw"), isOn: $model.settings.bmDraw)
-            SeenRows()
-        }
-    }
-
-    @ViewBuilder private var requirements: some View {
-        GroupTitle(title: t("reqTitle"), small: true)
-        Panel {
             ForEach(["buy", "village", "trash", "draw", "spread"], id: \.self) { rule in
                 SwitchRow(title: t("r_\(rule)"), hint: t("r_\(rule)H"), isOn: Binding(
                     get: { model.settings.rules.contains(rule) },
@@ -359,13 +368,10 @@ struct SettingsView: View {
         PanelHint(text: t("reqHint"))
     }
 
-    @ViewBuilder private var landscapes: some View {
-        @Bindable var model = model
-        GroupTitle(title: t("landTitle"), small: true)
-        Panel {
-            StepperRow(title: t("landMax"), value: $model.settings.maxLandscapes, range: 0...4)
-            SwitchRow(title: t("landMode"), hint: t("landModeHint"), isOn: $model.settings.landscapeDeck)
-        }
+    /// Cards seen lately wait until every card had its turn.
+    @ViewBuilder private var variety: some View {
+        GroupTitle(title: t("setVariety"), small: true)
+        Panel { SeenRows() }
     }
 
     // MARK: Cards
@@ -388,25 +394,27 @@ struct SettingsView: View {
 
     @ViewBuilder private var app: some View {
         @Bindable var model = model
+        // language and sort order are in the header, one tap away; they are not repeated here (owner 2026-12-19)
+        GroupTitle(title: t("setView"), small: true, first: true)
         Panel {
-            PanelRow(title: t("language")) {
-                LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
-            }
-            PanelRow(title: t("tutAgain")) {
-                Button(t("btnView")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("tourAgain")
-            }
-            SwitchRow(title: t("sound"), isOn: $model.settings.sound)
-            PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(width: 160) }
-            SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
-            PanelRow(title: t("sortBy")) {
-                WoodSegment(selection: $model.settings.sort, options: [(.cost, t("sCost")), (.name, t("sName")), (.box, t("sSet"))])
+            PanelRow(title: t("theme")) {
+                WoodSegment(selection: $model.settings.appearance,
+                            options: [(.auto, t("tAuto")), (.light, t("tLight")), (.dark, t("tDark"))])
             }
             PanelRow(title: t("viewMode")) {
                 WoodSegment(selection: $model.settings.listView, options: [(false, t("vTable")), (true, t("vList"))])
             }
-            PanelRow(title: t("theme")) {
-                WoodSegment(selection: $model.settings.appearance,
-                            options: [(.auto, t("tAuto")), (.light, t("tLight")), (.dark, t("tDark"))])
+            SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
+        }
+        GroupTitle(title: t("setSound"), small: true)
+        Panel {
+            SwitchRow(title: t("sound"), isOn: $model.settings.sound)
+            PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(width: 160) }
+        }
+        GroupTitle(title: t("setHelp"), small: true)
+        Panel {
+            PanelRow(title: t("tutAgain")) {
+                Button(t("btnView")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("tourAgain")
             }
         }
     }

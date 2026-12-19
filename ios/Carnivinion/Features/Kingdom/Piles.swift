@@ -66,14 +66,15 @@ struct PileCard: View {
                 }
             }
             .rotationEffect(.degrees(tilt(pile.card)))
+            .compositingGroup()   // dimmed as one card: the stack and shadow card under it do not show through
             .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
     }
 
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
     /// Not a related card's: a Prize does not borrow Tournament's picture, nor Madman Hermit's.
     private func picture(_ card: Card?) -> UIImage? {
-        assets.image(pile.card)
-            ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.image($0) }.first
+        assets.thumb(pile.card)
+            ?? model.data.pileMembers(pile.card).lazy.compactMap { assets.thumb($0) }.first
             ?? (pile.card == "Trash" ? assets.setupImage("trash") : nil)
     }
 
@@ -129,12 +130,13 @@ struct PileCard: View {
                     }
                         .clipped()
                         .overlay(alignment: .topTrailing) {
-                            if let box = model.data.boxID(of: pile.card) {
+                            // a box photo has no symbol: it stays the small round emblem in the corner
+                            if let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) == nil {
                                 Emblem(box: box, size: min(28, max(20, width * 0.22))).padding(4)
                             }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
-                    Emblem(box: box, size: width * 0.44).opacity(0.9)
+                    Emblem(box: box, size: width * 0.44, tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
                 }
@@ -153,6 +155,16 @@ struct PileCard: View {
                 .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
+                .overlay(alignment: .trailing) {
+                    // the box's symbol on the right of the type line, as on a printed card's corner, off the art
+                    // (owner and design review 2026-12-19); only over the player's own pictures, where the art is no emblem
+                    // like the roof's sign: light box colour with a dark rim; centred in the line with room above and below
+                    if picture(card) != nil, let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) != nil {
+                        Emblem(box: box, size: min(coin * 0.8, height * 0.12), wash: 0.6)
+                            .padding(.trailing, 6)
+                            .allowsHitTesting(false)
+                    }
+                }
         }
         .frame(width: width, height: height)
         .background(Theme.paper)
@@ -163,15 +175,19 @@ struct PileCard: View {
         .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
         .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
         .background {
-            if pile.count > 1 {
+            // the shadow falls from one plain card under the stack, not from the whole pile with its picture and
+            // text: 25 piles redrawn cost far less (#79)
+            let deep = pile.count > 1
+            shape.fill(Theme.ink)
+                .offset(x: deep ? 6 : 0, y: deep ? 9 : 0)
+                .shadow(color: .black.opacity(0.4), radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5)
+            if deep {
                 ForEach((1...6).reversed(), id: \.self) { step in
                     shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
                         .offset(x: Double(step), y: Double(step) * 1.5)
                 }
             }
         }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
     }
 }
 

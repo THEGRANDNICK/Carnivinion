@@ -84,7 +84,7 @@ struct KingdomTable: View {
             // on a wooden sign at the roof's left, so the emblems stand out from the stripes (owner 2026-12-19)
             HStack(spacing: 6) {
                 // three at most; the rest behind "+n"
-                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 26) }
+                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 28, wash: 0.6) }   // on dark wood: the box colour, light, with a dark rim (owner)
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .padding(.horizontal, 6)
@@ -227,7 +227,9 @@ struct TableTop: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0x3C230F).opacity(0.55), lineWidth: 3))
         .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.woodMid, lineWidth: 6).padding(-6))
-        .shadow(color: .black.opacity(0.3), radius: 14, y: 14)
+        .background {
+            RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid).padding(-6).shadow(color: .black.opacity(0.3), radius: 14, y: 14)
+        }
     }
 }
 
@@ -363,8 +365,18 @@ struct SortButton<Label: View>: View {
             // ↕ says "order", the second icon which one
             label(AnyView(HStack(spacing: 1) {
                 Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .heavy))
-                Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
-                    .contentTransition(.symbolEffect(.replace))
+                if orders[index].0 == .cost {
+                    // Dominion's money: a gold coin, as on every card's cost, not a dollar sign (owner 2026-12-19)
+                    Circle()
+                        .fill(RadialGradient(colors: [Color(hex: 0xFFE28A), Theme.gold, Color(hex: 0xC98E12)],
+                                             center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 9))
+                        .overlay(Circle().strokeBorder(Color(hex: 0xA8740C), lineWidth: 1.5))
+                        .frame(width: 15, height: 15)
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
+                        .contentTransition(.symbolEffect(.replace))
+                }
             }
             .foregroundStyle(Theme.redText)
             .padding(.top, 3)))

@@ -26,20 +26,16 @@ struct FairBackground: View {
             GeometryReader { geo in
                 // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene, a little wider for the tilt
                 let scale = max((geo.size.width + 12) / 1440, geo.size.height / 1000)
-                TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion || lowPower)) { timeline in
-                    let time = reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate
-                    ZStack(alignment: .topLeading) {
-                        clouds(time)
-                        Image("scene").resizable().frame(width: 1440, height: 1000).accessibilityHidden(true)
-                        Image("sails").resizable().frame(width: 80, height: 80).accessibilityHidden(true)
-                            .rotationEffect(.degrees(time.truncatingRemainder(dividingBy: 16) / 16 * 360))
-                            .position(x: 577, y: 758)
-                    }
-                    .frame(width: 1440, height: 1000, alignment: .topLeading)
-                    .scaleEffect(scale, anchor: .topLeading)
-                    .offset(x: (geo.size.width - 1440 * scale) / 2 + tilt.width,
-                            y: geo.size.height - 1000 * scale - rise + tilt.height)
+                let size = CGSize(width: 1440 * scale, height: 1000 * scale), moving = !reduceMotion && !lowPower
+                // the picture at its size on screen, still; only the clouds and sails move, by Core Animation (#79)
+                ZStack(alignment: .topLeading) {
+                    SkyMotion(part: .clouds, moving: moving)
+                    Image("scene").resizable().accessibilityHidden(true)
+                    SkyMotion(part: .sails, moving: moving)
                 }
+                .frame(width: size.width, height: size.height)
+                .offset(x: (geo.size.width - size.width) / 2 + tilt.width,
+                        y: geo.size.height - size.height - rise + tilt.height)
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
         }
@@ -54,26 +50,6 @@ struct FairBackground: View {
         }
         .onDisappear { if tilts { FairTilt.shared.run(false) } }
     }
-
-    /// Web clouds: y, size, seconds per crossing, start offset; they drift from x −260 to 1700.
-    private func clouds(_ time: Double) -> some View {
-        let clouds: [[Double]] = [[200, 1, 70, -10], [330, 1.3, 95, -50], [470, 0.9, 80, -30], [260, 0.7, 120, -95], [560, 1.1, 105, -70]]
-        return ZStack(alignment: .topLeading) {
-            ForEach(0..<clouds.count, id: \.self) { index in
-                let cloud = clouds[index]
-                let (y, k, duration, delay) = (cloud[0], cloud[1], cloud[2], cloud[3])
-                let x = -260 + 1960 * ((time - delay).truncatingRemainder(dividingBy: duration) / duration)
-                ZStack {
-                    Ellipse().frame(width: 120 * k, height: 32 * k)
-                    Ellipse().frame(width: 68 * k, height: 32 * k).offset(x: 30 * k, y: -10 * k)
-                    Ellipse().frame(width: 52 * k, height: 24 * k).offset(x: -28 * k, y: -6 * k)
-                }
-                .foregroundStyle(.white.opacity(0.55))
-                .position(x: x, y: y)
-            }
-        }
-        .frame(width: 1440, height: 1000, alignment: .topLeading)
-    }
 }
 
 /// Web birds: three flying across with flapping wings, in the sky strip of the header (the garland's rope), where no text is:
@@ -84,20 +60,7 @@ struct HeaderBirds: View {
 
     var body: some View {
         if !reduceMotion && !lowPower {
-            TimelineView(.animation(minimumInterval: 1 / 15)) { timeline in
-                Canvas { context, size in
-                    let time = timeline.date.timeIntervalSinceReferenceDate
-                    let flap = 1 - 1.6 * abs((time / 0.35).truncatingRemainder(dividingBy: 2) - 1)
-                    for (y, duration, delay) in [(4.0, 34.0, -4.0), (12.0, 44.0, -26.0), (8.0, 52.0, -40.0)] {
-                        let x = -40 + (size.width + 80) * ((time - delay).truncatingRemainder(dividingBy: duration) / duration)
-                        var wings = Path()
-                        wings.move(to: CGPoint(x: x, y: y))
-                        wings.addQuadCurve(to: CGPoint(x: x + 12, y: y), control: CGPoint(x: x + 6, y: y - 6 * flap))
-                        wings.addQuadCurve(to: CGPoint(x: x + 24, y: y), control: CGPoint(x: x + 18, y: y - 6 * flap))
-                        context.stroke(wings, with: .color(Theme.woodDark), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    }
-                }
-            }
+            SkyMotion(part: .birds, moving: true)
             .frame(height: 24)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -169,7 +132,7 @@ struct FairHeader: View {
                 model.tab = .kingdom
             } label: {
                 HStack(spacing: 10) {
-                    Image("brand").resizable().frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
+                    Image("Logo").resizable().interpolation(.high).frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
                     Text("Carnivinion")
                         .font(.fair(compact ? 22 : 27, relativeTo: .title2))
                         .foregroundStyle(Theme.redText)

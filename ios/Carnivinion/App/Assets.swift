@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import SwiftUI
 import Observation
 import UIKit
 import WidgetKit
@@ -18,6 +19,11 @@ final class Assets {
     }
 
     private(set) var keys: Set<String> = []
+    /// Raised on every picture stored or removed, also when one replaces another under the same key (the widget's emblems).
+    private(set) var revision = 0
+    /// Raised only when a box picture or box icon changes: the widget's emblems are drawn again only then.
+    @ObservationIgnored private(set) var emblemRevision = 0
+    @ObservationIgnored private var emblemsShared = -1
     private let directory: URL
     /// The pictures shown lately, already decoded and made small; the system empties it when memory runs short.
     private let cache: NSCache<NSString, UIImage> = {
@@ -45,10 +51,87 @@ final class Assets {
         return image
     }
 
+    /// A card's picture for the table: half as long as `image`, and read in the background. Until it is ready a
+    /// plain paper sheet stands in, so a deal or a scroll never waits for a photo (owner's iPhone, 0.2.0, #79).
+    func thumb(_ key: String) -> UIImage? {
+        guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
+        _ = ready   // read here, so the views that asked draw again once the pictures are in
+        if let image = thumbs.object(forKey: key as NSString) { return image }
+        if unreadable.contains(key) { return nil }   // drawn without a picture, not asked again on every redraw
+        read(key, sharp: false)
+        return Self.blank
+    }
+
+    /// The sharp picture for the card sheet, read in the background; nil until it is in, so the sheet shows the
+    /// table's picture meanwhile and opens or flips at once (#79).
+    func sharp(_ key: String) -> UIImage? {
+        guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
+        _ = ready
+        if let image = cache.object(forKey: key as NSString) { return image }
+        if !unreadable.contains(key) { read(key, sharp: true) }
+        return nil
+    }
+
+    /// Starts reading the table pictures of these cards, so they are there before the table is scrolled to them.
+    func prefetch(_ keys: [String]) {
+        for key in keys { _ = thumb(key) }
+    }
+
+    /// Reads the box icons and photos in the background at start, so the emblems on the table and the wheel do not
+    /// decode them on the main thread (owner's iPhone 15: a third of a second on the first table, #79).
+    func prefetchEmblems() {
+        for key in keys where key.hasPrefix("icon:") || key.hasPrefix("box:") { _ = sharp(key) }
+    }
+
+    private func read(_ key: String, sharp: Bool) {
+        let job = sharp ? "s:" + key : key
+        guard decoding.insert(job).inserted else { return }
+        let file = url(key), generation = generations[key, default: 0]
+        Task.detached(priority: .userInitiated) {
+            let image = Self.decoded(file, side: sharp ? Self.side : Self.side / 2)
+            await self.took(image, for: key, sharp: sharp, generation: generation)
+        }
+    }
+
+    private func took(_ image: UIImage?, for key: String, sharp: Bool, generation: Int) {
+        // replaced or removed meanwhile: this picture is old, and the new one is read when it is asked for
+        guard generations[key, default: 0] == generation else { return }
+        decoding.remove(sharp ? "s:" + key : key)
+        if image == nil { unreadable.insert(key) }
+        if let image {
+            (sharp ? cache : thumbs).setObject(image, forKey: key as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+        }
+        if decoding.isEmpty || sharp { ready += 1 }   // one redraw for a whole deal, not one per card
+    }
+
+    /// Counts the batches of table pictures that came in.
+    private var ready = 0
+    @ObservationIgnored private var decoding: Set<String> = []
+    @ObservationIgnored private var unreadable: Set<String> = []
+    /// Counts the times a picture was replaced or removed, so a reading begun before is thrown away.
+    @ObservationIgnored private var generations: [String: Int] = [:]
+    /// Table pictures, apart from the sharp ones: a whole screen of the card list must not push them out.
+    private let thumbs: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 900
+        cache.totalCostLimit = 120 << 20
+        return cache
+    }()
+    /// The stand-in while a picture is read: the card's paper colour.
+    static let blank: UIImage = {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 10, height: 14), format: format).image { context in
+            UIColor(Theme.paper).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 10, height: 14))
+        }
+    }()
+
     /// The picture read once, at most `side` pixels long and decoded now. A photo straight from the camera is
     /// 12 megapixels: kept whole and decoded lazily, every pile scrolled into view decoded it again, and the table
     /// stuttered on a phone (owner's iPhone 15, 2026-12-18).
-    nonisolated static func decoded(_ url: URL) -> UIImage? {
+    nonisolated static func decoded(_ url: URL, side: Int = side) -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -102,8 +185,17 @@ final class Assets {
     }
 
     /// The card pictures, 300 points small, into the app group for the Card widget (#36); removed ones go there too.
-    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures) async {
+    /// `emblems` are the boxes' emblems as the table draws them from the player's pictures (PNG by box id), so the
+    /// widget shows the same ones.
+    /// The emblems the widget has are older than the box pictures.
+    var emblemsStale: Bool { emblemsShared != emblemRevision }
+
+    /// `emblems` nil keeps the emblems the widget has (no box picture changed since they were drawn).
+    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures, emblems: [String: Data]?) async {
         guard let folder else { return }
+        if emblems != nil { emblemsShared = emblemRevision }
+        let keepEmblems = emblems == nil
+        let emblems = emblems ?? [:]
         let cards = keys.filter { !$0.contains(":") || $0.hasPrefix("custom:") }   // cards; boxes, icons, rulebooks carry a prefix
         let sources = Dictionary(uniqueKeysWithValues: cards.map { ($0, url($0)) })
         let changed = await Task.detached { () -> Bool in
@@ -119,8 +211,14 @@ final class Assets {
                       let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 300) else { continue }
                 changed = (try? small.write(to: file, options: .atomic)) != nil || changed
             }
-            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent })
-            for name in there.subtracting(wanted) {
+            for (box, png) in emblems {
+                let file = CardWidgetDeck.emblemFile(box, in: folder)
+                guard (try? Data(contentsOf: file)) != png else { continue }
+                changed = (try? png.write(to: file, options: .atomic)) != nil || changed
+            }
+            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent }
+                             + emblems.keys.map { CardWidgetDeck.emblemFile($0, in: folder).lastPathComponent })
+            for name in there.subtracting(wanted) where !(keepEmblems && name.hasPrefix("emblem%3A")) {
                 try? manager.removeItem(at: folder.appendingPathComponent(name))
                 changed = true
             }
@@ -132,7 +230,14 @@ final class Assets {
     func remove(_ key: String) {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
+        revision += 1
+        if key.hasPrefix("box:") || key.hasPrefix("icon:") { emblemRevision += 1 }
         cache.removeObject(forKey: key as NSString)
+        thumbs.removeObject(forKey: key as NSString)
+        decoding.remove(key)
+        decoding.remove("s:" + key)
+        unreadable.remove(key)
+        generations[key, default: 0] += 1
     }
 
     private nonisolated static func store(_ data: Data, at file: URL, in directory: URL) -> Bool {
@@ -145,7 +250,14 @@ final class Assets {
 
     private func stored(_ key: String) {
         keys.insert(key)
+        revision += 1
+        if key.hasPrefix("box:") || key.hasPrefix("icon:") { emblemRevision += 1 }
         cache.removeObject(forKey: key as NSString)
+        thumbs.removeObject(forKey: key as NSString)
+        decoding.remove(key)
+        decoding.remove("s:" + key)
+        unreadable.remove(key)
+        generations[key, default: 0] += 1
     }
 
     /// Single files or .zip archives, like the web's "Import pictures & rules".

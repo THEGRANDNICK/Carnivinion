@@ -120,8 +120,38 @@ extension CardData {
                     "Sprawling Castle", "Grand Castle", "King's Castle"]
     ]
 
+    /// Piles whose cards are written in the pile's own text as "<u>Amphora</u>: …" (web `VMETA`).
+    static let describedPiles: Set = ["Ruins", "Loot", "Envious / Deluded", "Miserable / Twice Miserable", "Knights"]
+
+    /// The "<u>Name</u>: text" parts of a card text, in order (web `VMETA` `parts`).
+    static func parts(_ text: String?) -> [(name: String, text: String)] {
+        guard let text, let pattern = try? NSRegularExpression(pattern: "<u>(.*?)</u>:?\\s*([\\s\\S]*?)(?=<left><u>|<u>|$)") else { return [] }
+        let ns = text as NSString
+        return pattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { match in
+            (ns.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces),
+             ns.substring(with: match.range(at: 2))
+                .replacingOccurrences(of: "</?left>", with: "", options: .regularExpression)
+                // the next card's cost after the text; "+1 Coin" is the text itself
+                .replacingOccurrences(of: "\\s*(?<![+\\d])\\d+\\s*Coins?\\s*$", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
+    /// A described pile's card ("Loot#Amphora"): its name and text in the given language, English where that one lacks it.
+    func subCard(_ item: String, language: Int) -> (name: String, text: String)? {
+        let bits = item.split(separator: "#", maxSplits: 1).map(String.init)
+        guard bits.count == 2, let card = cards[bits[0]] else { return nil }
+        let english = Self.parts(card.d.first ?? nil)
+        guard let index = english.firstIndex(where: { $0.name == bits[1] }) else { return nil }
+        let own = Self.parts(language < card.d.count ? card.d[language] : nil)
+        return (own.count == english.count ? own : english)[index]
+    }
+
     /// The cards in a pile, cheapest first; empty for a card that is no pile (web `pileMembers`).
     func pileMembers(_ key: String) -> [String] {
+        if Self.describedPiles.contains(key), case let english = Self.parts(cards[key]?.d.first ?? nil), english.count > 1 {
+            return english.map { key + "#" + $0.name }
+        }
         if let names = Self.virtualPiles[key] { return names.map { key + "#" + $0 } }
         guard cards[key]?.g == key, let members = groups[key] else { return [] }
         return members.filter { $0 != key && cards[$0] != nil }
@@ -132,5 +162,16 @@ extension CardData {
     func photoItems(_ key: String, hasPicture: (String) -> Bool) -> [String] {
         let members = pileMembers(key)
         return members.isEmpty ? [key] : (hasPicture(key) ? [key] : []) + members
+    }
+
+    /// What a tap on the card sheet's picture flips through: a pile's cards, or else the card's group, cheapest first
+    /// (Page → Champion, Hermit and Madman, Tournament and its Prizes, Flag Bearer and Flag …).
+    func flipItems(_ key: String, hasPicture: (String) -> Bool) -> [String] {
+        let items = photoItems(key, hasPicture: hasPicture)
+        guard items.count == 1, let group = cards[key]?.g, group != key, let members = groups[group] else { return items }
+        let flip = members.filter { $0 != group && cards[$0] != nil }
+            .sorted { (cards[$0]?.costKey ?? 0, $0) < (cards[$1]?.costKey ?? 0, $1) }
+        // without any picture there is nothing to flip: the sheet keeps its plain text, as before
+        return flip.count > 1 && flip.contains(key) && flip.contains(where: hasPicture) ? flip : items
     }
 }

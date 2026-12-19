@@ -96,6 +96,33 @@ final class CatalogTests: XCTestCase {
         XCTAssertTrue(CustomCard.newID().hasPrefix("c"))
     }
 
+    /// A burst of changes is saved once in the background; a later save still writes the newest state (#79).
+    @MainActor func testSavesInTheBackgroundKeepTheNewestState() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        model.settings.players = 5
+        model.saveSoon()
+        model.saveSoon()
+        try await Task.sleep(for: .milliseconds(100))
+        model.settings.players = 2
+        model.save()
+        XCTAssertEqual(AppModel(data: data, directory: dir).settings.players, 2)
+    }
+
+    /// The playable boxes are worked out once, and again after each change of the collection (#79).
+    func testPlayableBoxesFollowTheCollection() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        model.settings.owned = ["dominion"]
+        XCTAssertEqual(model.playableBoxes, ["dominion"])
+        model.settings.owned.insert("intrigue")
+        XCTAssertEqual(Set(model.playableBoxes), ["dominion", "intrigue"])
+        model.saveCustom(CustomCard(id: "x2", n: "Brunnen", c: "4", t: ["Action"], d: ""))
+        XCTAssertTrue(model.playableBoxes.contains("custom"))
+    }
+
     func testSavingAnOwnCardDealsIt() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -133,6 +160,23 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(data.pileMembers("Castles").count, 8)
         XCTAssertEqual(data.pileMembers("Village"), [])
         XCTAssertEqual(data.pileMembers("Hermit"), [], "a group member is no pile of its own")
+        XCTAssertEqual(data.pileMembers("Loot").count, 15, "Loot's cards come from its own text")
+        XCTAssertEqual(data.pileMembers("Ruins").first, "Ruins#Abandoned Mine")
+        XCTAssertEqual(data.pileMembers("Envious / Deluded"), ["Envious / Deluded#Envious", "Envious / Deluded#Deluded"])
+        XCTAssertEqual(data.subCard("Ruins#Abandoned Mine", language: 1)?.name, "Verlassene Mine")
+        XCTAssertEqual(data.subCard("Ruins#Abandoned Mine", language: 0)?.text, "+1 Coin")
+        XCTAssertEqual(data.subCard("Knights#Dame Sylvia", language: 0)?.text, "+2 Coin", "without the next Knight's cost")
+        XCTAssertEqual(data.subCard("Knights#Dame Sylvia", language: 1)?.text, "+2 Coin", "English where German has no parts")
+    }
+
+    /// A tap on the picture flips through the pile, or else through the card's group, cheapest first (#83).
+    func testTheSheetFlipsThroughPileAndGroup() {
+        XCTAssertEqual(data.flipItems("Page", hasPicture: { $0 == "Hero" }), ["Page", "Treasure Hunter", "Warrior", "Hero", "Champion"])
+        XCTAssertEqual(data.flipItems("Page", hasPicture: { _ in false }), ["Page"], "no pictures, nothing to flip")
+        XCTAssertEqual(data.flipItems("Hermit", hasPicture: { _ in true }), ["Madman", "Hermit"], "the sheet starts at Hermit itself")
+        XCTAssertEqual(data.flipItems("Village", hasPicture: { _ in false }), ["Village"])
+        XCTAssertFalse(data.flipItems("Acolyte", hasPicture: { _ in true }).contains("Augurs"), "the pile is no card of its own")
+        XCTAssertEqual(data.flipItems("Encampment - Plunder", hasPicture: { _ in false }), ["Encampment", "Plunder"])
     }
 
     func testPhotoItemsPutThePilesOwnPictureFirst() {

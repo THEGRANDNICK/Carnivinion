@@ -80,9 +80,9 @@ struct RootView: View {
         .font(.text(17))
         .tint(Theme.redText)   // the lighter red at night, or links and controls sink into the dark
         .preferredColorScheme(model.settings.appearance.colorScheme)
-        .onChange(of: model.settings) { model.save() }
-        .onChange(of: model.history) { model.save() }
-        .onChange(of: model.seen) { model.save() }
+        .onChange(of: model.settings) { model.saveSoon() }
+        .onChange(of: model.history) { model.saveSoon() }
+        .onChange(of: model.seen) { model.saveSoon() }
         .onChange(of: model.settings, initial: true) { syncAudio() }
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
         // joining a sync or merging results from outside asks first: any app or page can open such a link
@@ -106,7 +106,15 @@ struct RootView: View {
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task { model.updateWidget() }   // a fresh install: the widgets get their data before the first save
         // the Card widget shows the players' own card pictures too (#36)
-        .task(id: assets.keys) { await assets.shareWithWidget() }
+        .task(id: assets.revision) {   // once after an import of hundreds of pictures, not once per picture (#79)
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { await assets.shareWithWidget(emblems: assets.emblemsStale ? Emblem.forWidget(assets) : nil) }
+        }
+        .task { assets.prefetchEmblems() }
+        // the table's pictures are read while the splash shows and right after each deal, before they are scrolled to
+        .task(id: model.currentGame?.id) {
+            if let kingdom = model.currentGame?.kingdom { assets.prefetch(kingdom.inGame + kingdom.landscapes) }
+        }
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
             if !Task.isCancelled { await friends.sync(model) }

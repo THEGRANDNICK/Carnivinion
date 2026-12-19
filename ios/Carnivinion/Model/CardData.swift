@@ -60,6 +60,32 @@ struct CardData: Decodable {
     let official: [RecommendedKingdom]
     let groups: [String: [String]]   // group → member cards
     let expAlias: [String: [String]]   // box name in asset files → box ids (web `EXP_ALIAS`)
+    /// Card key → the first box it appears in, built once: every pile on the table asks on every redraw (#79).
+    private let boxOf: [String: String]
+
+    private enum CodingKeys: String, CodingKey { case cards, boxes, types, official, groups, expAlias }
+
+    init(cards: [String: Card], boxes: [Box], types: [String: String], official: [RecommendedKingdom],
+         groups: [String: [String]], expAlias: [String: [String]]) {
+        self.cards = cards
+        self.boxes = boxes
+        self.types = types
+        self.official = official
+        self.groups = groups
+        self.expAlias = expAlias
+        var boxOf: [String: String] = [:]
+        for box in boxes { for key in box.e.values.joined() where boxOf[key] == nil { boxOf[key] = box.id } }
+        self.boxOf = boxOf
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(cards: try c.decode([String: Card].self, forKey: .cards), boxes: try c.decode([Box].self, forKey: .boxes),
+                  types: try c.decode([String: String].self, forKey: .types),
+                  official: try c.decode([RecommendedKingdom].self, forKey: .official),
+                  groups: try c.decode([String: [String]].self, forKey: .groups),
+                  expAlias: try c.decode([String: [String]].self, forKey: .expAlias))
+    }
 
     static func load(from bundle: Bundle = .main) -> CardData {
         guard let url = bundle.url(forResource: "cards", withExtension: "json"),
@@ -76,6 +102,6 @@ struct CardData: Decodable {
 
     /// The first box a card appears in.
     func boxID(of key: String) -> String? {
-        boxes.first { box in box.e.values.contains { $0.contains(key) } }?.id
+        boxOf[key]
     }
 }

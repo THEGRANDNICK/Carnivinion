@@ -6,9 +6,16 @@ import SwiftUI
 struct Emblem: View {
     let box: String
     var size: CGFloat = 40
+    /// The colour of a symbol shown without a disc; none: the box's own colour with a darker shadow (owner 2026-12-19).
+    var tint: Color?
+    /// White with a baked-in dark shadow instead of the tint (on wood and on pictures).
+    var shadowed = false
+    /// Light with a thin dark rim: white washed with the box's colour by this much (0.25: a breath of colour).
+    var wash: Double?
     @Environment(Assets.self) private var assets: Assets?
     @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.openBox) private var openBox
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let openBox {
@@ -26,7 +33,38 @@ struct Emblem: View {
         Group {
             // a box photo, or an edition icon that is a photo too (no see-through parts, e.g. a picture of a card):
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
-            if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
+            // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
+            // the symbol alone, without a disc and without a shadow (cheap to draw), in the tint (owner, #77)
+            if shadowed, let symbol = Self.shadowedSymbol(box, assets) {
+                Image(uiImage: symbol).resizable().scaledToFit().frame(width: size, height: size)
+            } else if let symbol = Self.symbol(box, assets) {
+                let shape = Image(uiImage: symbol).renderingMode(.template).resizable().scaledToFit()
+                ZStack {
+                    if let wash {
+                        // a thin rim: the same shape dark, set off a hair in four directions, no live blur
+                        let rim = size * 0.025
+                        // a drawn drop shadow under it, as the roof's sign casts one: the shape dark, set lower
+                        shape.foregroundStyle(Color.black.opacity(0.22)).offset(x: size * 0.05, y: size * 0.14)
+                        shape.foregroundStyle(Color.black.opacity(0.5)).offset(x: size * 0.03, y: size * 0.08)
+                        ForEach(0..<4, id: \.self) { side in
+                            shape.foregroundStyle(EmblemTint.shade(box, 0.4))
+                                .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)
+                        }
+                        shape.foregroundStyle(EmblemTint.wash(box, wash))
+                    } else if let tint {
+                        shape.foregroundStyle(tint)
+                    } else {
+                        // the box's colour like its tile's rim, over the same shape darker and set off a little:
+                        // a drawn shadow, two plain images, no live blur
+                        let night = scheme == .dark
+                        shape.foregroundStyle(night ? Color.black.opacity(0.6) : EmblemTint.shade(box, 0.5))
+                            .offset(x: size * 0.03, y: size * 0.04)
+                        shape.foregroundStyle(night ? EmblemTint.light(box) : EmblemTint.shade(box, 0.85))
+                    }
+                }
+                .padding(size * 0.06)
+                .frame(width: size, height: size)
+            } else if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
                     .resizable()
@@ -49,6 +87,40 @@ struct Emblem: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+extension Emblem {
+    /// The box's icon as a bare symbol (its dark part), when the icon is one drawn on white and no box photo wins.
+    @MainActor static func symbol(_ box: String, _ assets: Assets?) -> UIImage? {
+        plainIcon(box, assets)?.symbol
+    }
+
+    /// The same symbol white with its shadow baked in, made from the icon (not from the symbol: that would invert it).
+    @MainActor static func shadowedSymbol(_ box: String, _ assets: Assets?) -> UIImage? {
+        plainIcon(box, assets)?.shadowedSymbol
+    }
+
+    @MainActor private static func plainIcon(_ box: String, _ assets: Assets?) -> UIImage? {
+        guard let assets, assets.image("box:\(box)") == nil, let icon = assets.icon(box: box), icon.isOpaque,
+              icon.plainGround != nil else { return nil }
+        return icon
+    }
+
+    /// Every box emblem that comes from the player's pictures, drawn as on the table, for the widget (PNG by box id).
+    @MainActor static func forWidget(_ assets: Assets) -> [String: Data] {
+        let boxes = Set(assets.keys.compactMap { key -> String? in
+            let parts = key.split(separator: ":")
+            return parts.count >= 2 && (parts[0] == "box" || parts[0] == "icon") ? String(parts[1]) : nil
+        })
+        var pictures: [String: Data] = [:]
+        // only boxes the emblem really draws from a picture (not an unread edition or a stray backup name)
+        for box in boxes where assets.image("box:\(box)") != nil || assets.icon(box: box) != nil {
+            let renderer = ImageRenderer(content: Emblem(box: box, size: 56, shadowed: true).environment(assets))   // the widget's size
+            renderer.scale = 3
+            if let png = renderer.uiImage?.pngData() { pictures[box] = png }
+        }
+        return pictures
     }
 }
 
@@ -286,6 +358,101 @@ struct Confetti: View {
 
 
 extension UIImage {
+    /// The colour of the whole outer ring of an 8 × 8 copy when it is one colour (an icon on a plain ground),
+    /// else nil (a photo, also one with a thin frame: its edge cells mix frame and picture). Read once per image.
+    @MainActor var plainGround: UIColor? {
+        if let known = UIImage.grounds.object(forKey: self) { return known.color }
+        let found = Self.edgeColor(self)
+        UIImage.grounds.setObject(Ground(color: found), forKey: self)
+        return found
+    }
+
+    /// A two-tone icon as its dark part alone, in white on transparency (#77). Made once per image.
+    @MainActor var symbol: UIImage? {
+        if let known = UIImage.symbols.object(forKey: self) { return known }
+        guard let cg = cgImage else { return nil }
+        let scale = min(1, 256 / Double(max(cg.width, cg.height)))
+        let w = max(1, Int(Double(cg.width) * scale)), h = max(1, Int(Double(cg.height) * scale))
+        // the context owns its pixels: a Swift array handed in with & is only valid during the call (the white square bug)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let data = ctx.data else { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        for i in 0..<(w * h) {
+            let lowest = min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])   // anything not white is the symbol, colours too
+            let alpha = UInt8(max(0, min(255, (235 - Int(lowest)) * 255 / 120)))   // the white ground → clear
+            px[i * 4] = alpha; px[i * 4 + 1] = alpha; px[i * 4 + 2] = alpha; px[i * 4 + 3] = alpha   // white, premultiplied
+        }
+        guard let made = ctx.makeImage() else { return nil }
+        let image = UIImage(cgImage: made)
+        UIImage.symbols.setObject(image, forKey: self)
+        return image
+    }
+
+    @MainActor private static let symbols = NSMapTable<UIImage, UIImage>.weakToStrongObjects()
+
+    /// The white symbol with its dark shadow drawn into the picture once (owner: the shadow stays, without the cost of
+    /// a live SwiftUI shadow on every frame).
+    @MainActor var shadowedSymbol: UIImage? {
+        if let known = UIImage.shadowed.object(forKey: self) { return known }
+        guard let symbol, let cg = symbol.cgImage else { return nil }
+        let pad = Double(max(cg.width, cg.height)) * 0.1
+        let size = CGSize(width: Double(cg.width) + pad * 2, height: Double(cg.height) + pad * 2)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let made = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let ctx = context.cgContext
+            let rect = CGRect(x: pad, y: pad, width: Double(cg.width), height: Double(cg.height))
+            ctx.translateBy(x: 0, y: size.height)
+            ctx.scaleBy(x: 1, y: -1)   // CoreGraphics draws upside down in a UIKit context
+            ctx.setShadow(offset: .zero, blur: pad * 0.5, color: UIColor.black.withAlphaComponent(0.9).cgColor)
+            ctx.draw(cg, in: rect)
+            ctx.setShadow(offset: CGSize(width: 0, height: -pad * 0.25), blur: pad, color: UIColor.black.withAlphaComponent(0.5).cgColor)
+            ctx.draw(cg, in: rect)
+        }
+        UIImage.shadowed.setObject(made, forKey: self)
+        return made
+    }
+
+    @MainActor private static let shadowed = NSMapTable<UIImage, UIImage>.weakToStrongObjects()
+
+    private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
+    @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
+
+    /// The ground of a symbol drawn on white (a black paw, Empires' thin wreath, Nocturne's yellow moon), else nil for
+    /// a photo. The symbol may touch the picture's edge (the box icons do), so it is enough that most of the edge and a
+    /// good part of the whole picture are near-white; a photo almost never is.
+    private static func edgeColor(_ image: UIImage) -> UIColor? {
+        let side = 48
+        guard let cg = image.cgImage,
+              let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let data = ctx.data else { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+        func white(_ cell: Int) -> Bool { (0..<3).allSatisfy { px[cell * 4 + $0] > 215 } }
+        let edge = (0..<(side * side)).filter { $0 / side == 0 || $0 / side == side - 1 || $0 % side == 0 || $0 % side == side - 1 }
+        let light = (0..<(side * side)).filter(white)
+        guard edge.filter(white).count * 100 >= edge.count * 50, light.count * 100 >= side * side * 25 else { return nil }
+        // a symbol is one or two tones (black, or a yellow moon with its outline); a photo on white has many
+        var tones: [Int: Int] = [:]
+        let ink = (0..<(side * side)).filter { !white($0) }
+        for cell in ink {
+            let tone = (0..<3).map { Int(px[cell * 4 + $0]) / 86 }
+            tones[tone[0] * 9 + tone[1] * 3 + tone[2], default: 0] += 1
+        }
+        guard tones.values.sorted(by: >).prefix(2).reduce(0, +) * 100 >= max(1, ink.count) * 70 else { return nil }
+        var sum = [0, 0, 0]
+        for cell in light { for c in 0..<3 { sum[c] += Int(px[cell * 4 + c]) } }
+        let n = CGFloat(light.count * 255)
+        return UIColor(red: CGFloat(sum[0]) / n, green: CGFloat(sum[1]) / n, blue: CGFloat(sum[2]) / n, alpha: 1)
+    }
+
     /// No alpha channel: a photo, not a cut-out symbol.
     var isOpaque: Bool {
         switch cgImage?.alphaInfo {

@@ -65,6 +65,13 @@ final class TableTests: XCTestCase {
         XCTAssertFalse(t("mat.tavern").hasPrefix("mat."))
     }
 
+    /// The launch screen, splash, header and tour all name the logo by a plain string (#81).
+    func testTheLogoIsThere() throws {
+        XCTAssertNotNil(UIImage(named: "Logo"))
+        let launch = try XCTUnwrap(Bundle.main.infoDictionary?["UILaunchScreen"] as? [String: Any])
+        XCTAssertNotNil(UIImage(named: try XCTUnwrap(launch["UIImageName"] as? String)))
+    }
+
     func testEveryBoxHasAnEmblem() {
         for box in Self.data.boxes {
             XCTAssertNotNil(UIImage(named: "emblem-\(box.id)"), box.id)

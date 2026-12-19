@@ -78,7 +78,8 @@ final class DrawFlow {
 
     /// "Who won?" comes first before the next round or Go: the game on the table was played and has no result,
     /// whatever step is on screen (only the card picker deals without asking).
-    var asksForResult: Bool { model.asksForResult && !picking }
+    /// Not in the card picker, and not on the box grid: Go there deals at once (owner 2026-12-19).
+    var asksForResult: Bool { model.asksForResult && !picking && !onGrid }
 
     /// The Black Market deck of the game on the table, kept until it is drawn anew or another kingdom is on the table.
     /// Not stored: a restart draws a new one.

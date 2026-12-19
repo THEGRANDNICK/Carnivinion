@@ -209,7 +209,8 @@ struct DrawFlowTests {
         #expect(flow.boxes == ["dominion"])
     }
 
-    /// "Who won?" also before Go from the box grid (More › Boxes), not only from the table; never in the card picker.
+    /// "Who won?" before Go from the table and the wheel; never on the box grid, where Go deals at once
+    /// (owner 2026-12-19), and never in the card picker.
     @Test func aPlayedGameAsksForItsResultOnEveryStep() {
         let (model, dir) = model()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -220,7 +221,7 @@ struct DrawFlowTests {
         model.tablePassed(seconds: Double(model.settings.playMin) * 60)
         #expect(flow.asksForResult)
         flow.startManual()
-        #expect(flow.stage == .boxes && flow.asksForResult)
+        #expect(flow.stage == .boxes && !flow.asksForResult)
         flow.toWheel()
         #expect(flow.asksForResult)
         flow.startManual()

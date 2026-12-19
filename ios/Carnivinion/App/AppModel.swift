@@ -13,7 +13,7 @@ final class AppModel {
     @MainActor static weak var live: AppModel?
 
     /// The card data with the players' own cards added (web `registerCustom`).
-    private(set) var data: CardData
+    private(set) var data: CardData { didSet { playableMemo = nil } }   // own cards change what can be played
     @ObservationIgnored private let baseData: CardData
     var settings: Settings {
         didSet { if settings.custom != oldValue.custom { data = baseData.adding(settings.custom, boxName: Self.customBoxName) } }
@@ -64,7 +64,14 @@ final class AppModel {
         Randomizer(data: data, settings: settings, seen: seen, rng: SystemRandomNumberGenerator())
     }
 
-    var playableBoxes: [String] { engine().ownedBoxes() }
+    /// Worked out once per change of the settings: the table and Go ask for it on every redraw (#79).
+    var playableBoxes: [String] {
+        if let memo = playableMemo, memo.settings == settings { return memo.boxes }
+        let boxes = engine().ownedBoxes()
+        playableMemo = (settings, boxes)
+        return boxes
+    }
+    @ObservationIgnored private var playableMemo: (settings: Settings, boxes: [String])?
     var currentGame: Game? { history.first { $0.id == currentGameID } }
 
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
@@ -413,7 +420,7 @@ final class AppModel {
     func boxName(_ id: String) -> String { data.boxes.first { $0.id == id }.map { Lang.pick($0.n) } ?? id }
     func typeName(_ type: String) -> String { Lang.index == 0 ? type : data.types[type] ?? type }
     /// The box a card comes from, for its emblem.
-    func boxOf(_ card: String) -> String? { data.boxes.first { $0.e.values.contains { $0.contains(card) } }?.id }
+    func boxOf(_ card: String) -> String? { data.boxID(of: card) }   // the table built once (#79)
 
     func text(_ note: DealNote) -> String {
         switch note {
@@ -439,16 +446,39 @@ final class AppModel {
     }
 
     func save() {
+        let settings = settings, seen = seen, history = history, directory = directory
+        writer.sync { Self.write(settings, seen, history, to: directory) }   // after any write still queued
+        updateWidget()
+    }
+
+    /// For the views' change handlers: one save for a burst of changes (a deal changes history and seen), encoded
+    /// and written off the main thread – hundreds of games took a noticeable moment on every change (#79).
+    func saveSoon() {
+        guard !saveQueued else { return }
+        saveQueued = true
+        Task { @MainActor in
+            saveQueued = false
+            let settings = settings, seen = seen, history = history, directory = directory
+            writer.async { Self.write(settings, seen, history, to: directory) }
+            updateWidget()
+        }
+    }
+
+    @ObservationIgnored private var saveQueued = false
+    @ObservationIgnored private let writer = DispatchQueue(label: "carnivinion.save", qos: .utility)
+
+    private nonisolated static func write(_ settings: Settings, _ seen: SeenRotation, _ history: [Game], to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         try? encoder.encode(settings).write(to: directory.appendingPathComponent("settings.json"), options: .atomic)
         try? encoder.encode(seen).write(to: directory.appendingPathComponent("seen.json"), options: .atomic)
         try? encoder.encode(history).write(to: directory.appendingPathComponent("history.json"), options: .atomic)
-        updateWidget()
     }
 
     @ObservationIgnored private var widgetShown: PodiumSnapshot?
     @ObservationIgnored private var deckShown: CardWidgetDeck?
+    @ObservationIgnored private var deckBuiltFor: DeckInputs?
+    private struct DeckInputs: Equatable { let boxes: [String]; let language: Int; let custom: [CustomCard] }
 
     /// The "Card" widget's deck: the kingdom cards of the owned expansions, in the app's language.
     var widgetDeck: CardWidgetDeck {
@@ -466,10 +496,17 @@ final class AppModel {
     /// Also at start, so a fresh install fills them before anything was saved.
     func updateWidget() {
         let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
-        let deck = widgetDeck
-        if deck != deckShown, let url = CardWidgetDeck.url, (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
-            deckShown = deck
-            WidgetCenter.shared.reloadTimelines(ofKind: "card")
+        // the deck is hundreds of cards with their texts: built again only when the boxes, the language or own cards change (#79)
+        let deckFor = DeckInputs(boxes: playableBoxes, language: Lang.index, custom: settings.custom)
+        if deckFor != deckBuiltFor, let url = CardWidgetDeck.url {
+            let deck = widgetDeck
+            if deck == deckShown {
+                deckBuiltFor = deckFor
+            } else if (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
+                deckShown = deck
+                deckBuiltFor = deckFor   // only once written: a failed write is tried again at the next save
+                WidgetCenter.shared.reloadTimelines(ofKind: "card")
+            }
         }
         guard now != widgetShown, let url = PodiumSnapshot.url else { return }
         widgetShown = now

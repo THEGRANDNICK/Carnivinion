@@ -14,12 +14,15 @@ struct BoxStage: View {
     private var flies: Bool { !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled }
 
     var body: some View {
-        let title = StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
+        let title = StageTitle(title: t("q2"), lead: "\(flow.count ?? 1) " + t("q2l"))
         Group {
             if flow.manual {
                 VStack(spacing: 8) {
-                    title
-                    ModeMenu()   // the game mode is chosen here too, as on the wheel
+                    // no question and no lead: the tiles say it; the game mode hangs on the right under the music
+                    // button, so the boxes start high up (owner 2026-12-19)
+                    ModeMenu()
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, -6)
                     boxGrid
                     // the other boxes are ticked in Optionen › Sammlung, the first group there
                     Button(t("myBoxes") + " ▸") { model.tab = .settings }
@@ -50,7 +53,8 @@ struct BoxStage: View {
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
-                        Emblem(box: id, size: 40)
+                        Emblem(box: id, size: 40, wash: 0.25)   // light with a dark rim, a breath of the box's colour (owner)
+                            .environment(\.openBox, nil)   // a tap on the tile ticks the box, also on its emblem (owner 2026-12-19)
                         Text(model.boxName(id))
                             .font(.text(16).weight(.heavy))
                             .foregroundStyle(Theme.text)
@@ -66,15 +70,17 @@ struct BoxStage: View {
                         let tile = RoundedRectangle(cornerRadius: 12)
                         ZStack {
                             tile.fill(.thinMaterial)
-                            tile.fill(chosen ? EmblemTint.of(id).opacity(0.3) : Theme.surface.opacity(0.35))
+                            tile.fill(chosen ? EmblemTint.of(id).opacity(0.25) : Theme.surface.opacity(0.35))
                         }
+                        .opacity(chosen ? 0.8 : 1)   // a ticked tile as see-through as the others, the fair behind it (owner)
+                        // on the tile's shape, not on the tile with its text and emblem: much less to draw per frame
+                        .shadow(color: Theme.woodDark.opacity(chosen ? 0.25 : 0.1), radius: 6, y: 4)
                     }
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? EmblemTint.of(id) : Theme.wood.opacity(0.4),
                                                                               lineWidth: chosen ? 3 : 1))
                     .overlay(alignment: .topTrailing) {
                         if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Theme.green).padding(6) }
                     }
-                    .shadow(color: Theme.woodDark.opacity(chosen ? 0.25 : 0.1), radius: 6, y: 4)
                     .opacity(chosen || flow.hit.isEmpty ? 1 : 0.8)
                 }
                 .buttonStyle(.plain)
@@ -261,24 +267,52 @@ struct WrapLayout: Layout {
 enum EmblemTint {
     @MainActor private static var cache: [String: Color] = [:]
 
+    @MainActor private static var rgbs: [String: (Double, Double, Double)] = [:]
+
     @MainActor static func of(_ box: String) -> Color {
         if let colour = cache[box] { return colour }
-        var colour = Theme.gold
-        if let image = UIImage(named: "emblem-\(box)")?.cgImage, let rgb = disc(of: image) {
-            colour = Color(red: rgb.0, green: rgb.1, blue: rgb.2)
-        }
+        let colour = rgb(box).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Theme.gold
         cache[box] = colour
         return colour
     }
 
+    /// The box's colour darker (`factor` 0.5: half as bright), for a symbol on a light tile and its shadow.
+    @MainActor static func shade(_ box: String, _ factor: Double) -> Color {
+        guard let c = rgb(box) else { return Theme.gold }
+        return Color(red: c.0 * factor, green: c.1 * factor, blue: c.2 * factor)
+    }
+
+    /// White with `amount` of the box's colour in it (0.25: a breath of colour).
+    @MainActor static func wash(_ box: String, _ amount: Double) -> Color {
+        guard let c = rgb(box) else { return .white }
+        func mix(_ v: Double) -> Double { 1 - (1 - v) * amount }
+        return Color(red: mix(c.0), green: mix(c.1), blue: mix(c.2))
+    }
+
+    /// The box's colour lighter, so a dark box colour (Nocturne's navy) still shows on the night's dark tile.
+    @MainActor static func light(_ box: String) -> Color {
+        guard let c = rgb(box) else { return Theme.gold }
+        func up(_ v: Double) -> Double { v + (1 - v) * 0.45 }
+        return Color(red: up(c.0), green: up(c.1), blue: up(c.2))
+    }
+
+    @MainActor private static func rgb(_ box: String) -> (Double, Double, Double)? {
+        if let known = rgbs[box] { return known }
+        guard let image = UIImage(named: "emblem-\(box)")?.cgImage, let rgb = disc(of: image) else { return nil }
+        rgbs[box] = rgb
+        return rgb
+    }
+
     /// The pixel a fifth in from the left edge, half way down: on the coloured disc, past the rim, beside the icon.
     private static func disc(of image: CGImage) -> (Double, Double, Double)? {
-        var pixel = [UInt8](repeating: 0, count: 4)
-        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+        // the context owns its pixel: an array handed in with & is only valid during the call
+        guard let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                       space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         let width = CGFloat(image.width), height = CGFloat(image.height)
         context.draw(image, in: CGRect(x: -width * 0.2, y: -height * 0.5, width: width, height: height))
+        guard let data = context.data else { return nil }
+        let pixel = data.bindMemory(to: UInt8.self, capacity: 4)
         guard pixel[3] > 200 else { return nil }
         return (Double(pixel[0]) / 255, Double(pixel[1]) / 255, Double(pixel[2]) / 255)
     }

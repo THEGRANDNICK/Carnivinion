@@ -19,6 +19,11 @@ final class AssetNamesTests: XCTestCase {
     func testPictureOfAPilesCard() {
         XCTAssertEqual(names.classify("pack/Knights#Dame Anna.jpg"), .asset(.card, keys: ["Knights#Dame Anna"]))
         XCTAssertEqual(names.classify("Dame Anna.jpg"), .asset(.card, keys: ["Knights#Dame Anna"]))
+        XCTAssertEqual(names.classify("Amphora.jpg"), .asset(.card, keys: ["Loot#Amphora"]), "a Loot card is found by its own name (#83)")
+        XCTAssertEqual(names.classify("Abandoned Mine.jpg"), .asset(.card, keys: ["Ruins#Abandoned Mine"]))
+        XCTAssertEqual(names.classify("Amphore.jpg"), .asset(.card, keys: ["Loot#Amphora"]), "by its German name too")
+        XCTAssertEqual(names.classify("Envious - Deluded#Envious.jpg"), .asset(.card, keys: ["Envious / Deluded#Envious"]),
+                       "a backup's own name comes back")
         XCTAssertEqual(names.classify("Kings-Castle.png"), .asset(.card, keys: ["Castles#King's Castle"]))
         XCTAssertEqual(names.classify("Village#Nobody.jpg"), .skip("rCard"))
         XCTAssertEqual(names.classify("Knights#Sir Nobody.jpg"), .skip("rCard"), "only a card the pile has")

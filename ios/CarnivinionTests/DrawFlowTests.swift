@@ -83,7 +83,8 @@ struct DrawFlowTests {
         #expect(flow.boxes == ["dominion"] && flow.hit == ["dominion"])
     }
 
-    @Test func goDealsFromTheLastBoxesWherever() {
+    /// On the wheel Go is the wheel's own step (owner 2026-12-19): it spins, it does not skip to a kingdom from the last boxes.
+    @Test func goOnTheWheelSpinsInsteadOfDealing() {
         let (model, dir) = model(startPick: false)
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(model.deal(boxes: ["dominion"]))
@@ -91,9 +92,8 @@ struct DrawFlowTests {
         let flow = DrawFlow(model: model)
         flow.toWheel()
         flow.dealNow()
-        #expect(flow.stage == .kingdom && !flow.picking)
-        #expect(model.currentGameID != first && model.history.count == 1, "the unplayed kingdom is replaced")
-        #expect(model.currentGame?.kingdom.boxes == ["dominion"])
+        #expect(flow.stage == .wheel)
+        #expect(model.currentGameID == first && model.history.count == 1, "no kingdom dealt yet")
     }
 
     /// Re-dealing replaces the kingdom on the table while nobody played it; a started game, a favourite,

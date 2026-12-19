@@ -215,13 +215,20 @@ struct PodiumStandings: View {
     @State private var rule = false
 
     var body: some View {
-        let all = Podium.standings(model.playedGames)
+        // the podium ranks the current quarter; titles count every game
+        let season = Podium.Season(.now)
+        let all = Podium.standings(Podium.games(model.playedGames, in: season))
         let ranked = all.filter { $0.games >= Podium.minGames }, waiting = all.filter { $0.games < Podium.minGames }
         let titles = Podium.players(model.playedGames, owned: model.engine().ownedBoxes())
-        if all.isEmpty {
+        if model.playedGames.isEmpty {
             EmptyState(icon: "crown", text: t("podiumEmpty"))
         } else {
             VStack(spacing: Theme.Space.m) {
+                Text(t("season", ["s": season.label]))
+                    .font(.text(15).weight(.heavy))
+                    .foregroundStyle(Theme.text)
+                    .halo()
+                    .accessibilityIdentifier("season")
                 if ranked.isEmpty {
                     // no pale stands before anyone is ranked: one sentence says when the podium fills
                     Text(t("podiumWaiting", ["n": "\(Podium.minGames)"]))
@@ -240,7 +247,7 @@ struct PodiumStandings: View {
                         Confetti(trigger: celebration)
                     }
                 }
-                Panel {
+                if !all.isEmpty { Panel {
                     tableRow(["#", "", t("scoreCol"), t("colWins"), t("colGames"), t("colBest")], header: true)
                     ForEach(Array(ranked.enumerated()), id: \.element.name) { index, s in
                         Button { show(.player(s.name)) } label: {
@@ -259,7 +266,8 @@ struct PodiumStandings: View {
                             .buttonStyle(.plain)
                         }
                     }
-                }
+                } }
+                pastSeasons(season)
                 HStack(spacing: Theme.Space.s) {
                     Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
                     // how the podium counts, only when asked
@@ -267,7 +275,7 @@ struct PodiumStandings: View {
                         .accessibilityLabel(t("podiumHow"))
                         .accessibilityIdentifier("podiumHow")
                         .popover(isPresented: $rule) {
-                            Text(t("podiumRule")).font(.text(15)).foregroundStyle(Theme.text)
+                            Text(t("podiumRule") + "\n\n" + t("seasonRule")).font(.text(15)).foregroundStyle(Theme.text)
                                 .fixedSize(horizontal: false, vertical: true).padding(16).frame(width: 300)
                                 .presentationCompactAdaptation(.popover)
                                 .presentationBackground(Theme.surface)
@@ -281,6 +289,31 @@ struct PodiumStandings: View {
             .onAppear {
                 celebration += 1
                 FairAudio.shared.fanfare()
+            }
+        }
+    }
+
+    /// The roll of honour: each past quarter with its top three.
+    @ViewBuilder private func pastSeasons(_ now: Podium.Season) -> some View {
+        let past = Podium.pastSeasons(model.playedGames, now: now)
+        if !past.isEmpty {
+            Panel {
+                Text(t("pastSeasons")).font(.text(14).weight(.heavy)).foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.Space.m).padding(.top, Theme.Space.s)
+                ForEach(past, id: \.season) { entry in
+                    HStack(spacing: Theme.Space.m) {
+                        Text(entry.season.label).font(.text(15).weight(.heavy)).frame(minWidth: 72, alignment: .leading)
+                        ForEach(Array(entry.top.enumerated()), id: \.element.name) { index, s in
+                            Text("\(["🥇", "🥈", "🥉"][index]) \(s.name)").font(.text(15)).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, Theme.Space.m)
+                    .padding(.vertical, Theme.Space.s)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
     }

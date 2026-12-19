@@ -100,6 +100,40 @@ enum Podium {
         standings(games).first { $0.games >= minGames }?.name
     }
 
+    // MARK: seasons
+
+    /// A quarter of a year: the podium ranks only its games, so old wins fade and everyone can catch up.
+    struct Season: Hashable, Comparable {
+        var year: Int
+        var quarter: Int   // 1…4
+
+        init(year: Int, quarter: Int) { (self.year, self.quarter) = (year, quarter) }
+
+        init(_ date: Date, calendar: Calendar = .current) {
+            let parts = calendar.dateComponents([.year, .month], from: date)
+            self.init(year: parts.year ?? 0, quarter: ((parts.month ?? 1) - 1) / 3 + 1)
+        }
+
+        /// "Q1 2027".
+        var label: String { "Q\(quarter) \(year)" }
+
+        static func < (a: Season, b: Season) -> Bool { (a.year, a.quarter) < (b.year, b.quarter) }
+    }
+
+    /// The games of one season.
+    static func games(_ games: [PlayedGame], in season: Season, calendar: Calendar = .current) -> [PlayedGame] {
+        games.filter { Season($0.date, calendar: calendar) == season }
+    }
+
+    /// Every season before `now` with its ranked top three, newest first; a season nobody was ranked in is left out.
+    static func pastSeasons(_ games: [PlayedGame], now: Season, calendar: Calendar = .current) -> [(season: Season, top: [Standing])] {
+        let seasons = Set(games.map { Season($0.date, calendar: calendar) }).filter { $0 < now }.sorted(by: >)
+        return seasons.compactMap { season in
+            let top = Array(standings(Self.games(games, in: season, calendar: calendar)).filter { $0.games >= minGames }.prefix(3))
+            return top.isEmpty ? nil : (season, top)
+        }
+    }
+
     // MARK: titles
 
     enum Tier: String { case bronze = "b", silver = "s", gold = "g" }
@@ -206,7 +240,8 @@ enum Podium {
 
     static func fame(_ games: [PlayedGame], owned: [String]) -> Fame {
         let titles = players(games, owned: owned).compactMapValues { $0.earned.isEmpty ? nil : $0.earned.sorted() }
-        return Fame(leader: leader(games), badges: titles)
+        // the leader is the current season's, as the podium shows it; titles count every game
+        return Fame(leader: leader(Self.games(games, in: Season(.now))), badges: titles)
     }
 
     /// What changed since `before`: a new leader (and who led before) and the titles gained, in a stable order.

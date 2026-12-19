@@ -28,7 +28,8 @@ struct WheelStage: View {
                 question
                 count
                 // the face must be seen whole; its stand and the counter may stand behind the buttons
-                wheelOrDrum(room: height - (short ? 300 : 310))
+                // the spun count takes a line of its own: the wheel shrinks by it, so the next button stays off its rim
+                wheelOrDrum(room: height - (short ? 300 : 310) - (flow.count != nil && !flow.pickCount ? 54 : 0))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
@@ -65,7 +66,8 @@ struct WheelStage: View {
         } else if sizeClass == .compact || short {
             wheel(room: room)   // a phone sideways or a short screen: no booth, so the whole face fits the height
         } else {
-            Booth(sign: t("wheelSign")) { wheel(room: room) }.frame(maxWidth: 460)
+            // upright, the "Spin!" tent stands in front of the counter: no sign there, it would be half hidden (owner 2026-12-19)
+            Booth(sign: wide ? t("wheelSign") : nil) { wheel(room: room) }.frame(maxWidth: 460)
         }
     }
 

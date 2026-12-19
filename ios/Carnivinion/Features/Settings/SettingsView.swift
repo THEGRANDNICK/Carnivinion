@@ -64,22 +64,12 @@ struct SettingsView: View {
 
     /// The group buttons that stay on top while the panels scroll (web `.setnav`).
     private func groupBar(_ reader: ScrollViewProxy) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.Space.s) {
-                ForEach(groups, id: \.0) { item in
-                    Button(t(item.1)) {
-                        picked = item.0
-                        group = item.0
-                        // the sections' own ids: the buttons here carry the group names, and the proxy takes the first match
-                        withAnimation { reader.scrollTo("section-" + item.0, anchor: .top) }
-                    }
-                    .buttonStyle(StallButtonStyle(current: group == item.0))
-                    .accessibilityAddTraits(group == item.0 ? .isSelected : [])
-                    .accessibilityIdentifier("group-" + item.0)
-                }
-            }
-            .padding(.horizontal, Theme.Space.l)
-            .padding(.vertical, Theme.Space.s)
+        // all five in one row when they fit (an iPhone has 6 points too few with the wide margins); scrolling only when not,
+        // so no button stands cut off at the edge (owner 2026-12-19)
+        ViewThatFits(in: .horizontal) {
+            groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l)
+            groupButtons(reader, spacing: 6, margin: Theme.Space.s)
+            ScrollView(.horizontal, showsIndicators: false) { groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l) }
         }
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
@@ -87,6 +77,24 @@ struct SettingsView: View {
         .onChange(of: group) { withAnimation { reader.scrollTo(group) } }
         .padding(.top, low ? 0 : Theme.Space.garland)
         .background(Theme.sky1)   // the page ground behind the chips, so nothing shows through
+    }
+
+    private func groupButtons(_ reader: ScrollViewProxy, spacing: CGFloat, margin: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(groups, id: \.0) { item in
+                Button(t(item.1)) {
+                    picked = item.0
+                    group = item.0
+                    // the sections' own ids: the buttons here carry the group names, and the proxy takes the first match
+                    withAnimation { reader.scrollTo("section-" + item.0, anchor: .top) }
+                }
+                .buttonStyle(StallButtonStyle(current: group == item.0))
+                .accessibilityAddTraits(group == item.0 ? .isSelected : [])
+                .accessibilityIdentifier("group-" + item.0)
+            }
+        }
+        .padding(.horizontal, margin)
+        .padding(.vertical, Theme.Space.s)
     }
 
     private func section(_ id: String, @ViewBuilder content: () -> some View) -> some View {

@@ -113,7 +113,8 @@ struct PileCard: View {
                 .minimumScaleFactor(0.55)
                 .multilineTextAlignment(.center)
                 .bandName(types)
-                .padding(.horizontal, 3)
+                // clear of the lock on the top corner: a long name wraps instead of running under it
+                .padding(.horizontal, max(3, width * 0.09))
                 .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, minHeight: height * 0.18)
                 .background(Stripes(colours: band, width: width / Double(band.count)))

@@ -4,6 +4,9 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 
 ## Unreleased
 
+### Changed
+- **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
+
 ### Fixed
 - Smoother with card pictures: the table reads its pictures in the background at half size, a card's box is looked up in a table built once, the sound starts without holding up the screen, and the Card widget's data is only rebuilt when the boxes, the language or own cards change (#79).
 - Edition icons drawn on a plain ground (a black paw on white) show whole in their circle instead of cut off; photos still fill it (#77).

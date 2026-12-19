@@ -6,7 +6,7 @@ struct TourView: View {
     @Environment(\.verticalSizeClass) private var sizeClass
     @State private var page = 0
     /// The page's string id and its picture.
-    private let pages = [("welcome", "brand"), ("wheel", "tab-kingdom"), ("table", "lock"), ("podium", "badge-first")]
+    private let pages = [("welcome", "Logo"), ("wheel", "tab-kingdom"), ("table", "lock"), ("podium", "badge-first")]
 
     var body: some View {
         let last = page == pages.count - 1

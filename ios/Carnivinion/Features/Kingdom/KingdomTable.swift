@@ -365,8 +365,18 @@ struct SortButton<Label: View>: View {
             // ↕ says "order", the second icon which one
             label(AnyView(HStack(spacing: 1) {
                 Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .heavy))
-                Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
-                    .contentTransition(.symbolEffect(.replace))
+                if orders[index].0 == .cost {
+                    // Dominion's money: a gold coin, as on every card's cost, not a dollar sign (owner 2026-12-19)
+                    Circle()
+                        .fill(RadialGradient(colors: [Color(hex: 0xFFE28A), Theme.gold, Color(hex: 0xC98E12)],
+                                             center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 9))
+                        .overlay(Circle().strokeBorder(Color(hex: 0xA8740C), lineWidth: 1.5))
+                        .frame(width: 15, height: 15)
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
+                        .contentTransition(.symbolEffect(.replace))
+                }
             }
             .foregroundStyle(Theme.redText)
             .padding(.top, 3)))

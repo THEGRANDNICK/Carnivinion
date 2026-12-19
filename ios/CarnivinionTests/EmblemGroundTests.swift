@@ -33,6 +33,23 @@ import UIKit
         #expect(mask.plainGround != nil)
     }
 
+    /// Shown without a disc: the symbol is solid, its white ground see-through (owner, #77).
+    @Test func theSymbolKeepsOnlyTheDarkPart() throws {
+        let paw = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.black.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 64))
+        }
+        let symbol = try #require(paw.symbol?.cgImage)
+        let w = symbol.width, h = symbol.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try #require(CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(symbol, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let left = (h / 2 * w + w / 4) * 4, right = (h / 2 * w + w * 3 / 4) * 4
+        #expect(px[left + 3] == 255 && px[left] == 255)   // the black half: solid white
+        #expect(px[right + 3] == 0)                       // the white ground: see-through
+    }
+
     @Test func photoHasNoPlainGround() {
         let photo = image { ctx, rect in
             ctx.setFillColor(UIColor.blue.cgColor); ctx.fill(rect)

@@ -27,15 +27,16 @@ struct Emblem: View {
             // a box photo, or an edition icon that is a photo too (no see-through parts, e.g. a picture of a card):
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
             // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
-            if let icon = assets?.icon(box: box), icon.isOpaque, assets?.image("box:\(box)") == nil, let ground = icon.plainGround {
-                Image(uiImage: icon)
+            // the symbol alone, white with a dark edge, without a disc: readable on a card picture and on cream (owner)
+            if let icon = assets?.icon(box: box), icon.isOpaque, assets?.image("box:\(box)") == nil, icon.plainGround != nil,
+               let symbol = icon.symbol {
+                Image(uiImage: symbol)
                     .resizable()
                     .scaledToFit()
-                    .padding(size * 0.12)
+                    .padding(size * 0.06)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Color(uiColor: ground)))
-                    .clipShape(Circle())
-                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
+                    .shadow(color: .black.opacity(0.9), radius: max(1, size / 30))
+                    .shadow(color: .black.opacity(0.5), radius: max(2, size / 12))
             } else if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
@@ -321,6 +322,31 @@ extension UIImage {
         UIImage.grounds.setObject(Ground(color: found), forKey: self)
         return found
     }
+
+    /// A two-tone icon as its dark part alone, in white on transparency (#77). Made once per image.
+    @MainActor var symbol: UIImage? {
+        if let known = UIImage.symbols.object(forKey: self) { return known }
+        guard let cg = cgImage else { return nil }
+        let scale = min(1, 256 / Double(max(cg.width, cg.height)))
+        let w = max(1, Int(Double(cg.width) * scale)), h = max(1, Int(Double(cg.height) * scale))
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        for i in 0..<(w * h) {
+            let level = (Int(px[i * 4]) + Int(px[i * 4 + 1]) + Int(px[i * 4 + 2])) / 3
+            let alpha = UInt8(max(0, min(255, (230 - level) * 255 / 180)))   // dark → solid, the light ground → clear
+            px[i * 4] = alpha; px[i * 4 + 1] = alpha; px[i * 4 + 2] = alpha; px[i * 4 + 3] = alpha   // white, premultiplied
+        }
+        guard let made = ctx.makeImage() else { return nil }
+        let image = UIImage(cgImage: made)
+        UIImage.symbols.setObject(image, forKey: self)
+        return image
+    }
+
+    @MainActor private static let symbols = NSMapTable<UIImage, UIImage>.weakToStrongObjects()
 
     private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
     @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()

@@ -131,10 +131,8 @@ struct PileCard: View {
                         .clipped()
                         .overlay {
                             // the box's symbol big and see-through over the art, as DominGen shows it (owner, #77)
-                            if let box = model.data.boxID(of: pile.card), let symbol = Emblem.shadowedSymbol(box, assets) {
-                                Image(uiImage: symbol).resizable().scaledToFit()   // shadow baked in: no live shadow
-                                    .overlay { BoxColour(box: box, shadowed: symbol) }   // in the box's colour (owner 2026-12-19)
-                                    .opacity(0.75)
+                            if let box = model.data.boxID(of: pile.card), let symbol = Emblem.symbol(box, assets) {
+                                BoxColour(box: box, symbol: symbol)   // in the box's colour with a dark rim (owner 2026-12-19)
                                     .frame(maxWidth: width * 0.5, maxHeight: width * 0.5)   // smaller in a low landscape art box
                                     .padding(4)
                                     .allowsHitTesting(false)
@@ -569,32 +567,28 @@ struct FlaskShape: Shape {
     }
 }
 
-/// The box's colour laid on the white symbol of a baked shadowed symbol, exactly over it: the shadow stays, the white turns
-/// into the box's colour, lightened to show on dark art. Two plain images, no live shadow.
+/// A box's symbol over a card's art: a thin rim in the box's darker colour, filled with its colour see-through,
+/// so the card shows beneath (owner 2026-12-19). Plain images set off a hair four ways, no live shadow.
 private struct BoxColour: View {
     let box: String
-    let shadowed: UIImage
-    @Environment(Assets.self) private var assets: Assets?
+    let symbol: UIImage
 
     var body: some View {
-        if let plain = Emblem.symbol(box, assets), let inner = plain.cgImage, let outer = shadowed.cgImage {
-            GeometryReader { geo in
-                // the baked image is the symbol with an even margin around it, in pixels: the same share in this frame
-                let marginX = CGFloat(outer.width - inner.width) / 2 / CGFloat(outer.width)
-                let marginY = CGFloat(outer.height - inner.height) / 2 / CGFloat(outer.height)
-                let shape = Image(uiImage: plain).renderingMode(.template).resizable()
-                let rim = max(1, geo.size.width * 0.012)
-                ZStack {
-                    // a thin rim in the box's darker colour, like a ticked box's tile (owner): the shape set off a hair four ways
-                    ForEach(0..<4, id: \.self) { side in
-                        shape.foregroundStyle(EmblemTint.shade(box, 0.6))
-                            .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)
-                    }
-                    shape.foregroundStyle(EmblemTint.light(box))
+        let shape = Image(uiImage: symbol).renderingMode(.template).resizable()
+        GeometryReader { geo in
+            let rim = max(1, geo.size.width * 0.012)
+            ZStack {
+                ForEach(0..<4, id: \.self) { side in
+                    shape.foregroundStyle(EmblemTint.shade(box, 0.6))
+                        .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)
                 }
-                .padding(.horizontal, geo.size.width * marginX)
-                .padding(.vertical, geo.size.height * marginY)
+                .opacity(0.85)
+                // the fill: cut out of the rim first, so the art shows through it and not the dark rim beneath
+                shape.blendMode(.destinationOut)
+                shape.foregroundStyle(EmblemTint.light(box)).opacity(0.35)
             }
+            .compositingGroup()
         }
+        .aspectRatio(symbol.size, contentMode: .fit)
     }
 }

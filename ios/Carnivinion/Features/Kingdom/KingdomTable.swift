@@ -83,11 +83,11 @@ struct KingdomTable: View {
             // on a wooden sign at the roof's left, so the emblems stand out from the stripes (owner 2026-12-19)
             HStack(spacing: 6) {
                 // three at most; the rest behind "+n"
-                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 32) }
+                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 26) }
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
             .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Color(hex: 0x8A5E3C), Theme.woodDark],
                                                                                startPoint: .top, endPoint: .bottom)))
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.gold, lineWidth: 2))
@@ -319,9 +319,9 @@ struct MoreBoxes: View {
     var body: some View {
         Button { open = true } label: {
             Text("+\(boxes.count)")
-                .font(.text(14).weight(.heavy))
+                .font(.text(12).weight(.heavy))
                 .foregroundStyle(Theme.ink)
-                .frame(width: 32, height: 32)
+                .frame(width: 26, height: 26)
                 .background(Circle().fill(Color(hex: 0xFBF6E9)))
                 .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
                 .contentShape(Circle().inset(by: -6))

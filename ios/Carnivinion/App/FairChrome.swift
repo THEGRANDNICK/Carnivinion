@@ -123,6 +123,12 @@ struct FairHeader: View {
         VStack(spacing: 0) {
             row
             ZStack(alignment: .top) {
+                // the sky ends just under the rope and fades out there, so the pennants hang over the page scrolling
+                // under them instead of a straight edge cutting off their tips (owner 2026-12-19)
+                VStack(spacing: 0) {
+                    Theme.sky1.frame(height: Self.rope + 4)
+                    LinearGradient(colors: [Theme.sky1, Theme.sky1.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10)
+                }
                 Garland().frame(height: 26).padding(.top, Self.rope)
                 Valance().frame(height: 13)
                 HeaderBirds().frame(maxHeight: .infinity, alignment: .bottom)
@@ -131,15 +137,9 @@ struct FairHeader: View {
             .ignoresSafeArea(edges: .horizontal)
             .allowsHitTesting(false)
         }
-        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area;
-        // a short fade under the pennants instead of an edge where the sky band meets the page's sky
-        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [Theme.sky1, Theme.sky1.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: Theme.Space.m)
-                .offset(y: Theme.Space.m)
-                .ignoresSafeArea(edges: .horizontal)
-                .allowsHitTesting(false)
+        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
+        .background(alignment: .top) {
+            Theme.sky1.padding(.bottom, Self.trim).ignoresSafeArea(edges: [.top, .horizontal])
         }
         .zIndex(1)
     }
@@ -551,12 +551,12 @@ struct Scallops: View {
         Canvas { context, size in
             var x = step / 2
             while x < size.width {
-                context.fill(Path(ellipseIn: CGRect(x: x - step / 2, y: -3 - step / 2, width: step, height: step)), with: .color(colour))
+                // half circles hanging under the roof's edge, not hidden in its stripes
+                context.fill(Path(ellipseIn: CGRect(x: x - step / 2, y: -step / 2, width: step, height: step)), with: .color(colour))
                 x += step
             }
         }
-        .frame(height: step / 2 + 1)
-        .offset(y: -3)
+        .frame(height: step / 2)
         .accessibilityHidden(true)
     }
 }

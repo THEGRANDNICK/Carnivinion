@@ -247,6 +247,16 @@ final class DrawFlow {
             finishPick(fill: true)
             return
         }
+        // the step on screen goes on, as its own button did before (owner 2026-12-19: Go and "Spin!" were the same)
+        if pending { advanceNow(); return }
+        if stage == .wheel {
+            if pickCount { Task { await usePickedCount() } } else if count != nil { advanceNow() } else { Task { await spin() } }
+            return
+        }
+        if stage == .boxes, !manual {
+            if boxes == nil { Task { await tossBoxes() } } else { dealCards() }
+            return
+        }
         // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
         if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {

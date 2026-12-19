@@ -144,38 +144,18 @@ struct KingdomView: View {
     /// The tent buttons of each step, like the web's action bar.
     private var actionBar: some View {
         HStack(alignment: .bottom, spacing: Theme.Space.m) {
-            if flow.busy {
-                TentButton(title: t("skipAnim"), id: "skipMoment") { flow.skipMoment() }   // a plain tent: skipping is no main action
-            } else if flow.pending {
-                TentButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
-            } else {
+            // the round Go does the next step everywhere (spin, toss, on to the cards, skip a moment, fill the picks):
+            // the tents only offer what Go does not, so no two buttons do the same (owner 2026-12-19)
+            if !flow.busy, !flow.pending {
                 switch flow.stage {
-                case .boxes where flow.manual:
-                    EmptyView()   // the round Go in the tab bar deals the cards of the tapped boxes; the rest is in "Mehr"
-                case .kingdom where flow.picking:
-                    TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
-                    TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
-                        .disabled(flow.picks.count < 10).grayscale(flow.picks.count < 10 ? 1 : 0)
-                case .wheel:
-                    if flow.pickCount {
-                        TentButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
-                            Task { await flow.usePickedCount() }
-                        }
-                    } else if flow.count != nil {
-                        TentButton(title: t("spinAgain")) { Task { await flow.spin() } }
-                        TentButton(title: t("toBoxes"), primary: true) { flow.advanceNow() }
-                    } else {
-                        TentButton(title: t("spin"), primary: true) { Task { await flow.spin() } }
-                    }
-                case .boxes:
-                    if flow.boxes != nil {
-                        TentButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
-                        TentButton(title: t("toCards"), primary: true) { flow.dealCards() }
-                    } else {
-                        TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
-                    }
-                case .kingdom:
+                case .wheel where !flow.pickCount && flow.count != nil:
+                    TentButton(title: t("spinAgain"), id: "spinAgain") { Task { await flow.spin() } }
+                case .boxes where !flow.manual && flow.boxes != nil:
+                    TentButton(title: t("drawAgain"), id: "drawAgain") { Task { await flow.tossBoxes() } }
+                case .kingdom where !flow.picking:
                     TentButton(title: t("result"), id: "result") { resultFor = model.currentGameID.map { .result($0) } }
+                default:
+                    EmptyView()
                 }
             }
         }

@@ -28,7 +28,7 @@ import UIKit
         let mask = image { ctx, rect in
             ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
             ctx.setFillColor(UIColor.black.cgColor)
-            ctx.fillEllipse(in: CGRect(x: -6, y: 4, width: 76, height: 56))   // runs off the left and right edges
+            ctx.fillEllipse(in: CGRect(x: -4, y: 8, width: 72, height: 48))   // runs off the left and right edges
         }
         #expect(mask.plainGround != nil)
     }
@@ -48,6 +48,21 @@ import UIKit
         let left = (h / 2 * w + w / 4) * 4, right = (h / 2 * w + w * 3 / 4) * 4
         #expect(px[left + 3] == 255 && px[left] == 255)   // the black half: solid white
         #expect(px[right + 3] == 0)                       // the white ground: see-through
+    }
+
+    /// Thin lines (Empires' wreath) and a coloured symbol (Nocturne's yellow moon) on white are symbols too.
+    @Test func thinAndColouredSymbolsOnWhiteArePlain() {
+        let wreath = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setStrokeColor(UIColor.black.cgColor); ctx.setLineWidth(1.5)
+            for i in 0..<12 { ctx.strokeEllipse(in: rect.insetBy(dx: CGFloat(4 + i * 2), dy: CGFloat(2 + i))) }
+        }
+        #expect(wreath.plainGround != nil)
+        let moon = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.yellow.cgColor); ctx.fillEllipse(in: CGRect(x: 0, y: 4, width: 40, height: 56))
+        }
+        #expect(moon.plainGround != nil)
     }
 
     @Test func photoHasNoPlainGround() {

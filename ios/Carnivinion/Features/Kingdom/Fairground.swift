@@ -337,8 +337,8 @@ extension UIImage {
         ctx.interpolationQuality = .high
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
         for i in 0..<(w * h) {
-            let level = (Int(px[i * 4]) + Int(px[i * 4 + 1]) + Int(px[i * 4 + 2])) / 3
-            let alpha = UInt8(max(0, min(255, (230 - level) * 255 / 180)))   // dark → solid, the light ground → clear
+            let lowest = min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])   // anything not white is the symbol, colours too
+            let alpha = UInt8(max(0, min(255, (235 - Int(lowest)) * 255 / 120)))   // the white ground → clear
             px[i * 4] = alpha; px[i * 4 + 1] = alpha; px[i * 4 + 2] = alpha; px[i * 4 + 3] = alpha   // white, premultiplied
         }
         guard let made = ctx.makeImage() else { return nil }
@@ -352,11 +352,11 @@ extension UIImage {
     private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
     @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
 
-    /// The ground of a symbol drawn in two tones (a black paw on white), else nil for a photo. The symbol may touch
-    /// the picture's edge (the box icons do), so the whole picture decides: nearly all of it is near-black or a light
-    /// grey without colour, and the ground is its light part.
+    /// The ground of a symbol drawn on white (a black paw, Empires' thin wreath, Nocturne's yellow moon), else nil for
+    /// a photo. The symbol may touch the picture's edge (the box icons do), so it is enough that most of the edge and a
+    /// good part of the whole picture are near-white; a photo almost never is.
     private static func edgeColor(_ image: UIImage) -> UIColor? {
-        let side = 24
+        let side = 48
         guard let cg = image.cgImage,
               let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
@@ -365,20 +365,14 @@ extension UIImage {
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
         guard let data = ctx.data else { return nil }
         let px = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
-        var plain = 0, light = 0
+        func white(_ cell: Int) -> Bool { (0..<3).allSatisfy { px[cell * 4 + $0] > 215 } }
+        let edge = (0..<(side * side)).filter { $0 / side == 0 || $0 / side == side - 1 || $0 % side == 0 || $0 % side == side - 1 }
+        let light = (0..<(side * side)).filter(white)
+        guard edge.filter(white).count * 100 >= edge.count * 50, light.count * 100 >= side * side * 25 else { return nil }
         var sum = [0, 0, 0]
-        for cell in 0..<(side * side) {
-            let rgb = (0..<3).map { Int(px[cell * 4 + $0]) }
-            guard rgb.max()! - rgb.min()! < 40 else { continue }   // a colour: photo-like
-            let level = rgb.reduce(0, +) / 3
-            if level < 70 { plain += 1 } else if level > 190 {
-                plain += 1; light += 1
-                for c in 0..<3 { sum[c] += rgb[c] }
-            }
-        }
-        guard plain * 100 >= side * side * 85, light * 100 >= side * side * 15 else { return nil }
-        return UIColor(red: CGFloat(sum[0]) / CGFloat(light * 255), green: CGFloat(sum[1]) / CGFloat(light * 255),
-                       blue: CGFloat(sum[2]) / CGFloat(light * 255), alpha: 1)
+        for cell in light { for c in 0..<3 { sum[c] += Int(px[cell * 4 + c]) } }
+        let n = CGFloat(light.count * 255)
+        return UIColor(red: CGFloat(sum[0]) / n, green: CGFloat(sum[1]) / n, blue: CGFloat(sum[2]) / n, alpha: 1)
     }
 
     /// No alpha channel: a photo, not a cut-out symbol.

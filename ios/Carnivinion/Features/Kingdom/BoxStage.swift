@@ -14,12 +14,15 @@ struct BoxStage: View {
     private var flies: Bool { !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled }
 
     var body: some View {
-        let title = StageTitle(title: t(flow.manual ? "q2m" : "q2"), lead: flow.manual ? t("q2ml") : "\(flow.count ?? 1) " + t("q2l"))
+        let title = StageTitle(title: t("q2"), lead: "\(flow.count ?? 1) " + t("q2l"))
         Group {
             if flow.manual {
                 VStack(spacing: 8) {
-                    title
-                    ModeMenu()   // the game mode is chosen here too, as on the wheel
+                    // no question and no lead: the tiles say it; the game mode hangs on the right under the music
+                    // button, so the boxes start high up (owner 2026-12-19)
+                    ModeMenu()
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, -6)
                     boxGrid
                     // the other boxes are ticked in Optionen › Sammlung, the first group there
                     Button(t("myBoxes") + " ▸") { model.tab = .settings }

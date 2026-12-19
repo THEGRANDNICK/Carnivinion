@@ -274,12 +274,14 @@ enum EmblemTint {
 
     /// The pixel a fifth in from the left edge, half way down: on the coloured disc, past the rim, beside the icon.
     private static func disc(of image: CGImage) -> (Double, Double, Double)? {
-        var pixel = [UInt8](repeating: 0, count: 4)
-        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+        // the context owns its pixel: an array handed in with & is only valid during the call
+        guard let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                       space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         let width = CGFloat(image.width), height = CGFloat(image.height)
         context.draw(image, in: CGRect(x: -width * 0.2, y: -height * 0.5, width: width, height: height))
+        guard let data = context.data else { return nil }
+        let pixel = data.bindMemory(to: UInt8.self, capacity: 4)
         guard pixel[3] > 200 else { return nil }
         return (Double(pixel[0]) / 255, Double(pixel[1]) / 255, Double(pixel[2]) / 255)
     }

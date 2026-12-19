@@ -346,12 +346,14 @@ extension UIImage {
         guard let cg = cgImage else { return nil }
         let scale = min(1, 160 / Double(max(cg.width, cg.height)))
         let w = max(1, Int(Double(cg.width) * scale)), h = max(1, Int(Double(cg.height) * scale))
-        var px = [UInt8](repeating: 0, count: w * h * 4)
-        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+        // the context owns its pixels: a Swift array handed in with & is only valid during the call (the white square bug)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.interpolationQuality = .high
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let data = ctx.data else { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
         for i in 0..<(w * h) {
             let lowest = min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])   // anything not white is the symbol, colours too
             let alpha = UInt8(max(0, min(255, (235 - Int(lowest)) * 255 / 120)))   // the white ground → clear

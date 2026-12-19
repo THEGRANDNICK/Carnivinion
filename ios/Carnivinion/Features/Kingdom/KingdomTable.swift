@@ -80,13 +80,22 @@ struct KingdomTable: View {
     /// On the roof: the box emblems in the stripes, the mode sign hanging on the right.
     private var roof: some View {
         ZStack(alignment: .top) {
+            // on a wooden sign at the roof's left, so the emblems stand out from the stripes (owner 2026-12-19)
             HStack(spacing: 6) {
-                // three at most in the roof; the rest behind "+n" (owner 2026-12-19)
+                // three at most; the rest behind "+n"
                 ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 32) }
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Color(hex: 0x8A5E3C), Theme.woodDark],
+                                                                               startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.gold, lineWidth: 2))
+            .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+            .rotationEffect(.degrees(-1))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 30)
             .frame(height: 40)
-            .padding(.horizontal, 40)   // clear of the poles
             .boxSheets()
             HStack(alignment: .top) {
                 Spacer()

@@ -138,6 +138,17 @@ struct BackupTests {
         #expect(engine.seenCount().n == 0)
     }
 
+    /// An older settings file deals the Black Market as before; the own deck is kept once picked.
+    @Test func blackMarketDealsUnlessTheOwnDeckIsUsed() throws {
+        let old = try JSONDecoder().decode(Settings.self, from: Data("{}".utf8))
+        #expect(old.bmDraw && old.bmDeck.isEmpty)
+        var own = old
+        own.bmDraw = false
+        own.bmDeck = ["Village", "Smithy"]
+        let back = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(own))
+        #expect(!back.bmDraw && back.bmDeck == ["Village", "Smithy"])
+    }
+
     /// The tour shows on a fresh start only; whoever already has games (from before the tour existed) does not get it.
     @Test func tourOnlyForNewPlayers() throws {
         #expect(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)).tutSeen == false)

@@ -1565,6 +1565,142 @@
         }
       }
     },
+    "bmClear": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "bmDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarzmarkt: 15 Karten austeilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black Market: deal its 15 cards"
+          }
+        }
+      }
+    },
+    "bmOwnCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Euer eigener Schwarzmarkt-Stapel: {n} Karten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own Black Market deck: {n} cards."
+          }
+        }
+      }
+    },
+    "bmOwnUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr spielt mit eurem eigenen Schwarzmarkt-Stapel. Was drin ist, bleibt eine Überraschung – oder scannt oder wählt die Karten von Hand."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play with your own Black Market deck. Its cards stay a surprise – or scan them or pick them by hand."
+          }
+        }
+      }
+    },
+    "bmPick": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Hand wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick by hand"
+          }
+        }
+      }
+    },
+    "bmScan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stapel scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the deck"
+          }
+        }
+      }
+    },
+    "bmScanLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte die Kamera nacheinander über die Karten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the camera over the cards one after another."
+          }
+        }
+      }
+    },
+    "bmTake": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Schwarzmarkt-Stapel nehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use as Black Market deck"
+          }
+        }
+      }
+    },
     "boonsDeck": {
       "extractionState": "manual",
       "localizations": {

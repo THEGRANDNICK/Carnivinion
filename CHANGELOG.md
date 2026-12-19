@@ -18,6 +18,8 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - Smoother with card pictures (#79): the sky (clouds, windmill, birds) moves by Core Animation, so the app does no work while idle; pictures are read in the background and ahead of time (at start and after each deal); shadows come from plain shapes; a card's box is looked up in a table built once; saving runs in the background. Measured on an iPhone 15: about 1.2 s of main-thread work in 2 minutes of use, stutters 23 ms on average. Device check: one recording showed long freezes in which the app did no work at all, likely the recorder; the owner should say if the app ever freezes for seconds.
 - Box icons show as the bare symbol, never cut off, in their box's colour (#77): small on the right of a card's type line with a dark rim and shadow, like on a printed card; the same on the roof's sign and, lighter, in the box picker; in lists in the box's colour with a darker shadow. Box photos keep their circle.
 - A white square behind the box symbols is gone (#77).
+- A tap on a card no longer opens its neighbour (Bat opened Horn): a wide picture's hidden overflow took the taps.
+- The Boons and Hexes decks show a Boon's and a Hex's picture, and a tap opens them to flip through all 12.
 - The Card widget shows the same box emblems as the table, made from your own box pictures (#77).
 
 ## 0.2.0 – 2026-12-19

@@ -174,6 +174,17 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(data.flipItems("Page", hasPicture: { $0 == "Hero" }), ["Page", "Treasure Hunter", "Warrior", "Hero", "Champion"])
         XCTAssertEqual(data.flipItems("Page", hasPicture: { _ in false }), ["Page"], "no pictures, nothing to flip")
         XCTAssertEqual(data.flipItems("Hermit", hasPicture: { _ in true }), ["Madman", "Hermit"], "the sheet starts at Hermit itself")
+    }
+
+    /// The Boons and Hexes decks show their cards' pictures and flip through them (they had no picture at all).
+    func testBoonsAndHexesDecksAreTheirCards() {
+        let boons = data.pileMembers("@Boons")
+        XCTAssertEqual(boons.count, 12)
+        XCTAssertTrue(boons.contains("The Earth's Gift"))
+        XCTAssertEqual(data.pileMembers("@Hexes").count, 12)
+        XCTAssertTrue(data.pileMembers("@Hexes").contains("Misery"))
+        XCTAssertEqual(data.flipItems("The Earth's Gift", hasPicture: { _ in true }), boons)
+        XCTAssertEqual(data.flipItems("The Earth's Gift", hasPicture: { _ in false }), ["The Earth's Gift"])
         XCTAssertEqual(data.flipItems("Village", hasPicture: { _ in false }), ["Village"])
         XCTAssertFalse(data.flipItems("Acolyte", hasPicture: { _ in true }).contains("Augurs"), "the pile is no card of its own")
         XCTAssertEqual(data.flipItems("Encampment - Plunder", hasPicture: { _ in false }), ["Encampment", "Plunder"])

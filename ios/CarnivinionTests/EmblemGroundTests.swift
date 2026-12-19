@@ -65,21 +65,9 @@ import UIKit
         #expect(moon.plainGround != nil)
     }
 
-    /// The shadow is part of the picture, around the symbol: drawn once, not by SwiftUI on every frame.
-    @Test func theShadowIsBakedIn() throws {
-        let paw = image { ctx, rect in
-            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
-            ctx.setFillColor(UIColor.black.cgColor); ctx.fillEllipse(in: rect.insetBy(dx: 16, dy: 16))
-        }
-        let plain = try #require(paw.symbol)
-        let shadowed = try #require(paw.shadowedSymbol)
-        #expect(shadowed.size.width > plain.size.width)   // room for the shadow around it
-        #expect(paw.shadowedSymbol === shadowed)            // made once
-    }
-
-    /// The roof and the card art show the shadowed symbol the way the app gets it: solid where the icon is black,
-    /// clear where it is white (it came out inverted, a white block with a hole, when made from the symbol).
-    @Test func theAppsShadowedSymbolIsNotInverted() async throws {
+    /// The symbol the way the app gets it from an imported icon: solid where the icon is black, clear where it is white
+    /// (it came out inverted, a white block with a hole, when made twice).
+    @Test func theAppsSymbolIsNotInverted() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let assets = Assets(directory: root)
@@ -88,7 +76,7 @@ import UIKit
             ctx.setFillColor(UIColor.black.cgColor); ctx.fillEllipse(in: rect.insetBy(dx: 16, dy: 16))
         }
         #expect(await assets.putPicture(try #require(paw.pngData()), for: "icon:menagerie:2"))
-        let shadowed = try #require(Emblem.shadowedSymbol("menagerie", assets)?.cgImage)
+        let shadowed = try #require(Emblem.symbol("menagerie", assets)?.cgImage)
         let w = shadowed.width, h = shadowed.height
         let ctx = try #require(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))

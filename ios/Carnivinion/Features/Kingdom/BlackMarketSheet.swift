@@ -22,7 +22,7 @@ struct BlackMarketSheet: View {
         .sheet(isPresented: $picking) { BlackMarketPicker().environment(model).environment(assets) }
         .sheet(isPresented: $scanning) {
             ScanView(pick: { model.settings.bmDeck = $0 })
-                .background(FairBackground(tilts: false))
+                .background(FairBackground())
                 .overlay(alignment: .topTrailing) { CloseButton(id: "closeScan") { scanning = false }.padding(Theme.Space.m) }
                 .environment(model).environment(friends).environment(assets)
         }

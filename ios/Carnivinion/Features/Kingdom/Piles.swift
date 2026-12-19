@@ -455,6 +455,13 @@ struct CostCoin: View {
     let card: Card
     var size = 30.0
 
+    /// The coin's gold, lit from the top left; also the sort button's coin.
+    static func gold(size: Double) -> RadialGradient {
+        RadialGradient(colors: [Color(hex: 0xFFE28A), Theme.gold, Color(hex: 0xC98E12)],
+                       center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.6)
+    }
+    static let rim = Color(hex: 0xA8740C)
+
     /// The coin is left out when debt alone is the cost.
     static func showsCoin(_ card: Card) -> Bool { card.c != nil && (card.coins > 0 || card.dc == nil) }
 
@@ -471,8 +478,7 @@ struct CostCoin: View {
                     .font(.text(size * 0.52, relativeTo: .subheadline).weight(.heavy))
                     .foregroundStyle(Theme.goldInk)
                     .frame(minWidth: size, minHeight: size)
-                    .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xFFE28A), Theme.gold, Color(hex: 0xC98E12)],
-                                                             center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.6)))
+                    .background(Circle().fill(Self.gold(size: size)))
                     // metal: a light sheen on the upper half and a rim lit from the top left
                     .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .center))
                         .padding(size * 0.1))

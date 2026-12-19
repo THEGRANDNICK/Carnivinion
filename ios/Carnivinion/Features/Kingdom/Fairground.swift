@@ -8,8 +8,6 @@ struct Emblem: View {
     var size: CGFloat = 40
     /// The colour of a symbol shown without a disc; none: the box's own colour with a darker shadow (owner 2026-12-19).
     var tint: Color?
-    /// White with a baked-in dark shadow instead of the tint (on wood and on pictures).
-    var shadowed = false
     /// Light with a thin dark rim: white washed with the box's colour by this much (0.25: a breath of colour).
     var wash: Double?
     @Environment(Assets.self) private var assets: Assets?
@@ -35,9 +33,7 @@ struct Emblem: View {
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
             // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
             // the symbol alone, without a disc and without a shadow (cheap to draw), in the tint (owner, #77)
-            if shadowed, let symbol = Self.shadowedSymbol(box, assets) {
-                Image(uiImage: symbol).resizable().scaledToFit().frame(width: size, height: size)
-            } else if let symbol = Self.symbol(box, assets) {
+            if let symbol = Self.symbol(box, assets) {
                 let shape = Image(uiImage: symbol).renderingMode(.template).resizable().scaledToFit()
                 ZStack {
                     if let wash {
@@ -96,11 +92,6 @@ extension Emblem {
         plainIcon(box, assets)?.symbol
     }
 
-    /// The same symbol white with its shadow baked in, made from the icon (not from the symbol: that would invert it).
-    @MainActor static func shadowedSymbol(_ box: String, _ assets: Assets?) -> UIImage? {
-        plainIcon(box, assets)?.shadowedSymbol
-    }
-
     @MainActor private static func plainIcon(_ box: String, _ assets: Assets?) -> UIImage? {
         guard let assets, assets.image("box:\(box)") == nil, let icon = assets.icon(box: box), icon.isOpaque,
               icon.plainGround != nil else { return nil }
@@ -116,7 +107,7 @@ extension Emblem {
         var pictures: [String: Data] = [:]
         // only boxes the emblem really draws from a picture (not an unread edition or a stray backup name)
         for box in boxes where assets.image("box:\(box)") != nil || assets.icon(box: box) != nil {
-            let renderer = ImageRenderer(content: Emblem(box: box, size: 56, shadowed: true).environment(assets))   // the widget's size
+            let renderer = ImageRenderer(content: Emblem(box: box, size: 56, wash: 0.6).environment(assets))   // the widget's size
             renderer.scale = 3
             if let png = renderer.uiImage?.pngData() { pictures[box] = png }
         }
@@ -393,31 +384,6 @@ extension UIImage {
     }
 
     @MainActor private static let symbols = NSMapTable<UIImage, UIImage>.weakToStrongObjects()
-
-    /// The white symbol with its dark shadow drawn into the picture once (owner: the shadow stays, without the cost of
-    /// a live SwiftUI shadow on every frame).
-    @MainActor var shadowedSymbol: UIImage? {
-        if let known = UIImage.shadowed.object(forKey: self) { return known }
-        guard let symbol, let cg = symbol.cgImage else { return nil }
-        let pad = Double(max(cg.width, cg.height)) * 0.1
-        let size = CGSize(width: Double(cg.width) + pad * 2, height: Double(cg.height) + pad * 2)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let made = UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let ctx = context.cgContext
-            let rect = CGRect(x: pad, y: pad, width: Double(cg.width), height: Double(cg.height))
-            ctx.translateBy(x: 0, y: size.height)
-            ctx.scaleBy(x: 1, y: -1)   // CoreGraphics draws upside down in a UIKit context
-            ctx.setShadow(offset: .zero, blur: pad * 0.5, color: UIColor.black.withAlphaComponent(0.9).cgColor)
-            ctx.draw(cg, in: rect)
-            ctx.setShadow(offset: CGSize(width: 0, height: -pad * 0.25), blur: pad, color: UIColor.black.withAlphaComponent(0.5).cgColor)
-            ctx.draw(cg, in: rect)
-        }
-        UIImage.shadowed.setObject(made, forKey: self)
-        return made
-    }
-
-    @MainActor private static let shadowed = NSMapTable<UIImage, UIImage>.weakToStrongObjects()
 
     private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
     @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()

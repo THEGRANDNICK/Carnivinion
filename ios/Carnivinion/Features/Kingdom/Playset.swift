@@ -65,7 +65,7 @@ struct Playset: View {
                                 .padding(2)
                                 .frame(maxWidth: .infinity, minHeight: 26)
                                 .background(bands(card))
-                            if let box = model.data.boxID(of: key) { Emblem(box: box, size: 24).frame(maxHeight: .infinity) }
+                            if let box = model.data.boxID(of: key) { Emblem(box: box, size: 24, tint: Theme.ink).frame(maxHeight: .infinity) }
                         }
                     }
                 }

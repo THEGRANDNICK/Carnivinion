@@ -24,6 +24,9 @@ struct BoxStage: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.top, -6)
                     boxGrid
+                        // the question is gone from the screen; VoiceOver still says what the tiles are for
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(t("q2m"))
                     // the other boxes are ticked in Optionen › Sammlung, the first group there
                     Button(t("myBoxes") + " ▸") { model.tab = .settings }
                         .buttonStyle(StallButtonStyle())
@@ -54,7 +57,6 @@ struct BoxStage: View {
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
                         Emblem(box: id, size: 40, wash: 0.25)   // light with a dark rim, a breath of the box's colour (owner)
-                            .environment(\.openBox, nil)   // a tap on the tile ticks the box, also on its emblem (owner 2026-12-19)
                         Text(model.boxName(id))
                             .font(.text(16).weight(.heavy))
                             .foregroundStyle(Theme.text)
@@ -94,7 +96,6 @@ struct BoxStage: View {
         // as wide as the tiles need (about 200 each), so one or two boxes stand in the middle under the centred heading
         .frame(maxWidth: min(760, CGFloat(model.playableBoxes.count) * 200))
         .frame(maxWidth: .infinity)
-        .boxSheets()
     }
 
     /// The box toss: the cans on their shelves.
@@ -175,9 +176,9 @@ struct BoxStage: View {
                 .overlay(alignment: .top) { lid(rim).offset(y: -4) }
                 .overlay(alignment: .bottom) { lid(rim).offset(y: 4) }
                 .padding(.vertical, 4)
-            Emblem(box: id, size: 36)
+            Emblem(box: id, size: 36, tint: Theme.ink)   // on the fixed silver can
             // a copy that takes off: gone once the can is hit, so the emblem in the row comes from here
-            if flies && !chosen { Emblem(box: id, size: 36).matchedGeometryEffect(id: id, in: flight) }
+            if flies && !chosen { Emblem(box: id, size: 36, tint: Theme.ink).matchedGeometryEffect(id: id, in: flight) }
         }
         .frame(width: 44, height: 56)
         .shadow(color: chosen ? Color(hex: 0xF2B632).opacity(0.95) : .clear, radius: 8)

@@ -160,6 +160,23 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(data.pileMembers("Castles").count, 8)
         XCTAssertEqual(data.pileMembers("Village"), [])
         XCTAssertEqual(data.pileMembers("Hermit"), [], "a group member is no pile of its own")
+        XCTAssertEqual(data.pileMembers("Loot").count, 15, "Loot's cards come from its own text")
+        XCTAssertEqual(data.pileMembers("Ruins").first, "Ruins#Abandoned Mine")
+        XCTAssertEqual(data.pileMembers("Envious / Deluded"), ["Envious / Deluded#Envious", "Envious / Deluded#Deluded"])
+        XCTAssertEqual(data.subCard("Ruins#Abandoned Mine", language: 1)?.name, "Verlassene Mine")
+        XCTAssertEqual(data.subCard("Ruins#Abandoned Mine", language: 0)?.text, "+1 Coin")
+        XCTAssertEqual(data.subCard("Knights#Dame Sylvia", language: 0)?.text, "+2 Coin", "without the next Knight's cost")
+        XCTAssertEqual(data.subCard("Knights#Dame Sylvia", language: 1)?.text, "+2 Coin", "English where German has no parts")
+    }
+
+    /// A tap on the picture flips through the pile, or else through the card's group, cheapest first (#83).
+    func testTheSheetFlipsThroughPileAndGroup() {
+        XCTAssertEqual(data.flipItems("Page", hasPicture: { $0 == "Hero" }), ["Page", "Treasure Hunter", "Warrior", "Hero", "Champion"])
+        XCTAssertEqual(data.flipItems("Page", hasPicture: { _ in false }), ["Page"], "no pictures, nothing to flip")
+        XCTAssertEqual(data.flipItems("Hermit", hasPicture: { _ in true }), ["Madman", "Hermit"], "the sheet starts at Hermit itself")
+        XCTAssertEqual(data.flipItems("Village", hasPicture: { _ in false }), ["Village"])
+        XCTAssertFalse(data.flipItems("Acolyte", hasPicture: { _ in true }).contains("Augurs"), "the pile is no card of its own")
+        XCTAssertEqual(data.flipItems("Encampment - Plunder", hasPicture: { _ in false }), ["Encampment", "Plunder"])
     }
 
     func testPhotoItemsPutThePilesOwnPictureFirst() {

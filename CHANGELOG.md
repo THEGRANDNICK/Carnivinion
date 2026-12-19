@@ -4,12 +4,15 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 
 ## Unreleased
 
+### New
+- **Flip through a pile:** tap the picture in a card's sheet to see the next card of its pile or group: split piles, Knights, Castles, Ruins, Loot, Envious/Deluded, Miserable, the Travellers (Page → Champion), Prizes, Heirlooms and more (#83). Pictures of Loot and Ruins cards are found by their own names.
+
 ### Changed
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
 - Smoother with card pictures: the table reads its pictures in the background at half size, a card's box is looked up in a table built once, the sound starts without holding up the screen, and the Card widget's data is only rebuilt when the boxes, the language or own cards change (#79).
-- Edition icons drawn on a plain ground (a black paw on white) show whole in their circle instead of cut off; photos still fill it (#77).
+- Edition icons drawn in black on white show as the symbol alone, white with a dark edge and without a circle, never cut off; photos still fill their circle (#77).
 - The Card widget shows the same box emblems as the table, made from your own box pictures (#77).
 
 ## 0.2.0 – 2026-12-19

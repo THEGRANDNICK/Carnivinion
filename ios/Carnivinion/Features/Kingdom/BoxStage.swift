@@ -50,7 +50,7 @@ struct BoxStage: View {
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
-                        Emblem(box: id, size: 40)
+                        Emblem(box: id, size: 40, shadowed: true)   // white with its shadow: the tile carries the colour (owner)
                             .environment(\.openBox, nil)   // a tap on the tile ticks the box, also on its emblem (owner 2026-12-19)
                         Text(model.boxName(id))
                             .font(.text(16).weight(.heavy))

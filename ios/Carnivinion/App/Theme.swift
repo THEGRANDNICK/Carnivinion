@@ -68,14 +68,39 @@ enum Theme {
     static let halo = Color(light: 0xE9EDF3, dark: 0x151636)
 
     /// The colour band of a card, by its types (web `TYPECOL`, `bandHTML`): at most three, Action only when alone.
-    static func band(_ types: [String]) -> [Color] {
+    static func band(_ types: [String]) -> [Color] { bandHexes(types).map { Color(hex: $0) } }
+
+    private static func bandHexes(_ types: [String]) -> [Int] {
         var names = types.compactMap { typeColour[$0] }
         if names.count > 1 { names.removeAll { $0 == 0xEFE7D2 } }
         if names.isEmpty { names = [0xEFE7D2] }
         var unique: [Int] = []
         for name in names where !unique.contains(name) { unique.append(name) }
-        return unique.prefix(3).map { Color(hex: $0) }
+        return Array(unique.prefix(3))
     }
+
+    private static func isDark(_ hex: Int) -> Bool {
+        func linear(_ shift: Int) -> Double {
+            let c = Double((hex >> shift) & 0xFF) / 255
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0) < 0.18   // where black and white text have the same contrast
+    }
+
+    /// Whether the card's first band colour is dark (Night), so its name needs light text (WCAG: 4.5 : 1).
+    static func bandIsDark(_ types: [String]) -> Bool {
+        guard let hex = bandHexes(types).first else { return false }
+        return isDark(hex)
+    }
+
+    /// A band of a dark and a light colour (Night and Duration): neither ink nor paper reads on both halves.
+    static func bandIsMixed(_ types: [String]) -> Bool {
+        let dark = bandHexes(types).map(isDark)
+        return dark.contains(true) && dark.contains(false)
+    }
+
+    /// The text colour on a card's name band: ink, or paper on a dark band.
+    static func bandText(_ types: [String]) -> Color { bandIsDark(types) ? paper : ink }
 
     private static let typeColour: [String: Int] = [
         "Action": 0xEFE7D2, "Treasure": 0xF2C94C, "Victory": 0x7DBE5A, "Reaction": 0x5DA4E0, "Duration": 0xF08A3C,
@@ -114,5 +139,15 @@ extension Color {
             return UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
                            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
         })
+    }
+}
+
+extension View {
+    /// A card name on its striped band: paper on a dark band; on a dark-and-light band paper with a dark outline.
+    func bandName(_ types: [String]) -> some View {
+        let outline = Theme.bandIsMixed(types)
+        return foregroundStyle(outline ? Theme.paper : Theme.bandText(types))
+            .shadow(color: outline ? .black.opacity(0.9) : .clear, radius: 0.7)
+            .shadow(color: outline ? .black.opacity(0.9) : .clear, radius: 0.7)
     }
 }

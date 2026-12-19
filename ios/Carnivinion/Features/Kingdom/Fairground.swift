@@ -20,15 +20,18 @@ struct Emblem: View {
         }
     }
 
+    private var ring: CGFloat { max(1.5, size / 16) }
+
     private var picture: some View {
         Group {
             if let photo = assets?.image("box:\(box)") {
+                // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: size * 0.9, height: size * 0.9)
+                    .frame(width: size, height: size)
                     .clipShape(Circle())
-                    .overlay(Circle().stroke(Theme.gold, lineWidth: size / 16))
+                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
             } else if let icon = assets?.icon(box: box) {
                 // the box icon on a cream disc, as on the website
                 Image(uiImage: icon)
@@ -36,7 +39,7 @@ struct Emblem: View {
                     .scaledToFit()
                     .padding(size * 0.175)
                     .background(Circle().fill(Color(hex: 0xFBF6E9)))
-                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: max(1, size / 20)))
+                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
             } else {
                 Image("emblem-\(box)").resizable().scaledToFit()
             }

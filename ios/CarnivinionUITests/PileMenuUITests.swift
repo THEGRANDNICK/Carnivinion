@@ -22,15 +22,18 @@ final class PileMenuUITests: XCTestCase {
         }
         XCTAssertTrue(piles.firstMatch.waitForExistence(timeout: 10))
         sleep(2)   // the cards settle on the table
-        let before = Set(piles.allElementsBoundByIndex.map(\.label))
-        piles.firstMatch.press(forDuration: 1.2)
+        // the first pile on screen; its name must be gone after the swap (counting every pile is unreliable:
+        // the lazy grid loads and drops piles as the table moves)
+        let pile = piles.allElementsBoundByIndex.first { $0.isHittable } ?? piles.firstMatch
+        let name = pile.label
+        pile.press(forDuration: 1.2)
         let replace = app.buttons.matching(NSPredicate(format: "label IN %@", ["Zufällig ersetzen", "Random replacement"])).firstMatch
         XCTAssertTrue(replace.waitForExistence(timeout: 5))
         keep("pile-menu")
         replace.tap()
-        let changed = expectation(for: NSPredicate { _, _ in Set(piles.allElementsBoundByIndex.map(\.label)) != before },
-                                  evaluatedWith: nil)
-        wait(for: [changed], timeout: 5)
+        let gone = app.buttons.matching(NSPredicate(format: "identifier == 'tablePile' AND label == %@", name))
+        let changed = expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: gone)
+        wait(for: [changed], timeout: 10)
     }
 
     private func keep(_ name: String) {

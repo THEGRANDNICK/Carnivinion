@@ -13,16 +13,18 @@ struct KingdomTable: View {
     let open: (String) -> Void
 
     @Environment(\.verticalSizeClass) private var sizeClass
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.lowScreen) private var low
     @State private var blackMarket = false
 
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
     /// A pile at most this wide; a phone sideways keeps them as small as upright, so a whole pile fits the low screen (#22).
-    private var most: CGFloat { sizeClass == .compact ? 150 : 190 }
-    /// Three piles a row on a phone (#33), two at the accessibility text sizes; as many as fit (up to five, the web's wide grid)
-    /// on an iPad, the open iPhone Duo or a phone sideways.
-    private var columns: Int { min(5, max(typeSize.isAccessibilitySize ? 2 : 3, Int((inner - 8 + gap) / (most + gap)))) }
+    /// A little narrower on an iPad, so four to six fit a row there.
+    private var most: CGFloat { sizeClass == .compact ? 150 : widthClass == .regular ? 170 : 190 }
+    /// Two piles a row on an upright phone, so a card stays big enough to read (three were too small, owner 2026-12-18);
+    /// as many as fit (up to six) on an iPad, the open iPhone Duo or a phone sideways.
+    private var columns: Int { min(6, max(2, Int((inner - 8 + gap) / (most + gap)))) }
     private var kingdomWidth: CGFloat { min(most, (inner - 8 - gap * Double(columns - 1)) / Double(columns)) }
     private var smallWidth: CGFloat { min(128, (inner - 3 * gap) / 4) }
 
@@ -56,7 +58,7 @@ struct KingdomTable: View {
         .padding(.bottom, 84)
         .background(TableTop())
         .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }
-        .padding(.top, 58)
+        .padding(.top, low ? 52 : 58)
         .background(alignment: .top) {
             HStack { Pole(); Spacer(); Pole() }
                 .padding(.horizontal, 10)
@@ -64,7 +66,7 @@ struct KingdomTable: View {
                 .padding(.bottom, -26)
         }
         .overlay(alignment: .top) { StallRoof() }
-        .padding(.top, 22)
+        .padding(.top, low ? 6 : 22)   // less room above the roof on a low window
         .sheet(isPresented: $blackMarket) {
             BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
@@ -220,7 +222,7 @@ struct PlayerStepper: View {
                 .frame(minWidth: 26)
                 .contentTransition(.numericText())
             stepButton("+", by: 1)
-            Text(t("players")).font(.text(15).weight(.bold))
+            Text(t("players")).font(.text(15).weight(.bold)).lineLimit(1).fixedSize()
         }
         .foregroundStyle(onWood ? Color(hex: 0xFFF1D6) : Theme.text)
         .accessibilityElement(children: .ignore)

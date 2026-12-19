@@ -7,6 +7,18 @@ final class LandscapeUITests: XCTestCase {
         super.tearDown()
     }
 
+    /// After a turn and back the tab bar is still there (the keyboard flag once stuck and hid it for good).
+    func testTabBarSurvivesRotation() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 5))
+    }
+
     func testEveryTabSideways() {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs

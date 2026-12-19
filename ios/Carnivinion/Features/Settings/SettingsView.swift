@@ -9,7 +9,8 @@ struct SettingsView: View {
     /// The group button tapped last: at the end of the page a short group cannot reach the top, so it stays marked.
     @State private var picked: String?
     /// The game's rarer options, folded away (DESIGN §10 "Mehr Optionen").
-    @State private var moreGame = false
+    @SceneStorage("moreGame") private var moreGame = false
+    @Environment(\.lowScreen) private var low
 
     private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "catFriends"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
@@ -46,6 +47,8 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, Theme.Space.l)
                     .padding(.bottom, Theme.Space.xxl)
+                    .frame(maxWidth: 720)
+                    .frame(maxWidth: .infinity)
                     .background(GeometryReader {
                         Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
                     })
@@ -78,14 +81,16 @@ struct SettingsView: View {
             .padding(.horizontal, Theme.Space.l)
             .padding(.vertical, Theme.Space.s)
         }
+        .frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
         // the marked button stays in sight while the panels scroll
         .onChange(of: group) { withAnimation { reader.scrollTo(group) } }
-        .padding(.top, Theme.Space.garland)
+        .padding(.top, low ? 0 : Theme.Space.garland)
+        .background(Theme.sky1)   // the page ground behind the chips, so nothing shows through
     }
 
     private func section(_ id: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(spacing: 0) {
-            GroupTitle(title: t(groups.first { $0.0 == id }?.1 ?? id)).accessibilityIdentifier("title-" + id)
             content()
         }
         .background(GeometryReader { geo in
@@ -358,7 +363,7 @@ struct SettingsView: View {
                 LanguageMenu { Text(Lang.index == 1 ? "Deutsch ▾" : "English ▾") }.buttonStyle(StallButtonStyle())
             }
             PanelRow(title: t("tutAgain")) {
-                Button(t("tutTitle")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("tourAgain")
+                Button(t("btnView")) { model.tourAgain = true }.buttonStyle(StallButtonStyle()).accessibilityIdentifier("tourAgain")
             }
             SwitchRow(title: t("sound"), isOn: $model.settings.sound)
             PanelRow(title: t("volume")) { Slider(value: $model.settings.volume, in: 0...1).tint(Theme.red).frame(width: 160) }

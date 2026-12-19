@@ -28,7 +28,7 @@ struct WheelStage: View {
                 question
                 count
                 // the face must be seen whole; its stand and the counter may stand behind the buttons
-                wheelOrDrum(room: height - (short ? 270 : 310))
+                wheelOrDrum(room: height - (short ? 300 : 310))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
@@ -46,7 +46,7 @@ struct WheelStage: View {
         if !(flow.pickCount && !flow.busy), flow.count != nil {
             Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
                 .font(.fair(32))
-                .foregroundStyle(Theme.red)
+                .foregroundStyle(Theme.redText)
                 .padding(.horizontal, 22)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
@@ -57,11 +57,13 @@ struct WheelStage: View {
     }
 
     /// The wheel in its booth, as big as the room allows; or the number drum when the count is picked by hand.
-    @ViewBuilder private func wheelOrDrum(room: CGFloat) -> some View {
+    @ViewBuilder private func wheelOrDrum(room fullRoom: CGFloat) -> some View {
+        // the round Go stands out of the tab bar into the room above it (the action bar is already left out of `height`)
+        let room = fullRoom - 24
         if flow.pickCount && !flow.busy {
             drum
-        } else if sizeClass == .compact {
-            wheel(room: room)   // a phone sideways: no booth, so the face fits the height
+        } else if sizeClass == .compact || short {
+            wheel(room: room)   // a phone sideways or a short screen: no booth, so the whole face fits the height
         } else {
             Booth(sign: t("wheelSign")) { wheel(room: room) }.frame(maxWidth: 460)
         }

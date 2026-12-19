@@ -85,7 +85,9 @@ struct BoxStage: View {
         .padding(.horizontal, 4)
         .padding(.top, 8)
         .padding(.bottom, Theme.Space.s)
-        .frame(maxWidth: 760)
+        // as wide as the tiles need (about 200 each), so one or two boxes stand in the middle under the centred heading
+        .frame(maxWidth: min(760, CGFloat(model.playableBoxes.count) * 200))
+        .frame(maxWidth: .infinity)
         .boxSheets()
     }
 

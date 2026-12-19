@@ -19,12 +19,15 @@ final class Assets {
 
     private(set) var keys: Set<String> = []
     private let directory: URL
-    /// The pictures shown lately; the system empties it when memory runs short.
+    /// The pictures shown lately, already decoded and made small; the system empties it when memory runs short.
     private let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 120
+        cache.totalCostLimit = 160 << 20   // bytes of decoded pixels
         return cache
     }()
+    /// The longest side a picture is kept at: sharp on a whole-screen card sheet, small enough to scroll smoothly.
+    nonisolated static let side = 1400
 
     init(directory: URL = AppModel.defaultDirectory.appendingPathComponent("Assets", isDirectory: true)) {
         self.directory = directory
@@ -37,9 +40,23 @@ final class Assets {
     func image(_ key: String) -> UIImage? {
         guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
         if let image = cache.object(forKey: key as NSString) { return image }
-        guard let image = UIImage(contentsOfFile: url(key).path) else { return nil }
-        cache.setObject(image, forKey: key as NSString)
+        guard let image = Self.decoded(url(key)) else { return nil }
+        cache.setObject(image, forKey: key as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
         return image
+    }
+
+    /// The picture read once, at most `side` pixels long and decoded now. A photo straight from the camera is
+    /// 12 megapixels: kept whole and decoded lazily, every pile scrolled into view decoded it again, and the table
+    /// stuttered on a phone (owner's iPhone 15, 2026-12-18).
+    nonisolated static func decoded(_ url: URL) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: side,
+                  kCGImageSourceShouldCacheImmediately: true,
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg)
     }
 
     /// The player's picture of a mat or token on the table (`exile`, `trash` …), from the `setup:` pictures.

@@ -17,7 +17,7 @@ struct SplashView: View {
                 .overlay {
                     if !still {
                         LinearGradient(colors: [.clear, .white.opacity(0.45), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: 50, height: 180)   // taller than the square logo, so the streak reaches its edges
+                            .frame(width: 50, height: 180)   // taller than the crown, so the streak reaches its edges
                             .rotationEffect(.degrees(20))
                             .offset(x: shine * 110)
                             .blendMode(.plusLighter)

@@ -412,7 +412,8 @@ final class AppModel {
     func text(_ note: DealNote) -> String {
         switch note {
         case .unmetRules(let rules): return t("rulesUnmet") + " " + rules.map { t("r_" + $0) }.joined(separator: ", ")
-        case .fewForMode(let count): return "\(count) " + t("themeFew")
+        // says the kingdom still has 10: "8 matching cards" alone read as 8 cards dealt (owner 2026-12-19)
+        case .fewForMode(let count): return t("themeFewN", ["n": "\(count)", "m": "\(max(0, 10 - count))"])
         case .recommendedFromCollection: return t("officialFallback")
         }
     }

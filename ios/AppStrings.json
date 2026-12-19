@@ -1,4 +1,5 @@
 {
+  "themeFewN": ["Only {n} cards fit the game mode – {m} others fill the kingdom up to 10.", "Nur {n} Karten passen zum Spielmodus – {m} andere füllen das Königreich auf 10 auf."],
   "goHoldHint": ["Tip: hold Go to change the expansions", "Tipp: Los! gedrückt halten, um die Erweiterungen zu wechseln"],
   "sortNext": ["Switches to the next order", "Wechselt zur nächsten Sortierung"],
   "moreBoxes": ["{n} more boxes", "{n} weitere Boxen"],

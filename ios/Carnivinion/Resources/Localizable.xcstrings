@@ -10320,6 +10320,23 @@
         }
       }
     },
+    "themeFewN": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur {n} Karten passen zum Spielmodus – {m} andere füllen das Königreich auf 10 auf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only {n} cards fit the game mode – {m} others fill the kingdom up to 10."
+          }
+        }
+      }
+    },
     "themeHint": {
       "extractionState": "manual",
       "localizations": {

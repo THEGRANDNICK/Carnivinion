@@ -6,13 +6,14 @@ import SwiftUI
 struct Emblem: View {
     let box: String
     var size: CGFloat = 40
-    /// The colour of a symbol shown without a disc: the text colour (dark by day, light at night); fixed ink on cream.
-    var tint: Color = Theme.text
+    /// The colour of a symbol shown without a disc; none: the box's own colour with a darker shadow (owner 2026-12-19).
+    var tint: Color?
     /// White with a baked-in dark shadow instead of the tint (on wood and on pictures).
     var shadowed = false
     @Environment(Assets.self) private var assets: Assets?
     @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.openBox) private var openBox
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let openBox {
@@ -35,13 +36,21 @@ struct Emblem: View {
             if shadowed, let symbol = Self.shadowedSymbol(box, assets) {
                 Image(uiImage: symbol).resizable().scaledToFit().frame(width: size, height: size)
             } else if let symbol = Self.symbol(box, assets) {
-                Image(uiImage: symbol)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(tint)
-                    .padding(size * 0.06)
-                    .frame(width: size, height: size)
+                let shape = Image(uiImage: symbol).renderingMode(.template).resizable().scaledToFit()
+                ZStack {
+                    if let tint {
+                        shape.foregroundStyle(tint)
+                    } else {
+                        // the box's colour like its tile's rim, over the same shape darker and set off a little:
+                        // a drawn shadow, two plain images, no live blur
+                        let night = scheme == .dark
+                        shape.foregroundStyle(night ? Color.black.opacity(0.6) : EmblemTint.shade(box, 0.5))
+                            .offset(x: size * 0.03, y: size * 0.04)
+                        shape.foregroundStyle(night ? EmblemTint.light(box) : EmblemTint.shade(box, 0.85))
+                    }
+                }
+                .padding(size * 0.06)
+                .frame(width: size, height: size)
             } else if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)

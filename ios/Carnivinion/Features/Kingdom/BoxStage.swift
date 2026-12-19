@@ -262,14 +262,33 @@ struct WrapLayout: Layout {
 enum EmblemTint {
     @MainActor private static var cache: [String: Color] = [:]
 
+    @MainActor private static var rgbs: [String: (Double, Double, Double)] = [:]
+
     @MainActor static func of(_ box: String) -> Color {
         if let colour = cache[box] { return colour }
-        var colour = Theme.gold
-        if let image = UIImage(named: "emblem-\(box)")?.cgImage, let rgb = disc(of: image) {
-            colour = Color(red: rgb.0, green: rgb.1, blue: rgb.2)
-        }
+        let colour = rgb(box).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Theme.gold
         cache[box] = colour
         return colour
+    }
+
+    /// The box's colour darker (`factor` 0.5: half as bright), for a symbol on a light tile and its shadow.
+    @MainActor static func shade(_ box: String, _ factor: Double) -> Color {
+        guard let c = rgb(box) else { return Theme.gold }
+        return Color(red: c.0 * factor, green: c.1 * factor, blue: c.2 * factor)
+    }
+
+    /// The box's colour lighter, so a dark box colour (Nocturne's navy) still shows on the night's dark tile.
+    @MainActor static func light(_ box: String) -> Color {
+        guard let c = rgb(box) else { return Theme.gold }
+        func up(_ v: Double) -> Double { v + (1 - v) * 0.45 }
+        return Color(red: up(c.0), green: up(c.1), blue: up(c.2))
+    }
+
+    @MainActor private static func rgb(_ box: String) -> (Double, Double, Double)? {
+        if let known = rgbs[box] { return known }
+        guard let image = UIImage(named: "emblem-\(box)")?.cgImage, let rgb = disc(of: image) else { return nil }
+        rgbs[box] = rgb
+        return rgb
     }
 
     /// The pixel a fifth in from the left edge, half way down: on the coloured disc, past the rim, beside the icon.

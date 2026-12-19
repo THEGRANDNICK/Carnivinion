@@ -57,4 +57,19 @@ final class AssetDecodeTests: XCTestCase {
         }
         XCTAssertEqual(picture?.cgImage?.height, Assets.side / 2)
     }
+
+    /// A picture that cannot be read is drawn without one, and not read again on every redraw (#79).
+    @MainActor func testAnUnreadablePictureFallsBackToTheDrawnCard() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("not a picture".utf8).write(to: dir.appendingPathComponent("Moat.jpg"))
+        let assets = Assets(directory: dir)
+        var picture = assets.thumb("Moat")
+        for _ in 0..<200 where picture === Assets.blank {
+            try await Task.sleep(for: .milliseconds(10))
+            picture = assets.thumb("Moat")
+        }
+        XCTAssertNil(picture)
+    }
 }

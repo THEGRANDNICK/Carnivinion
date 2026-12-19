@@ -23,7 +23,7 @@ struct HistoryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Theme.Space.m) {
+            LazyVStack(spacing: Theme.Space.m) {   // hundreds of games: only the cards on screen are built (#79)
                 // a page of its own, not a tab: its title and the ✕ of every sheet, back to the Podium or the Kingdom
                 HStack(spacing: Theme.Space.m) {
                     SheetTitle(title: t("history")).frame(maxWidth: .infinity, alignment: .leading)

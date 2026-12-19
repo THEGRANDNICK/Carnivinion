@@ -439,12 +439,33 @@ final class AppModel {
     }
 
     func save() {
+        let settings = settings, seen = seen, history = history, directory = directory
+        writer.sync { Self.write(settings, seen, history, to: directory) }   // after any write still queued
+        updateWidget()
+    }
+
+    /// For the views' change handlers: one save for a burst of changes (a deal changes history and seen), encoded
+    /// and written off the main thread – hundreds of games took a noticeable moment on every change (#79).
+    func saveSoon() {
+        guard !saveQueued else { return }
+        saveQueued = true
+        Task { @MainActor in
+            saveQueued = false
+            let settings = settings, seen = seen, history = history, directory = directory
+            writer.async { Self.write(settings, seen, history, to: directory) }
+            updateWidget()
+        }
+    }
+
+    @ObservationIgnored private var saveQueued = false
+    @ObservationIgnored private let writer = DispatchQueue(label: "carnivinion.save", qos: .utility)
+
+    private nonisolated static func write(_ settings: Settings, _ seen: SeenRotation, _ history: [Game], to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         try? encoder.encode(settings).write(to: directory.appendingPathComponent("settings.json"), options: .atomic)
         try? encoder.encode(seen).write(to: directory.appendingPathComponent("seen.json"), options: .atomic)
         try? encoder.encode(history).write(to: directory.appendingPathComponent("history.json"), options: .atomic)
-        updateWidget()
     }
 
     @ObservationIgnored private var widgetShown: PodiumSnapshot?
@@ -471,10 +492,12 @@ final class AppModel {
         // the deck is hundreds of cards with their texts: built again only when the boxes, the language or own cards change (#79)
         let deckFor = DeckInputs(boxes: playableBoxes, language: Lang.index, custom: settings.custom)
         if deckFor != deckBuiltFor, let url = CardWidgetDeck.url {
-            deckBuiltFor = deckFor
             let deck = widgetDeck
-            if deck != deckShown, (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
+            if deck == deckShown {
+                deckBuiltFor = deckFor
+            } else if (try? JSONEncoder().encode(deck).write(to: url, options: .atomic)) != nil {
                 deckShown = deck
+                deckBuiltFor = deckFor   // only once written: a failed write is tried again at the next save
                 WidgetCenter.shared.reloadTimelines(ofKind: "card")
             }
         }

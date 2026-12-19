@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import SwiftUI
 import Observation
 import UIKit
 import WidgetKit
@@ -50,21 +51,25 @@ final class Assets {
     func thumb(_ key: String) -> UIImage? {
         guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
         _ = ready   // read here, so the views that asked draw again once the pictures are in
-        if let image = cache.object(forKey: "t:\(key)" as NSString) { return image }
+        if let image = thumbs.object(forKey: key as NSString) { return image }
+        if unreadable.contains(key) { return nil }   // drawn without a picture, not asked again on every redraw
         if decoding.insert(key).inserted {
-            let file = url(key)
+            let file = url(key), generation = generations[key, default: 0]
             Task.detached(priority: .userInitiated) {
                 let image = Self.decoded(file, side: Self.side / 2)
-                await self.took(image, for: key)
+                await self.took(image, for: key, generation: generation)
             }
         }
         return Self.blank
     }
 
-    private func took(_ image: UIImage?, for key: String) {
+    private func took(_ image: UIImage?, for key: String, generation: Int) {
+        // replaced or removed meanwhile: this picture is old, and the new one is read when it is asked for
+        guard generations[key, default: 0] == generation else { return }
         decoding.remove(key)
+        if image == nil { unreadable.insert(key) }
         if let image {
-            cache.setObject(image, forKey: "t:\(key)" as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+            thumbs.setObject(image, forKey: key as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
         }
         if decoding.isEmpty { ready += 1 }   // one redraw for a whole deal, not one per card
     }
@@ -72,13 +77,23 @@ final class Assets {
     /// Counts the batches of table pictures that came in.
     private var ready = 0
     @ObservationIgnored private var decoding: Set<String> = []
+    @ObservationIgnored private var unreadable: Set<String> = []
+    /// Counts the times a picture was replaced or removed, so a reading begun before is thrown away.
+    @ObservationIgnored private var generations: [String: Int] = [:]
+    /// Table pictures, apart from the sharp ones: a whole screen of the card list must not push them out.
+    private let thumbs: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 900
+        cache.totalCostLimit = 120 << 20
+        return cache
+    }()
     /// The stand-in while a picture is read: the card's paper colour.
     static let blank: UIImage = {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 10, height: 14), format: format).image { context in
-            UIColor(red: 251 / 255, green: 246 / 255, blue: 233 / 255, alpha: 1).setFill()
+            UIColor(Theme.paper).setFill()
             context.fill(CGRect(x: 0, y: 0, width: 10, height: 14))
         }
     }()
@@ -171,7 +186,10 @@ final class Assets {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
         cache.removeObject(forKey: key as NSString)
-        cache.removeObject(forKey: "t:\(key)" as NSString)
+        thumbs.removeObject(forKey: key as NSString)
+        decoding.remove(key)
+        unreadable.remove(key)
+        generations[key, default: 0] += 1
     }
 
     private nonisolated static func store(_ data: Data, at file: URL, in directory: URL) -> Bool {
@@ -185,7 +203,10 @@ final class Assets {
     private func stored(_ key: String) {
         keys.insert(key)
         cache.removeObject(forKey: key as NSString)
-        cache.removeObject(forKey: "t:\(key)" as NSString)
+        thumbs.removeObject(forKey: key as NSString)
+        decoding.remove(key)
+        unreadable.remove(key)
+        generations[key, default: 0] += 1
     }
 
     /// Single files or .zip archives, like the web's "Import pictures & rules".

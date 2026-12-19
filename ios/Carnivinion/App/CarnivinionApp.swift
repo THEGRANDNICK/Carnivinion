@@ -80,9 +80,9 @@ struct RootView: View {
         .font(.text(17))
         .tint(Theme.redText)   // the lighter red at night, or links and controls sink into the dark
         .preferredColorScheme(model.settings.appearance.colorScheme)
-        .onChange(of: model.settings) { model.save() }
-        .onChange(of: model.history) { model.save() }
-        .onChange(of: model.seen) { model.save() }
+        .onChange(of: model.settings) { model.saveSoon() }
+        .onChange(of: model.history) { model.saveSoon() }
+        .onChange(of: model.seen) { model.saveSoon() }
         .onChange(of: model.settings, initial: true) { syncAudio() }
         .onChange(of: phase) { FairAudio.shared.setActive(phase == .active) }
         // joining a sync or merging results from outside asks first: any app or page can open such a link

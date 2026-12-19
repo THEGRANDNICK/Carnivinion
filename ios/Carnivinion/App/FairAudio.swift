@@ -35,10 +35,10 @@ final class FairAudio {
         let center = NotificationCenter.default
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
             let ended = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.ended.rawValue
-            MainActor.assumeIsolated { if ended { FairAudio.shared.resume() } }
+            MainActor.assumeIsolated { if ended { FairAudio.shared.live = false; FairAudio.shared.resume() } }   // the system stopped it
         }
         center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { FairAudio.shared.resume() }
+            MainActor.assumeIsolated { FairAudio.shared.live = false; FairAudio.shared.resume() }
         }
         center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { FairAudio.shared.rebuild() }
@@ -117,6 +117,7 @@ final class FairAudio {
     private func rebuild() {
         engine = AVAudioEngine()
         live = false
+        queue.async { Self.sourced = nil }   // a new engine can reuse the old one's address: it gets its source
         resume()
     }
 
@@ -156,6 +157,7 @@ final class FairAudio {
             }
             try? AVAudioSession.sharedInstance().setActive(true)
             if (try? engine.start()) == nil {
+                shared.withLock { $0.pending.removeAll() }   // taps during a call do not all sound at once later
                 Task { @MainActor in FairAudio.shared.live = false }   // the next sound tries again
             }
         }

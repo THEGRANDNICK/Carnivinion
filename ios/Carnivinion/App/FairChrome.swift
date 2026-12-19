@@ -189,6 +189,25 @@ struct FairHeader: View {
                 .accessibilityLabel(t("manual"))
                 .accessibilityIdentifier("headerGrid")
             }
+            // on the Podium: share the scores and the games played, in reach at the top (owner 2026-12-19)
+            if model.tab == .podium {
+                if model.history.contains(where: { $0.result != nil }) {
+                    Button { model.sharingScores = true } label: {
+                        stall(Image(systemName: "square.and.arrow.up").font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Theme.redText).padding(.top, 1))
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel(t("shareScores"))
+                    .accessibilityIdentifier("headerShareScores")
+                }
+                Button { model.showHistory() } label: {
+                    stall(Image(systemName: "clock.arrow.circlepath").font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Theme.redText).padding(.top, 3))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t("history"))
+                .accessibilityIdentifier("toHistory")
+            }
             // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
             LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
                 .buttonStyle(PressStyle())

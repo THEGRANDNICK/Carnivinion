@@ -6,7 +6,6 @@ struct PodiumView: View {
     @Environment(AppModel.self) private var model
     @State private var sheet: PodiumSheet?
     @State private var fame = false
-    @State private var sharing = false
     @Environment(FriendsSync.self) private var friends
 
     var body: some View {
@@ -15,14 +14,7 @@ struct PodiumView: View {
                 StageTitle(title: t("podium"))   // every tab names itself (#35, D9)
                 PodiumStandings { sheet = $0 }
                     .task { await friends.sync(model) }   // the friends' newest results first, like the web
-                if model.history.contains(where: { $0.result != nil }) {
-                    Button { sharing = true } label: { Label(t("shareScores"), systemImage: "square.and.arrow.up") }
-                        .buttonStyle(StallButtonStyle())
-                }
-                // the games played, also before the first result: History left the tab bar for here and "More"
-                Button(t("history") + " ▸") { model.showHistory() }
-                    .buttonStyle(StallButtonStyle())
-                    .accessibilityIdentifier("toHistory")
+                // sharing and the games played sit in the header, beside the language (owner 2026-12-19)
                 // a friend's results as a QR code (#35, U14)
                 Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
                     .buttonStyle(StallButtonStyle())
@@ -48,7 +40,7 @@ struct PodiumView: View {
             .environment(model)
             .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
         })
-        .sheet(isPresented: $sharing) { ScoreShareSheet().environment(model) }
+        .sheet(isPresented: Bindable(model).sharingScores) { ScoreShareSheet().environment(model) }
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews { FameSheet(leader: news.leader, gained: news.gained) {} }
         })

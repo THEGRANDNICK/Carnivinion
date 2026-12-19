@@ -24,6 +24,8 @@ final class AppModel {
     /// The name at the top was tapped: back to the wheel once the table is on screen.
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
+    /// The header's share stall on the Podium opens "Punktestand teilen" there.
+    var sharingScores = false
     var tab = AppTab.kingdom
     /// The "Mehr" tab was tapped: the Kingdom opens its choice sheet for the step on screen.
     var moreRequested = false

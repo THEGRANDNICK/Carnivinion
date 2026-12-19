@@ -67,8 +67,9 @@ struct BoxStage: View {
                         let tile = RoundedRectangle(cornerRadius: 12)
                         ZStack {
                             tile.fill(.thinMaterial)
-                            tile.fill(chosen ? EmblemTint.of(id).opacity(0.3) : Theme.surface.opacity(0.35))
+                            tile.fill(chosen ? EmblemTint.of(id).opacity(0.25) : Theme.surface.opacity(0.35))
                         }
+                        .opacity(chosen ? 0.8 : 1)   // a ticked tile as see-through as the others, the fair behind it (owner)
                         // on the tile's shape, not on the tile with its text and emblem: much less to draw per frame
                         .shadow(color: Theme.woodDark.opacity(chosen ? 0.25 : 0.1), radius: 6, y: 4)
                     }

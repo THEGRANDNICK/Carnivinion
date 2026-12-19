@@ -6699,6 +6699,23 @@
         }
       }
     },
+    "pastSeasons": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergangene Saisons"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past seasons"
+          }
+        }
+      }
+    },
     "perBox": {
       "extractionState": "manual",
       "localizations": {
@@ -8786,6 +8803,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search cards"
+          }
+        }
+      }
+    },
+    "season": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saison {s}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season {s}"
+          }
+        }
+      }
+    },
+    "seasonRule": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Quartal ist eine Saison: Das Podium zählt nur ihre Spiele, so kann jeder aufholen. Vergangene Saisons behalten ihre Top 3; Titel zählen alle Spiele."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each quarter is a season: the podium counts only its games, so everyone can catch up. Past seasons keep their top three; titles count every game."
           }
         }
       }

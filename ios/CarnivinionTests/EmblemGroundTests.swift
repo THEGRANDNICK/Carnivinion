@@ -23,6 +23,16 @@ import UIKit
         #expect(paw.plainGround != nil && white > 0.9)
     }
 
+    /// The real box icons touch their picture's edge (Intrigue's mask, the Base cards): still a symbol, shown whole.
+    @Test func symbolTouchingTheEdgeIsStillPlain() {
+        let mask = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.black.cgColor)
+            ctx.fillEllipse(in: CGRect(x: -6, y: 4, width: 76, height: 56))   // runs off the left and right edges
+        }
+        #expect(mask.plainGround != nil)
+    }
+
     @Test func photoHasNoPlainGround() {
         let photo = image { ctx, rect in
             ctx.setFillColor(UIColor.blue.cgColor); ctx.fill(rect)

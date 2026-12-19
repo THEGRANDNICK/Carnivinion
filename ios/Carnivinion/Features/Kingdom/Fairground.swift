@@ -325,24 +325,33 @@ extension UIImage {
     private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
     @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
 
+    /// The ground of a symbol drawn in two tones (a black paw on white), else nil for a photo. The symbol may touch
+    /// the picture's edge (the box icons do), so the whole picture decides: nearly all of it is near-black or a light
+    /// grey without colour, and the ground is its light part.
     private static func edgeColor(_ image: UIImage) -> UIColor? {
+        let side = 24
         guard let cg = image.cgImage,
-              let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+              let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.interpolationQuality = .medium
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
         guard let data = ctx.data else { return nil }
-        let px = data.bindMemory(to: UInt8.self, capacity: 8 * 8 * 4)
-        let edge = (0..<64).filter { $0 / 8 == 0 || $0 / 8 == 7 || $0 % 8 == 0 || $0 % 8 == 7 }
-        let first: [Int] = (0..<3).map { Int(px[$0]) }
-        for cell in edge {
-            let rgb: [Int] = (0..<3).map { Int(px[cell * 4 + $0]) }
-            let distance = zip(rgb, first).map { abs($0 - $1) }.reduce(0, +)
-            if distance >= 30 { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+        var plain = 0, light = 0
+        var sum = [0, 0, 0]
+        for cell in 0..<(side * side) {
+            let rgb = (0..<3).map { Int(px[cell * 4 + $0]) }
+            guard rgb.max()! - rgb.min()! < 40 else { continue }   // a colour: photo-like
+            let level = rgb.reduce(0, +) / 3
+            if level < 70 { plain += 1 } else if level > 190 {
+                plain += 1; light += 1
+                for c in 0..<3 { sum[c] += rgb[c] }
+            }
         }
-        let rgb = first.map { CGFloat($0) / 255 }
-        return UIColor(red: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+        guard plain * 100 >= side * side * 85, light * 100 >= side * side * 15 else { return nil }
+        return UIColor(red: CGFloat(sum[0]) / CGFloat(light * 255), green: CGFloat(sum[1]) / CGFloat(light * 255),
+                       blue: CGFloat(sum[2]) / CGFloat(light * 255), alpha: 1)
     }
 
     /// No alpha channel: a photo, not a cut-out symbol.

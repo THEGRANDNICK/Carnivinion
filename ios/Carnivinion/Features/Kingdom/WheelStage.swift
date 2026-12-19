@@ -118,6 +118,8 @@ struct WheelView: View {
             let k = geo.size.width / 330
             ZStack(alignment: .topLeading) {
                 frame.frame(width: geo.size.width, height: geo.size.height)
+                    // on the stand, which does not turn: around the whole wheel it was worked out again every frame of a spin
+                    .shadow(color: Theme.woodDark.opacity(0.35), radius: 7, y: 10)
                 face
                     .frame(width: 280 * k, height: 280 * k)
                     .rotationEffect(.degrees(rotation))
@@ -142,7 +144,6 @@ struct WheelView: View {
             }
         }
         .aspectRatio(330 / 410, contentMode: .fit)
-        .shadow(color: Theme.woodDark.opacity(0.35), radius: 7, y: 10)
     }
 
     /// Stand, rim, spokes and studs, which do not turn.

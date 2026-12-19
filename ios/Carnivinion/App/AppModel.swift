@@ -13,7 +13,7 @@ final class AppModel {
     @MainActor static weak var live: AppModel?
 
     /// The card data with the players' own cards added (web `registerCustom`).
-    private(set) var data: CardData
+    private(set) var data: CardData { didSet { playableMemo = nil } }   // own cards change what can be played
     @ObservationIgnored private let baseData: CardData
     var settings: Settings {
         didSet { if settings.custom != oldValue.custom { data = baseData.adding(settings.custom, boxName: Self.customBoxName) } }
@@ -64,7 +64,14 @@ final class AppModel {
         Randomizer(data: data, settings: settings, seen: seen, rng: SystemRandomNumberGenerator())
     }
 
-    var playableBoxes: [String] { engine().ownedBoxes() }
+    /// Worked out once per change of the settings: the table and Go ask for it on every redraw (#79).
+    var playableBoxes: [String] {
+        if let memo = playableMemo, memo.settings == settings { return memo.boxes }
+        let boxes = engine().ownedBoxes()
+        playableMemo = (settings, boxes)
+        return boxes
+    }
+    @ObservationIgnored private var playableMemo: (settings: Settings, boxes: [String])?
     var currentGame: Game? { history.first { $0.id == currentGameID } }
 
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.

@@ -53,25 +53,44 @@ final class Assets {
         _ = ready   // read here, so the views that asked draw again once the pictures are in
         if let image = thumbs.object(forKey: key as NSString) { return image }
         if unreadable.contains(key) { return nil }   // drawn without a picture, not asked again on every redraw
-        if decoding.insert(key).inserted {
-            let file = url(key), generation = generations[key, default: 0]
-            Task.detached(priority: .userInitiated) {
-                let image = Self.decoded(file, side: Self.side / 2)
-                await self.took(image, for: key, generation: generation)
-            }
-        }
+        read(key, sharp: false)
         return Self.blank
     }
 
-    private func took(_ image: UIImage?, for key: String, generation: Int) {
+    /// The sharp picture for the card sheet, read in the background; nil until it is in, so the sheet shows the
+    /// table's picture meanwhile and opens or flips at once (#79).
+    func sharp(_ key: String) -> UIImage? {
+        guard keys.contains(key), !key.hasPrefix("rule:") else { return nil }
+        _ = ready
+        if let image = cache.object(forKey: key as NSString) { return image }
+        if !unreadable.contains(key) { read(key, sharp: true) }
+        return nil
+    }
+
+    /// Starts reading the table pictures of these cards, so they are there before the table is scrolled to them.
+    func prefetch(_ keys: [String]) {
+        for key in keys { _ = thumb(key) }
+    }
+
+    private func read(_ key: String, sharp: Bool) {
+        let job = sharp ? "s:" + key : key
+        guard decoding.insert(job).inserted else { return }
+        let file = url(key), generation = generations[key, default: 0]
+        Task.detached(priority: .userInitiated) {
+            let image = Self.decoded(file, side: sharp ? Self.side : Self.side / 2)
+            await self.took(image, for: key, sharp: sharp, generation: generation)
+        }
+    }
+
+    private func took(_ image: UIImage?, for key: String, sharp: Bool, generation: Int) {
         // replaced or removed meanwhile: this picture is old, and the new one is read when it is asked for
         guard generations[key, default: 0] == generation else { return }
-        decoding.remove(key)
+        decoding.remove(sharp ? "s:" + key : key)
         if image == nil { unreadable.insert(key) }
         if let image {
-            thumbs.setObject(image, forKey: key as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+            (sharp ? cache : thumbs).setObject(image, forKey: key as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
         }
-        if decoding.isEmpty { ready += 1 }   // one redraw for a whole deal, not one per card
+        if decoding.isEmpty || sharp { ready += 1 }   // one redraw for a whole deal, not one per card
     }
 
     /// Counts the batches of table pictures that came in.
@@ -188,6 +207,7 @@ final class Assets {
         cache.removeObject(forKey: key as NSString)
         thumbs.removeObject(forKey: key as NSString)
         decoding.remove(key)
+        decoding.remove("s:" + key)
         unreadable.remove(key)
         generations[key, default: 0] += 1
     }
@@ -205,6 +225,7 @@ final class Assets {
         cache.removeObject(forKey: key as NSString)
         thumbs.removeObject(forKey: key as NSString)
         decoding.remove(key)
+        decoding.remove("s:" + key)
         unreadable.remove(key)
         generations[key, default: 0] += 1
     }

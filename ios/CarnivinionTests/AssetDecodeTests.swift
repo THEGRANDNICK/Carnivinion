@@ -56,6 +56,14 @@ final class AssetDecodeTests: XCTestCase {
             picture = assets.thumb("Moat")
         }
         XCTAssertEqual(picture?.cgImage?.height, Assets.side / 2)
+
+        XCTAssertNil(assets.sharp("Moat"), "the card sheet's sharp picture is read in the background too")
+        var sharp = assets.sharp("Moat")
+        for _ in 0..<200 where sharp == nil {
+            try await Task.sleep(for: .milliseconds(10))
+            sharp = assets.sharp("Moat")
+        }
+        XCTAssertEqual(sharp?.cgImage?.height, Assets.side)
     }
 
     /// A picture that cannot be read is drawn without one, and not read again on every redraw (#79).

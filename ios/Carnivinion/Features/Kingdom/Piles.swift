@@ -163,15 +163,19 @@ struct PileCard: View {
         .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
         .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
         .background {
-            if pile.count > 1 {
+            // the shadow falls from one plain card under the stack, not from the whole pile with its picture and
+            // text: 25 piles redrawn cost far less (#79)
+            let deep = pile.count > 1
+            shape.fill(Theme.ink)
+                .offset(x: deep ? 6 : 0, y: deep ? 9 : 0)
+                .shadow(color: .black.opacity(0.4), radius: deep ? 6 : 5, x: 3, y: 5)
+            if deep {
                 ForEach((1...6).reversed(), id: \.self) { step in
                     shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
                         .offset(x: Double(step), y: Double(step) * 1.5)
                 }
             }
         }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.4), radius: pile.count > 1 ? 6 : 5, x: pile.count > 1 ? 9 : 3, y: pile.count > 1 ? 14 : 5)
     }
 }
 

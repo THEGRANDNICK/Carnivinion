@@ -96,6 +96,19 @@ final class CatalogTests: XCTestCase {
         XCTAssertTrue(CustomCard.newID().hasPrefix("c"))
     }
 
+    /// The playable boxes are worked out once, and again after each change of the collection (#79).
+    func testPlayableBoxesFollowTheCollection() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        model.settings.owned = ["dominion"]
+        XCTAssertEqual(model.playableBoxes, ["dominion"])
+        model.settings.owned.insert("intrigue")
+        XCTAssertEqual(Set(model.playableBoxes), ["dominion", "intrigue"])
+        model.saveCustom(CustomCard(id: "x2", n: "Brunnen", c: "4", t: ["Action"], d: ""))
+        XCTAssertTrue(model.playableBoxes.contains("custom"))
+    }
+
     func testSavingAnOwnCardDealsIt() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

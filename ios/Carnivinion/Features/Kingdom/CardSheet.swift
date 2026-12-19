@@ -156,7 +156,7 @@ struct CardSheet: View {
             if target != key, let card = model.data.cards[target] {
                 Text(Lang.plain(Lang.pick(card.d))).frame(maxWidth: .infinity, alignment: .leading)
             }
-        } else if let photo = assets.image(key) {
+        } else if let photo = assets.sharp(key) ?? assets.thumb(key) {
             Image(uiImage: photo).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, maxHeight: 420)
@@ -166,7 +166,7 @@ struct CardSheet: View {
 
     /// One picture of a pile; a camera sign and the name while it has none (web `.nophoto`).
     @ViewBuilder private func picture(_ item: String) -> some View {
-        if let photo = assets.image(item) {
+        if let photo = assets.sharp(item) ?? assets.thumb(item) {
             Image(uiImage: photo).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel(name(item))

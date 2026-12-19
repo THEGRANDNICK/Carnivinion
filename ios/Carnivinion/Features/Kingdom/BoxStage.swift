@@ -68,13 +68,14 @@ struct BoxStage: View {
                             tile.fill(.thinMaterial)
                             tile.fill(chosen ? EmblemTint.of(id).opacity(0.3) : Theme.surface.opacity(0.35))
                         }
+                        // on the tile's shape, not on the tile with its text and emblem: much less to draw per frame
+                        .shadow(color: Theme.woodDark.opacity(chosen ? 0.25 : 0.1), radius: 6, y: 4)
                     }
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? EmblemTint.of(id) : Theme.wood.opacity(0.4),
                                                                               lineWidth: chosen ? 3 : 1))
                     .overlay(alignment: .topTrailing) {
                         if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Theme.green).padding(6) }
                     }
-                    .shadow(color: Theme.woodDark.opacity(chosen ? 0.25 : 0.1), radius: 6, y: 4)
                     .opacity(chosen || flow.hit.isEmpty ? 1 : 0.8)
                 }
                 .buttonStyle(.plain)

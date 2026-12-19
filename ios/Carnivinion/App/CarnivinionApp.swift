@@ -106,7 +106,14 @@ struct RootView: View {
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task { model.updateWidget() }   // a fresh install: the widgets get their data before the first save
         // the Card widget shows the players' own card pictures too (#36)
-        .task(id: assets.keys) { await assets.shareWithWidget() }
+        .task(id: assets.keys) {   // once after an import of hundreds of pictures, not once per picture (#79)
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { await assets.shareWithWidget() }
+        }
+        // the table's pictures are read while the splash shows and right after each deal, before they are scrolled to
+        .task(id: model.currentGame?.id) {
+            if let kingdom = model.currentGame?.kingdom { assets.prefetch(kingdom.inGame + kingdom.landscapes) }
+        }
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
             if !Task.isCancelled { await friends.sync(model) }

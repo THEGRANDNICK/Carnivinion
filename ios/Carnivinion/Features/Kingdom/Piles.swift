@@ -133,7 +133,8 @@ struct PileCard: View {
                             // the box's symbol big and see-through over the art, as DominGen shows it (owner, #77)
                             if let box = model.data.boxID(of: pile.card), let symbol = Emblem.shadowedSymbol(box, assets) {
                                 Image(uiImage: symbol).resizable().scaledToFit()   // shadow baked in: no live shadow
-                                    .opacity(0.7)
+                                    .overlay { BoxColour(box: box, shadowed: symbol) }   // in the box's colour (owner 2026-12-19)
+                                    .opacity(0.75)
                                     .frame(maxWidth: width * 0.5, maxHeight: width * 0.5)   // smaller in a low landscape art box
                                     .padding(4)
                                     .allowsHitTesting(false)
@@ -564,6 +565,28 @@ struct FlaskShape: Shape {
             path.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: .radians(-.pi / 2 + join),
                         endAngle: .radians(3 * .pi / 2 - join), clockwise: false)
             path.closeSubpath()
+        }
+    }
+}
+
+/// The box's colour laid on the white symbol of a baked shadowed symbol, exactly over it: the shadow stays, the white turns
+/// into the box's colour, lightened to show on dark art. Two plain images, no live shadow.
+private struct BoxColour: View {
+    let box: String
+    let shadowed: UIImage
+    @Environment(Assets.self) private var assets: Assets?
+
+    var body: some View {
+        if let plain = Emblem.symbol(box, assets), let inner = plain.cgImage, let outer = shadowed.cgImage {
+            GeometryReader { geo in
+                // the baked image is the symbol with an even margin around it, in pixels: the same share in this frame
+                let marginX = CGFloat(outer.width - inner.width) / 2 / CGFloat(outer.width)
+                let marginY = CGFloat(outer.height - inner.height) / 2 / CGFloat(outer.height)
+                Image(uiImage: plain).renderingMode(.template).resizable()
+                    .foregroundStyle(EmblemTint.light(box))
+                    .padding(.horizontal, geo.size.width * marginX)
+                    .padding(.vertical, geo.size.height * marginY)
+            }
         }
     }
 }

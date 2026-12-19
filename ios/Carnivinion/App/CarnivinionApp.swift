@@ -110,6 +110,7 @@ struct RootView: View {
             try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled { await assets.shareWithWidget() }
         }
+        .task { assets.prefetchEmblems() }
         // the table's pictures are read while the splash shows and right after each deal, before they are scrolled to
         .task(id: model.currentGame?.id) {
             if let kingdom = model.currentGame?.kingdom { assets.prefetch(kingdom.inGame + kingdom.landscapes) }

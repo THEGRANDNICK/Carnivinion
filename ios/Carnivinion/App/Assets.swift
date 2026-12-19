@@ -72,6 +72,12 @@ final class Assets {
         for key in keys { _ = thumb(key) }
     }
 
+    /// Reads the box icons and photos in the background at start, so the emblems on the table and the wheel do not
+    /// decode them on the main thread (owner's iPhone 15: a third of a second on the first table, #79).
+    func prefetchEmblems() {
+        for key in keys where key.hasPrefix("icon:") || key.hasPrefix("box:") { _ = sharp(key) }
+    }
+
     private func read(_ key: String, sharp: Bool) {
         let job = sharp ? "s:" + key : key
         guard decoding.insert(job).inserted else { return }

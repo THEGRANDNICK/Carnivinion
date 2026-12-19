@@ -44,7 +44,8 @@ struct Emblem: View {
                         // a thin rim: the same shape dark, set off a hair in four directions, no live blur
                         let rim = size * 0.025
                         // a drawn drop shadow under it, as the roof's sign casts one: the shape dark, set lower
-                        shape.foregroundStyle(Color.black.opacity(0.4)).offset(x: size * 0.02, y: size * 0.07)
+                        shape.foregroundStyle(Color.black.opacity(0.22)).offset(x: size * 0.05, y: size * 0.14)
+                        shape.foregroundStyle(Color.black.opacity(0.5)).offset(x: size * 0.03, y: size * 0.08)
                         ForEach(0..<4, id: \.self) { side in
                             shape.foregroundStyle(EmblemTint.shade(box, 0.4))
                                 .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)

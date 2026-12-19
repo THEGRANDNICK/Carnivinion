@@ -129,15 +129,6 @@ struct PileCard: View {
                         Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
                     }
                         .clipped()
-                        .overlay {
-                            // the box's symbol big and see-through over the art, as DominGen shows it (owner, #77)
-                            if let box = model.data.boxID(of: pile.card), let symbol = Emblem.symbol(box, assets) {
-                                BoxColour(box: box, symbol: symbol)   // in the box's colour with a dark rim (owner 2026-12-19)
-                                    .frame(maxWidth: width * 0.5, maxHeight: width * 0.5)   // smaller in a low landscape art box
-                                    .padding(4)
-                                    .allowsHitTesting(false)
-                            }
-                        }
                         .overlay(alignment: .topTrailing) {
                             // a box photo has no symbol: it stays the small round emblem in the corner
                             if let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) == nil {
@@ -164,6 +155,17 @@ struct PileCard: View {
                 .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
+                .overlay(alignment: .trailing) {
+                    // the box's symbol on the right of the type line, as on a printed card's corner, off the art
+                    // (owner and design review 2026-12-19); only over the player's own pictures, where the art is no emblem
+                    if picture(card) != nil, let box = model.data.boxID(of: pile.card), let symbol = Emblem.symbol(box, assets) {
+                        BoxColour(box: box, symbol: symbol, fill: 1)
+                            .frame(maxWidth: coin * 0.72, maxHeight: coin * 0.72)
+                            .padding(.trailing, 6)
+                            .offset(y: -coin * 0.18)   // clear of the count badge on the corner
+                            .allowsHitTesting(false)
+                    }
+                }
         }
         .frame(width: width, height: height)
         .background(Theme.paper)
@@ -567,16 +569,17 @@ struct FlaskShape: Shape {
     }
 }
 
-/// A box's symbol over a card's art: a thin rim in the box's darker colour, filled with its colour see-through,
+/// A box's symbol on a pile: a thin rim in the box's darker colour, filled with its colour see-through,
 /// so the card shows beneath (owner 2026-12-19). Plain images set off a hair four ways, no live shadow.
 private struct BoxColour: View {
     let box: String
     let symbol: UIImage
+    var fill = 0.6
 
     var body: some View {
         let shape = Image(uiImage: symbol).renderingMode(.template).resizable()
         GeometryReader { geo in
-            let rim = max(1.2, geo.size.width * 0.016)
+            let rim = max(1, geo.size.width * (fill < 1 ? 0.016 : 0.04))
             ZStack {
                 ForEach(0..<4, id: \.self) { side in
                     shape.foregroundStyle(EmblemTint.shade(box, 0.6))
@@ -585,7 +588,7 @@ private struct BoxColour: View {
                 .opacity(0.95)
                 // the fill: cut out of the rim first, so the art shows through it and not the dark rim beneath
                 shape.blendMode(.destinationOut)
-                shape.foregroundStyle(EmblemTint.light(box)).opacity(0.6)
+                shape.foregroundStyle(fill < 1 ? EmblemTint.light(box) : EmblemTint.of(box)).opacity(fill)
             }
             .compositingGroup()
         }

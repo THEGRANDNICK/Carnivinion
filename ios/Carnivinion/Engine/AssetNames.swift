@@ -32,6 +32,7 @@ struct AssetNames {
         for pile in CardData.describedPiles.union(CardData.virtualPiles.keys).sorted() {   // and "Amphora.jpg" → "Loot#Amphora" (#83)
             for member in data.pileMembers(pile) {
                 add(member.components(separatedBy: "#").last, member, to: &english, normalize: Self.plain)
+                add(data.subCard(member, language: 1)?.name, member, to: &names, normalize: Self.german)   // "Amphore.jpg"
             }
         }
         for key in keys {
@@ -129,6 +130,10 @@ struct AssetNames {
     /// else the card's name in English or any language.
     private func cardKey(_ stem: String) -> String? {
         if let pile = stem.split(separator: "#").first, data.pileMembers(String(pile)).contains(stem) { return stem }
+        // a backup writes "/" as "-": "Envious - Deluded#Envious" finds its card by the part after "#"
+        if let part = stem.split(separator: "#").last, stem.contains("#"), let key = english[Self.plain(String(part))], key.contains("#") {
+            return key
+        }
         return english[Self.plain(stem)] ?? (data.cards[stem] != nil ? stem : nil) ?? names[Self.german(stem)] ?? names[Self.plain(stem)]
     }
 

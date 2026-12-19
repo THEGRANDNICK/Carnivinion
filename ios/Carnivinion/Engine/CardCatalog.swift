@@ -131,8 +131,8 @@ extension CardData {
             (ns.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces),
              ns.substring(with: match.range(at: 2))
                 .replacingOccurrences(of: "</?left>", with: "", options: .regularExpression)
-                // a cost after the text; "+1 Coin" is the text itself
-                .replacingOccurrences(of: "\\s+\\d+\\s*Coins?\\s*$", with: "", options: .regularExpression)
+                // the next card's cost after the text; "+1 Coin" is the text itself
+                .replacingOccurrences(of: "\\s*(?<![+\\d])\\d+\\s*Coins?\\s*$", with: "", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines))
         }
     }
@@ -171,6 +171,7 @@ extension CardData {
         guard items.count == 1, let group = cards[key]?.g, group != key, let members = groups[group] else { return items }
         let flip = members.filter { $0 != group && cards[$0] != nil }
             .sorted { (cards[$0]?.costKey ?? 0, $0) < (cards[$1]?.costKey ?? 0, $1) }
-        return flip.count > 1 && flip.contains(key) ? flip : items
+        // without any picture there is nothing to flip: the sheet keeps its plain text, as before
+        return flip.count > 1 && flip.contains(key) && flip.contains(where: hasPicture) ? flip : items
     }
 }

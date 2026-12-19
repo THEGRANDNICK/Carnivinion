@@ -129,7 +129,7 @@ struct RootView: View {
         // Scannen, out of the tab bar: closed by ✕ or once a code is taken
         .sheet(isPresented: Binding(get: { model.scanning }, set: { model.scanning = $0 })) {
             ScanView()
-                .background(FairBackground(tilts: false))   // the fairground behind already tilts
+                .background(FairBackground())
                 .overlay(alignment: .topTrailing) { CloseButton(id: "closeScan") { model.scanning = false }.padding(Theme.Space.m) }
                 .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
                 .environment(model).environment(friends).environment(assets)

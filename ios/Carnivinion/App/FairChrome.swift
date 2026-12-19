@@ -11,11 +11,6 @@ struct FairBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    @Environment(\.scenePhase) private var phase
-    /// A few points of depth when the phone is tilted (#20), only while the app is in front; off for a second scene
-    /// in a sheet, which the one behind already moves.
-    var tilts = true
-    private var tilt: CGSize { tilts ? FairTilt.shared.shift : .zero }
 
     private var rise: CGFloat { reduceMotion || lowPower ? 0 : min(40, max(0, depth / 7)) }
 
@@ -24,7 +19,7 @@ struct FairBackground: View {
             LinearGradient(stops: [.init(color: Theme.sky1, location: 0), .init(color: Theme.sky2, location: 0.75)],
                            startPoint: .top, endPoint: .bottom)
             GeometryReader { geo in
-                // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene, a little wider for the tilt
+                // preserveAspectRatio="xMidYMax slice" of the web's 1440 × 1000 scene, a little wider than the screen
                 let scale = max((geo.size.width + 12) / 1440, geo.size.height / 1000)
                 let size = CGSize(width: 1440 * scale, height: 1000 * scale), moving = !reduceMotion && !lowPower
                 // the picture at its size on screen, still; only the clouds and sails move, by Core Animation (#79)
@@ -34,8 +29,8 @@ struct FairBackground: View {
                     SkyMotion(part: .sails, moving: moving)
                 }
                 .frame(width: size.width, height: size.height)
-                .offset(x: (geo.size.width - size.width) / 2 + tilt.width,
-                        y: geo.size.height - size.height - rise + tilt.height)
+                // the scene stands still when the phone is tilted: the tilt's depth was distracting (owner 2026-12-19)
+                .offset(x: (geo.size.width - size.width) / 2, y: geo.size.height - size.height - rise)
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
         }
@@ -45,10 +40,6 @@ struct FairBackground: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-        .onChange(of: tilts && !reduceMotion && !lowPower && phase == .active, initial: true) { _, moving in
-            if tilts { FairTilt.shared.run(moving) }
-        }
-        .onDisappear { if tilts { FairTilt.shared.run(false) } }
     }
 }
 

@@ -209,6 +209,8 @@ struct ResultSheet: View {
 
 /// The podium itself (web `podiumSheet`): the three stands, the table of the ranked and the not-yet-ranked.
 struct PodiumStandings: View {
+    /// One height for the row of buttons under the table, whether a medal, a letter or an icon is in it (owner 2026-12-19).
+    private static let row: CGFloat = 24
     @Environment(AppModel.self) private var model
     let show: (PodiumSheet) -> Void
     @State private var celebration = 0
@@ -269,9 +271,9 @@ struct PodiumStandings: View {
                 } }
                 pastSeasons(season)
                 HStack(spacing: Theme.Space.s) {
-                    Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") } }
+                    Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") }.frame(height: Self.row) }
                     // how the podium counts, only when asked
-                    Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)) }
+                    Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)).frame(height: Self.row) }
                         .accessibilityLabel(t("podiumHow"))
                         .accessibilityIdentifier("podiumHow")
                         .popover(isPresented: $rule) {
@@ -281,7 +283,7 @@ struct PodiumStandings: View {
                                 .presentationBackground(Theme.surface)
                         }
                     // a friend's results as a QR code (#35, U14), in the same row (owner 2026-12-19)
-                    Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
+                    Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder").frame(height: Self.row) }
                         .accessibilityIdentifier("podiumScan")
                 }
                 .buttonStyle(StallButtonStyle())

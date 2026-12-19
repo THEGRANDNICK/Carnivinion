@@ -582,10 +582,18 @@ private struct BoxColour: View {
                 // the baked image is the symbol with an even margin around it, in pixels: the same share in this frame
                 let marginX = CGFloat(outer.width - inner.width) / 2 / CGFloat(outer.width)
                 let marginY = CGFloat(outer.height - inner.height) / 2 / CGFloat(outer.height)
-                Image(uiImage: plain).renderingMode(.template).resizable()
-                    .foregroundStyle(EmblemTint.light(box))
-                    .padding(.horizontal, geo.size.width * marginX)
-                    .padding(.vertical, geo.size.height * marginY)
+                let shape = Image(uiImage: plain).renderingMode(.template).resizable()
+                let rim = max(1, geo.size.width * 0.012)
+                ZStack {
+                    // a thin rim in the box's darker colour, like a ticked box's tile (owner): the shape set off a hair four ways
+                    ForEach(0..<4, id: \.self) { side in
+                        shape.foregroundStyle(EmblemTint.shade(box, 0.6))
+                            .offset(x: side < 2 ? (side == 0 ? rim : -rim) : 0, y: side >= 2 ? (side == 2 ? rim : -rim) : 0)
+                    }
+                    shape.foregroundStyle(EmblemTint.light(box))
+                }
+                .padding(.horizontal, geo.size.width * marginX)
+                .padding(.vertical, geo.size.height * marginY)
             }
         }
     }

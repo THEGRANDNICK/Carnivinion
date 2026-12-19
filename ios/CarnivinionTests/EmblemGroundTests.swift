@@ -65,6 +65,18 @@ import UIKit
         #expect(moon.plainGround != nil)
     }
 
+    /// The shadow is part of the picture, around the symbol: drawn once, not by SwiftUI on every frame.
+    @Test func theShadowIsBakedIn() throws {
+        let paw = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.black.cgColor); ctx.fillEllipse(in: rect.insetBy(dx: 16, dy: 16))
+        }
+        let plain = try #require(paw.symbol)
+        let shadowed = try #require(paw.shadowedSymbol)
+        #expect(shadowed.size.width > plain.size.width)   // room for the shadow around it
+        #expect(paw.shadowedSymbol === shadowed)            // made once
+    }
+
     @Test func photoHasNoPlainGround() {
         let photo = image { ctx, rect in
             ctx.setFillColor(UIColor.blue.cgColor); ctx.fill(rect)

@@ -6,6 +6,8 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 
 ### Fixed
 - Smoother with card pictures: the table reads its pictures in the background at half size, a card's box is looked up in a table built once, the sound starts without holding up the screen, and the Card widget's data is only rebuilt when the boxes, the language or own cards change (#79).
+- Edition icons drawn on a plain ground (a black paw on white) show whole in their circle instead of cut off; photos still fill it (#77).
+- The Card widget shows the same box emblems as the table, made from your own box pictures (#77).
 
 ## 0.2.0 – 2026-12-19
 

@@ -26,7 +26,18 @@ struct Emblem: View {
         Group {
             // a box photo, or an edition icon that is a photo too (no see-through parts, e.g. a picture of a card):
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
-            if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
+            // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
+            // the symbol alone, white with a dark edge, without a disc: readable on a card picture and on cream (owner)
+            if let icon = assets?.icon(box: box), icon.isOpaque, assets?.image("box:\(box)") == nil, icon.plainGround != nil,
+               let symbol = icon.symbol {
+                Image(uiImage: symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.06)
+                    .frame(width: size, height: size)
+                    .shadow(color: .black.opacity(0.9), radius: max(1, size / 30))
+                    .shadow(color: .black.opacity(0.5), radius: max(2, size / 12))
+            } else if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
                     .resizable()
@@ -49,6 +60,24 @@ struct Emblem: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+extension Emblem {
+    /// Every box emblem that comes from the player's pictures, drawn as on the table, for the widget (PNG by box id).
+    @MainActor static func forWidget(_ assets: Assets) -> [String: Data] {
+        let boxes = Set(assets.keys.compactMap { key -> String? in
+            let parts = key.split(separator: ":")
+            return parts.count >= 2 && (parts[0] == "box" || parts[0] == "icon") ? String(parts[1]) : nil
+        })
+        var pictures: [String: Data] = [:]
+        // only boxes the emblem really draws from a picture (not an unread edition or a stray backup name)
+        for box in boxes where assets.image("box:\(box)") != nil || assets.icon(box: box) != nil {
+            let renderer = ImageRenderer(content: Emblem(box: box, size: 56).environment(assets))   // the widget's size
+            renderer.scale = 3
+            if let png = renderer.uiImage?.pngData() { pictures[box] = png }
+        }
+        return pictures
     }
 }
 
@@ -286,6 +315,72 @@ struct Confetti: View {
 
 
 extension UIImage {
+    /// The colour of the whole outer ring of an 8 × 8 copy when it is one colour (an icon on a plain ground),
+    /// else nil (a photo, also one with a thin frame: its edge cells mix frame and picture). Read once per image.
+    @MainActor var plainGround: UIColor? {
+        if let known = UIImage.grounds.object(forKey: self) { return known.color }
+        let found = Self.edgeColor(self)
+        UIImage.grounds.setObject(Ground(color: found), forKey: self)
+        return found
+    }
+
+    /// A two-tone icon as its dark part alone, in white on transparency (#77). Made once per image.
+    @MainActor var symbol: UIImage? {
+        if let known = UIImage.symbols.object(forKey: self) { return known }
+        guard let cg = cgImage else { return nil }
+        let scale = min(1, 256 / Double(max(cg.width, cg.height)))
+        let w = max(1, Int(Double(cg.width) * scale)), h = max(1, Int(Double(cg.height) * scale))
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        for i in 0..<(w * h) {
+            let level = (Int(px[i * 4]) + Int(px[i * 4 + 1]) + Int(px[i * 4 + 2])) / 3
+            let alpha = UInt8(max(0, min(255, (230 - level) * 255 / 180)))   // dark → solid, the light ground → clear
+            px[i * 4] = alpha; px[i * 4 + 1] = alpha; px[i * 4 + 2] = alpha; px[i * 4 + 3] = alpha   // white, premultiplied
+        }
+        guard let made = ctx.makeImage() else { return nil }
+        let image = UIImage(cgImage: made)
+        UIImage.symbols.setObject(image, forKey: self)
+        return image
+    }
+
+    @MainActor private static let symbols = NSMapTable<UIImage, UIImage>.weakToStrongObjects()
+
+    private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
+    @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
+
+    /// The ground of a symbol drawn in two tones (a black paw on white), else nil for a photo. The symbol may touch
+    /// the picture's edge (the box icons do), so the whole picture decides: nearly all of it is near-black or a light
+    /// grey without colour, and the ground is its light part.
+    private static func edgeColor(_ image: UIImage) -> UIColor? {
+        let side = 24
+        guard let cg = image.cgImage,
+              let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let data = ctx.data else { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+        var plain = 0, light = 0
+        var sum = [0, 0, 0]
+        for cell in 0..<(side * side) {
+            let rgb = (0..<3).map { Int(px[cell * 4 + $0]) }
+            guard rgb.max()! - rgb.min()! < 40 else { continue }   // a colour: photo-like
+            let level = rgb.reduce(0, +) / 3
+            if level < 70 { plain += 1 } else if level > 190 {
+                plain += 1; light += 1
+                for c in 0..<3 { sum[c] += rgb[c] }
+            }
+        }
+        guard plain * 100 >= side * side * 85, light * 100 >= side * side * 15 else { return nil }
+        return UIColor(red: CGFloat(sum[0]) / CGFloat(light * 255), green: CGFloat(sum[1]) / CGFloat(light * 255),
+                       blue: CGFloat(sum[2]) / CGFloat(light * 255), alpha: 1)
+    }
+
     /// No alpha channel: a photo, not a cut-out symbol.
     var isOpaque: Bool {
         switch cgImage?.alphaInfo {

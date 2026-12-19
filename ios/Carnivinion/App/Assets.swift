@@ -19,6 +19,8 @@ final class Assets {
     }
 
     private(set) var keys: Set<String> = []
+    /// Raised on every picture stored or removed, also when one replaces another under the same key (the widget's emblems).
+    private(set) var revision = 0
     private let directory: URL
     /// The pictures shown lately, already decoded and made small; the system empties it when memory runs short.
     private let cache: NSCache<NSString, UIImage> = {
@@ -180,7 +182,9 @@ final class Assets {
     }
 
     /// The card pictures, 300 points small, into the app group for the Card widget (#36); removed ones go there too.
-    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures) async {
+    /// `emblems` are the boxes' emblems as the table draws them from the player's pictures (PNG by box id), so the
+    /// widget shows the same ones.
+    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures, emblems: [String: Data]) async {
         guard let folder else { return }
         let cards = keys.filter { !$0.contains(":") || $0.hasPrefix("custom:") }   // cards; boxes, icons, rulebooks carry a prefix
         let sources = Dictionary(uniqueKeysWithValues: cards.map { ($0, url($0)) })
@@ -197,7 +201,13 @@ final class Assets {
                       let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 300) else { continue }
                 changed = (try? small.write(to: file, options: .atomic)) != nil || changed
             }
-            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent })
+            for (box, png) in emblems {
+                let file = CardWidgetDeck.emblemFile(box, in: folder)
+                guard (try? Data(contentsOf: file)) != png else { continue }
+                changed = (try? png.write(to: file, options: .atomic)) != nil || changed
+            }
+            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent }
+                             + emblems.keys.map { CardWidgetDeck.emblemFile($0, in: folder).lastPathComponent })
             for name in there.subtracting(wanted) {
                 try? manager.removeItem(at: folder.appendingPathComponent(name))
                 changed = true
@@ -210,6 +220,7 @@ final class Assets {
     func remove(_ key: String) {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
+        revision += 1
         cache.removeObject(forKey: key as NSString)
         thumbs.removeObject(forKey: key as NSString)
         decoding.remove(key)
@@ -228,6 +239,7 @@ final class Assets {
 
     private func stored(_ key: String) {
         keys.insert(key)
+        revision += 1
         cache.removeObject(forKey: key as NSString)
         thumbs.removeObject(forKey: key as NSString)
         decoding.remove(key)

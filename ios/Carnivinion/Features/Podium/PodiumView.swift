@@ -15,10 +15,12 @@ struct PodiumView: View {
                 PodiumStandings { sheet = $0 }
                     .task { await friends.sync(model) }   // the friends' newest results first, like the web
                 // sharing and the games played sit in the header, beside the language (owner 2026-12-19)
-                // a friend's results as a QR code (#35, U14)
-                Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
-                    .buttonStyle(StallButtonStyle())
-                    .accessibilityIdentifier("podiumScan")
+                // no results yet: no row of buttons under the standings, so scanning a friend's results stands here
+                if !model.history.contains(where: { $0.result != nil }) {
+                    Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
+                        .buttonStyle(StallButtonStyle())
+                        .accessibilityIdentifier("podiumScan")
+                }
             }
             .padding(.top, Theme.Space.garland)
             .padding(.horizontal, Theme.Space.l)

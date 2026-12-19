@@ -272,6 +272,9 @@ struct PodiumStandings: View {
                                 .presentationCompactAdaptation(.popover)
                                 .presentationBackground(Theme.surface)
                         }
+                    // a friend's results as a QR code (#35, U14), in the same row (owner 2026-12-19)
+                    Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder") }
+                        .accessibilityIdentifier("podiumScan")
                 }
                 .buttonStyle(StallButtonStyle())
             }

@@ -4,6 +4,7 @@
   "goHoldHint": ["Tip: hold Go to change the expansions", "Tipp: Los! gedrückt halten, um die Erweiterungen zu wechseln"],
   "sortNext": ["Switches to the next order", "Wechselt zur nächsten Sortierung"],
   "moreBoxes": ["{n} more boxes", "{n} weitere Boxen"],
+  "soonBox": ["Coming in 2027 – not in the draw yet", "Erscheint 2027 – noch nicht in der Ziehung"],
   "syncJoinScan": ["Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends).", "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."],
   "syncOwn": ["Or set it up yourself", "Oder selbst einrichten"],
   "siriNew": ["New kingdom", "Neues Königreich"],

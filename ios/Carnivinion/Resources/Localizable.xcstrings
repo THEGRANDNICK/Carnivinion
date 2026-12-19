@@ -9181,6 +9181,23 @@
         }
       }
     },
+    "sortNext": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselt zur nächsten Sortierung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches to the next order"
+          }
+        }
+      }
+    },
     "sortShort": {
       "extractionState": "manual",
       "localizations": {

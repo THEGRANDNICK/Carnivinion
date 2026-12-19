@@ -67,7 +67,7 @@ struct KingdomTable: View {
                 .padding(.top, 30)
                 .padding(.bottom, -26)
         }
-        .overlay(alignment: .top) { StallRoof(leftPennant: false) }
+        .overlay(alignment: .top) { StallRoof() }
         .overlay(alignment: .top) { roof }
         .padding(.top, low ? 6 : 22)   // less room above the roof on a low window
         .sheet(isPresented: $blackMarket) {
@@ -77,7 +77,7 @@ struct KingdomTable: View {
 
     private var hasMode: Bool { kingdom.mode.map { $0 != "normal" } ?? false }
 
-    /// On the roof: the sort flags on the left corner, the box emblems in the stripes, the mode sign hanging on the right.
+    /// On the roof: the box emblems in the stripes, the mode sign hanging on the right.
     private var roof: some View {
         ZStack(alignment: .top) {
             HStack(spacing: 6) {
@@ -86,10 +86,9 @@ struct KingdomTable: View {
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .frame(height: 40)
-            .padding(.horizontal, 116)   // clear of the flags
+            .padding(.horizontal, 40)   // clear of the poles
             .boxSheets()
             HStack(alignment: .top) {
-                SortFlags()
                 Spacer()
                 if hasMode {
                     VStack(spacing: 0) {
@@ -100,7 +99,6 @@ struct KingdomTable: View {
                     .padding(.trailing, 18)
                 }
             }
-            .padding(.leading, 12)
             .offset(y: -28)
         }
     }
@@ -304,44 +302,6 @@ struct Stripes: View {
 }
 
 
-/// Three little flags on the roof's corner pole, one per order of the kingdom cards: by cost, by name, by box.
-/// The raised red one is the order in use; a tap on another switches (the same setting as in Optionen).
-struct SortFlags: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 3) {
-            Rectangle().fill(Theme.woodDark).frame(width: 3, height: 34)
-            ForEach([(CardSort.cost, "dollarsign", "sCost"), (.name, "character", "sName"), (.box, "shippingbox.fill", "sSet")],
-                    id: \.0) { sort, icon, label in
-                let on = model.settings.sort == sort
-                Button { model.settings.sort = sort } label: {
-                    ZStack(alignment: .leading) {
-                        Path { path in path.addLines([.zero, CGPoint(x: 32, y: 11), CGPoint(x: 0, y: 22)]) }
-                            .fill(on ? Theme.red : Theme.gold.opacity(0.8))
-                            .frame(width: 32, height: 22)
-                        Image(systemName: icon)
-                            .font(.system(size: 11, weight: .heavy))
-                            .foregroundStyle(on ? Color.white : Theme.ink)
-                            .padding(.leading, 3.5)
-                    }
-                    .offset(y: on ? 0 : 6)
-                    .frame(width: 32, height: 34, alignment: .top)
-                    .contentShape(Rectangle().inset(by: -8))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(t("sortBy")): \(t(label))")
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .animation(.spring(duration: 0.3), value: model.settings.sort)
-        .sensoryFeedback(.selection, trigger: model.settings.sort)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("sortFlags")
-    }
-}
-
-
 /// "+n" in the roof for the boxes past the third; a tap shows them all, each opening its box as in the roof.
 struct MoreBoxes: View {
     let boxes: [String]
@@ -368,5 +328,39 @@ struct MoreBoxes: View {
             .presentationCompactAdaptation(.popover)
             .presentationBackground(Theme.surface)
         }
+    }
+}
+
+
+/// The header's sort stall: the icon of the order in use (cost, name, box); a tap moves to the next. Same setting as in Optionen.
+struct SortButton<Label: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let label: (AnyView) -> Label
+
+    private static var orders: [(CardSort, String, String)] {
+        [(.cost, "dollarsign", "sCost"), (.name, "character", "sName"), (.box, "shippingbox.fill", "sSet")]
+    }
+
+    var body: some View {
+        let orders = Self.orders
+        let index = orders.firstIndex { $0.0 == model.settings.sort } ?? 0
+        Button {
+            model.settings.sort = orders[(index + 1) % orders.count].0
+        } label: {
+            // ↕ says "order", the second icon which one
+            label(AnyView(HStack(spacing: 1) {
+                Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .heavy))
+                Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .foregroundStyle(Theme.redText)
+            .padding(.top, 3)))
+        }
+        .buttonStyle(PressStyle())
+        .sensoryFeedback(.selection, trigger: model.settings.sort)
+        .accessibilityLabel(t("sortBy"))
+        .accessibilityValue(t(orders[index].2))
+        .accessibilityHint(t("sortNext"))
+        .accessibilityIdentifier("headerSort")
     }
 }

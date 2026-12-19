@@ -215,12 +215,6 @@ final class DrawFlow {
         }
     }
 
-    /// The table's reload button: new cards from the same boxes, locked ones stay.
-    func rerollCards() {
-        guard let kingdom = model.currentGame?.kingdom else { return }
-        model.deal(boxes: kingdom.boxes)
-    }
-
     // MARK: choose myself
 
     /// Starts the hand-picked way: tap the boxes, then deal or pick the cards (web `manual`).

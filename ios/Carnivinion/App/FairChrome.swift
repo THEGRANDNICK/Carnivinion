@@ -167,14 +167,10 @@ struct FairHeader: View {
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
             Spacer()
-            // new cards from the same boxes, in reach of every player while the kingdom is on the table (locked ones stay)
-            if let kingdom = model.currentGame?.kingdom, model.tab == .kingdom, flow.stage == .kingdom, !flow.picking, !flow.busy {
-                Button { flow.rerollCards() } label: {
-                    stall(Image("reload").resizable().frame(width: 24, height: 24).padding(.top, 3))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
-                .accessibilityIdentifier("reroll")
+            // the order of the cards on the table, one tap to the next (owner 2026-12-19: Go already re-deals, so the
+            // reload button made way for this)
+            if model.currentGame != nil, model.tab == .kingdom, flow.stage == .kingdom, !flow.picking, !flow.busy {
+                SortButton { stall($0) }
             }
             // on the expansion grid the wheel of fortune is one tap away, instead of under "Mehr"
             if model.tab == .kingdom, flow.onGrid, !flow.busy {

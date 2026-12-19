@@ -296,37 +296,39 @@ struct Confetti: View {
 
 
 extension UIImage {
-    /// No alpha channel: a photo, not a cut-out symbol.
-    /// The colour of all four corners when they are one colour (an icon on a plain ground), else nil (a photo).
-    /// Read once per image from an 8 × 8 copy.
-    var plainGround: UIColor? {
+    /// The colour of the whole outer ring of an 8 × 8 copy when it is one colour (an icon on a plain ground),
+    /// else nil (a photo, also one with a thin frame: its edge cells mix frame and picture). Read once per image.
+    @MainActor var plainGround: UIColor? {
         if let known = UIImage.grounds.object(forKey: self) { return known.color }
-        let found = Self.cornerColor(self)
+        let found = Self.edgeColor(self)
         UIImage.grounds.setObject(Ground(color: found), forKey: self)
         return found
     }
 
     private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
-    private nonisolated(unsafe) static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
+    @MainActor private static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
 
-    private static func cornerColor(_ image: UIImage) -> UIColor? {
-        guard let cg = image.cgImage else { return nil }
-        var px = [UInt8](repeating: 0, count: 8 * 8 * 4)
-        guard let ctx = CGContext(data: &px, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+    private static func edgeColor(_ image: UIImage) -> UIColor? {
+        guard let cg = image.cgImage,
+              let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        ctx.interpolationQuality = .low
+        ctx.interpolationQuality = .medium
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 8, height: 8))
-        let corners: [[Int]] = [0, 7, 56, 63].map { (i: Int) -> [Int] in (0..<3).map { Int(px[i * 4 + $0]) } }
-        let first = corners[0]
-        for corner in corners {
-            let distance = zip(corner, first).map { abs($0 - $1) }.reduce(0, +)
+        guard let data = ctx.data else { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: 8 * 8 * 4)
+        let edge = (0..<64).filter { $0 / 8 == 0 || $0 / 8 == 7 || $0 % 8 == 0 || $0 % 8 == 7 }
+        let first: [Int] = (0..<3).map { Int(px[$0]) }
+        for cell in edge {
+            let rgb: [Int] = (0..<3).map { Int(px[cell * 4 + $0]) }
+            let distance = zip(rgb, first).map { abs($0 - $1) }.reduce(0, +)
             if distance >= 30 { return nil }
         }
         let rgb = first.map { CGFloat($0) / 255 }
         return UIColor(red: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
     }
 
+    /// No alpha channel: a photo, not a cut-out symbol.
     var isOpaque: Bool {
         switch cgImage?.alphaInfo {
         case .none?, .noneSkipFirst?, .noneSkipLast?: true

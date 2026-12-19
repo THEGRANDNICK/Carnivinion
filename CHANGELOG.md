@@ -2,6 +2,11 @@
 
 The iOS app's releases, newest first. Each entry says what changed and what only a real device can show.
 
+## Unreleased
+
+### Fixed
+- Edition icons drawn on a plain ground (a black paw on white) show whole in their circle instead of cut off; photos still fill it (#77).
+
 ## 0.2.0 – 2026-12-19
 
 ### New

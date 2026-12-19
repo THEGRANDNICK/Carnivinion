@@ -3,7 +3,7 @@ import UIKit
 @testable import Carnivinion
 
 /// An edition icon on a plain ground (a black paw on white) shows whole; a photo fills the disc (#77).
-struct EmblemGroundTests {
+@MainActor struct EmblemGroundTests {
     private func image(_ draw: (CGContext, CGRect) -> Void) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.opaque = true
@@ -30,5 +30,15 @@ struct EmblemGroundTests {
             ctx.setFillColor(UIColor.red.cgColor); ctx.fill(CGRect(x: 0, y: 32, width: 32, height: 32))
         }
         #expect(photo.plainGround == nil)
+    }
+
+    /// A card picture with a thin black frame is still a photo: it keeps filling the disc (#72).
+    @Test func framedPhotoHasNoPlainGround() {
+        let card = image { ctx, rect in
+            ctx.setFillColor(UIColor.black.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.orange.cgColor); ctx.fill(rect.insetBy(dx: 3, dy: 3))
+            ctx.setFillColor(UIColor.purple.cgColor); ctx.fill(CGRect(x: 3, y: 3, width: 58, height: 20))
+        }
+        #expect(card.plainGround == nil)
     }
 }

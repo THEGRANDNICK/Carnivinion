@@ -14,6 +14,7 @@ struct NewKingdomIntent: AppIntent {
     /// The Go in the tab bar: the Kingdom tab, then deal (or first ask who won the last game).
     @MainActor static func run(on model: AppModel) {
         model.tab = .kingdom
+        model.goSure = true   // a kingdom for sure, also from the wheel (siriNewDesc promises one)
         model.goDeal = true
     }
 }

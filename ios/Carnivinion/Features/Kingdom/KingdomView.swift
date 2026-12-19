@@ -11,6 +11,7 @@ struct KingdomView: View {
     @State private var askChoice: AskResultSheet.Choice?
     /// The question came from the "Go" in the tab bar: "no" deals the new kingdom at once.
     @State private var askDeal = false
+    @State private var askSure = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
@@ -61,11 +62,15 @@ struct KingdomView: View {
         .onChange(of: model.goDeal, initial: true) {
             guard model.goDeal else { return }
             model.goDeal = false
-            if !flow.busy, flow.asksForResult {
+            let sure = model.goSure
+            model.goSure = false
+            // asked only when this press deals: a spin or a toss on the way asks nothing, so it is asked once
+            if !flow.busy, flow.asksForResult, sure || flow.goDeals {
                 askDeal = true
+                askSure = sure
                 askResult = true
             } else {
-                flow.dealNow()
+                go(sure)
             }
         }
         .onChange(of: model.openedGame, initial: true) {
@@ -77,7 +82,7 @@ struct KingdomView: View {
         .sheet(isPresented: $askResult, onDismiss: {
             switch askChoice {
             case .result: resultFor = model.currentGameID.map { .result($0) }
-            case .skip: if askDeal { flow.dealNow() } else { flow.newRound() }
+            case .skip: if askDeal { go(askSure) } else { flow.newRound() }
             case nil: break
             }
             askChoice = nil
@@ -140,6 +145,8 @@ struct KingdomView: View {
         }
         return boxes.isEmpty ? kingdom.boxes : boxes
     }
+
+    private func go(_ sure: Bool) { if sure { flow.dealSure() } else { flow.dealNow() } }
 
     /// The kingdom's link in the iPhone's share menu at once; its "QR-Code zeigen" opens the sheet with the code
     /// and "Favorit speichern".

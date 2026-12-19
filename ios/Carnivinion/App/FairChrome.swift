@@ -115,6 +115,8 @@ struct FairHeader: View {
     @Environment(DrawFlow.self) private var flow
     @Environment(\.verticalSizeClass) private var sizeClass
     @Environment(\.lowScreen) private var low
+    /// "Carnivinion" was held for the version: its release is no tap.
+    @State private var nameHeld = false
 
     /// A phone turned sideways (#22) or any window under about 600 points high: one low row.
     private var compact: Bool { sizeClass == .compact || low }
@@ -163,6 +165,7 @@ struct FairHeader: View {
         HStack(spacing: compact ? 14 : 10) {
             // to the Kingdom tab; it no longer starts a new round, a tap by mistake lost the table (#35, U20): that is Go's job
             Button {
+                if nameHeld { nameHeld = false; return }   // the release of a hold only showed the version
                 model.tab = .kingdom
             } label: {
                 HStack(spacing: 10) {
@@ -177,6 +180,7 @@ struct FairHeader: View {
             .buttonStyle(PressStyle())
             // held: the app's version, e.g. to say which one a bug was seen in (owner 2026-12-19)
             .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
+                nameHeld = true
                 let info = Bundle.main.infoDictionary
                 let version = info?["CFBundleShortVersionString"] as? String ?? "?"
                 let build = info?["CFBundleVersion"] as? String ?? "?"
@@ -332,6 +336,7 @@ struct FairTabBar: View {
     @State private var goHeld: Date?
     /// The last taps on Go: three within eight seconds and the hint says that holding it changes the expansions.
     @State private var goTaps: [Date] = []
+    @State private var hinted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A phone turned sideways (#22): the label beside the icon, a lower bar.
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -417,13 +422,15 @@ struct FairTabBar: View {
             if let held = goHeld { goHeld = nil; if Date().timeIntervalSince(held) < 5 { return } }
             FairAudio.shared.play(.tap)
             let now = Date()
-            goTaps = goTaps.filter { now.timeIntervalSince($0) < 8 } + [now]
-            if goTaps.count >= 3 {   // re-dealing again and again: the other boxes are one long press away (owner 2026-12-19)
+            // only presses that re-deal the table count: spin, toss and the step after are no re-dealing
+            if flow.stage == .kingdom, !flow.picking { goTaps = goTaps.filter { now.timeIntervalSince($0) < 8 } + [now] }
+            if goTaps.count >= 3, !hinted {   // re-dealing again and again: the other boxes are one long press away (owner 2026-12-19)
                 goTaps = []
+                hinted = true   // once per start is enough
                 // after the deal, whose own note would replace it
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(0.5))
-                    model.toast = t("goHoldHint")
+                    if model.toast == nil { model.toast = t("goHoldHint") }   // a deal's own warning comes first
                 }
             }
             model.tab = .kingdom

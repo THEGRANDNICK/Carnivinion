@@ -4,14 +4,20 @@ import UIKit
 /// with "QR-Code zeigen" in it for a friend at the table to scan (owner 2026-12-19: one way of sharing everywhere).
 @MainActor
 enum FairShare {
+    /// A menu is on its way or open: a second tap shows no second one on top.
+    private static var showing = false
+
     static func present(_ items: [Any], qr: @escaping () -> Void) {
+        guard !showing else { return }
+        showing = true
         // a sheet that is just closing (the "Mehr" menu) would refuse the menu: wait until it is gone
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
             guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?
-                .rootViewController else { return }
+                .rootViewController else { showing = false; return }
             var top = root
             while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
             let menu = UIActivityViewController(activityItems: items, applicationActivities: [QRActivity(action: qr)])
+            menu.completionWithItemsHandler = { _, _, _, _ in showing = false }
             // iPad: a popover from the middle of the screen
             if let popover = menu.popoverPresentationController {
                 popover.sourceView = top.view

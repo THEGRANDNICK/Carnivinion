@@ -32,13 +32,16 @@ struct ScanView: View {
             VStack(spacing: Theme.Space.m) {
                 StageTitle(title: pick == nil ? t("scan") : t("bmScan"), lead: pick == nil ? t("scanAllShort") : t("bmScanLead"))
                 camera
-                PasteButton(payloadType: String.self) { texts in
-                    if let text = texts.first { Task { @MainActor in await handle(code: text) } }
+                // codes and score files belong to the normal scan; picking the Black Market pile only reads cards
+                if pick == nil {
+                    PasteButton(payloadType: String.self) { texts in
+                        if let text = texts.first { Task { @MainActor in await handle(code: text) } }
+                    }
+                    .buttonBorderShape(.roundedRectangle(radius: 10))   // the system paste button cannot wear the stall; it keeps its shape
+                    .tint(Theme.red)
+                    Button { importing = true } label: { Label(t("scanOpenFile"), systemImage: "doc") }
+                        .buttonStyle(StallButtonStyle())
                 }
-                .buttonBorderShape(.roundedRectangle(radius: 10))   // the system paste button cannot wear the stall; it keeps its shape
-                .tint(Theme.red)
-                Button { importing = true } label: { Label(t("scanOpenFile"), systemImage: "doc") }
-                    .buttonStyle(StallButtonStyle())
                 if !found.isEmpty { foundList }
             }
             .padding(.horizontal, Theme.Space.l)
@@ -197,8 +200,11 @@ struct ScanView: View {
 
     private func finish() {
         if let pick {
+            let cards = found.filter { model.data.cards[$0]?.k == "K" }
+            // only landscapes seen: the deck already there stays
+            guard !cards.isEmpty else { model.toast = t("tsNeedK"); return }
             running = false
-            pick(found.filter { model.data.cards[$0]?.k == "K" })
+            pick(cards)
             dismiss()
             return
         }

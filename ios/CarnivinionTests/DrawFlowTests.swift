@@ -96,6 +96,31 @@ struct DrawFlowTests {
         #expect(model.currentGameID == first && model.history.count == 1, "no kingdom dealt yet")
     }
 
+    /// Who won is asked only when Go deals, so the wheel's spin, toss and deal ask once, not three times.
+    @Test func goDealsOnlyOnTheTable() {
+        let (model, dir) = model(startPick: false)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let flow = DrawFlow(model: model)
+        flow.showCurrent()
+        #expect(flow.goDeals, "on the table Go re-deals")
+        flow.toWheel()
+        #expect(!flow.goDeals, "on the wheel Go spins")
+    }
+
+    /// Siri's "New kingdom" deals from the boxes in hand also when the wheel is on screen.
+    @Test func dealSureDealsFromTheWheel() {
+        let (model, dir) = model(startPick: false)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(model.deal(boxes: ["dominion"]))
+        let first = model.currentGameID
+        let flow = DrawFlow(model: model)
+        flow.toWheel()
+        flow.dealSure()
+        #expect(flow.stage == .kingdom && !flow.picking)
+        #expect(model.currentGameID != first && model.currentGame?.kingdom.boxes == ["dominion"])
+    }
+
     /// Re-dealing replaces the kingdom on the table while nobody played it; a started game, a favourite,
     /// one dealt longer ago than the play time (opened from the history, or played off screen) or one with a result stays.
     @Test func reDealingReplacesAnUnplayedKingdom() throws {

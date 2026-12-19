@@ -257,6 +257,24 @@ final class DrawFlow {
             if boxes == nil { Task { await tossBoxes() } } else { dealCards() }
             return
         }
+        dealFromTable()
+    }
+
+    /// Go deals a kingdom on this press, not a spin, a toss or the next step: only then does it first ask who won.
+    var goDeals: Bool {
+        if busy || pending || stage == .wheel { return false }
+        if stage == .boxes, !manual { return boxes != nil }
+        return true
+    }
+
+    /// A kingdom for sure (Siri's "New kingdom"): from the boxes in hand, wherever the round stands.
+    func dealSure() {
+        guard !busy else { skipMoment(); return }   // a moment running: it hurries on, like Go
+        if picking { finishPick(fill: true); return }
+        dealFromTable()
+    }
+
+    private func dealFromTable() {
         // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
         if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {

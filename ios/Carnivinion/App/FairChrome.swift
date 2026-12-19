@@ -301,6 +301,8 @@ struct FairTabBar: View {
     @Environment(DrawFlow.self) private var flow
     /// The Go was held for the boxes; its release then deals nothing.
     @State private var goHeld: Date?
+    /// The last taps on Go: three within eight seconds and the hint says that holding it changes the expansions.
+    @State private var goTaps: [Date] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A phone turned sideways (#22): the label beside the icon, a lower bar.
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -385,6 +387,16 @@ struct FairTabBar: View {
             // a long press already went to the boxes: its release is no tap
             if let held = goHeld { goHeld = nil; if Date().timeIntervalSince(held) < 5 { return } }
             FairAudio.shared.play(.tap)
+            let now = Date()
+            goTaps = goTaps.filter { now.timeIntervalSince($0) < 8 } + [now]
+            if goTaps.count >= 3 {   // re-dealing again and again: the other boxes are one long press away (owner 2026-12-19)
+                goTaps = []
+                // after the deal, whose own note would replace it
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.5))
+                    model.toast = t("goHoldHint")
+                }
+            }
             model.tab = .kingdom
             model.goDeal = true
         } label: {

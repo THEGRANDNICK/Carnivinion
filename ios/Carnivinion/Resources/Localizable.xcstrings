@@ -3231,6 +3231,23 @@
         }
       }
     },
+    "goHoldHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipp: Los! gedrückt halten, um die Erweiterungen zu wechseln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: hold Go to change the expansions"
+          }
+        }
+      }
+    },
     "goSettings": {
       "extractionState": "manual",
       "localizations": {

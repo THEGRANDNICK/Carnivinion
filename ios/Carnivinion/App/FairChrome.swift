@@ -169,7 +169,7 @@ struct FairHeader: View {
                 model.tab = .kingdom
             } label: {
                 HStack(spacing: 10) {
-                    Image("Logo").resizable().frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
+                    Image("Logo").resizable().interpolation(.high).frame(width: compact ? 28 : 34, height: compact ? 28 : 34).accessibilityHidden(true)
                     Text("Carnivinion")
                         .font(.fair(compact ? 22 : 27, relativeTo: .title2))
                         .foregroundStyle(Theme.redText)

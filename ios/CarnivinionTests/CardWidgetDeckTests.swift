@@ -61,13 +61,13 @@ struct CardWidgetDeckTests {
         #expect(await assets.putPicture(jpeg, for: "Village"))
         #expect(await assets.putPicture(jpeg, for: "box:dominion"))
         let folder = root.appendingPathComponent("widget")
-        await assets.shareWithWidget(folder)
+        await assets.shareWithWidget(folder, emblems: [:])
         let file = CardWidgetDeck.pictureFile("Village", in: folder)
         let shared = try #require(UIImage(contentsOfFile: file.path))
         #expect(max(shared.size.width, shared.size.height) <= 300)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [file.lastPathComponent])
         assets.remove("Village")
-        await assets.shareWithWidget(folder)
+        await assets.shareWithWidget(folder, emblems: [:])
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
@@ -80,13 +80,23 @@ struct CardWidgetDeckTests {
             UIColor.blue.setFill(); context.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
         }.jpegData(compressionQuality: 0.8))
         #expect(await assets.putPicture(jpeg, for: "box:dominion"))
+        #expect(await assets.putPicture(jpeg, for: "icon:menagerie:2"))
+        #expect(await assets.putPicture(jpeg, for: "icon:menagerie:c1"))
+        #expect(await assets.putPicture(jpeg, for: "icon:nobox:9"))      // an edition the emblem never reads
+        #expect(await assets.putPicture(jpeg, for: "Village"))
         let emblems = Emblem.forWidget(assets)
-        #expect(Array(emblems.keys) == ["dominion"])
+        #expect(Set(emblems.keys) == ["dominion", "menagerie"])
         let folder = root.appendingPathComponent("widget")
         await assets.shareWithWidget(folder, emblems: emblems)
         let file = CardWidgetDeck.emblemFile("dominion", in: folder)
-        let shared = try #require(UIImage(contentsOfFile: file.path))
-        #expect(shared.size.width > 0)
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == Set([
+            file.lastPathComponent, CardWidgetDeck.emblemFile("menagerie", in: folder).lastPathComponent,
+            CardWidgetDeck.pictureFile("Village", in: folder).lastPathComponent]))
+        let shared = try #require(UIImage(contentsOfFile: file.path)?.cgImage)
+        #expect(shared.width == 168)   // drawn at the widget's 56 points, 3×
+        let revision = assets.revision
+        #expect(await assets.putPicture(jpeg, for: "box:dominion"))   // replaced under the same key
+        #expect(assets.revision > revision)
         assets.remove("box:dominion")
         await assets.shareWithWidget(folder, emblems: Emblem.forWidget(assets))
         #expect(!FileManager.default.fileExists(atPath: file.path))

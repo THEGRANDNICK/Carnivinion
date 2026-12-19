@@ -18,6 +18,8 @@ final class Assets {
     }
 
     private(set) var keys: Set<String> = []
+    /// Raised on every picture stored or removed, also when one replaces another under the same key (the widget's emblems).
+    private(set) var revision = 0
     private let directory: URL
     /// The pictures shown lately, already decoded and made small; the system empties it when memory runs short.
     private let cache: NSCache<NSString, UIImage> = {
@@ -104,7 +106,7 @@ final class Assets {
     /// The card pictures, 300 points small, into the app group for the Card widget (#36); removed ones go there too.
     /// `emblems` are the boxes' emblems as the table draws them from the player's pictures (PNG by box id), so the
     /// widget shows the same ones.
-    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures, emblems: [String: Data] = [:]) async {
+    func shareWithWidget(_ folder: URL? = CardWidgetDeck.pictures, emblems: [String: Data]) async {
         guard let folder else { return }
         let cards = keys.filter { !$0.contains(":") || $0.hasPrefix("custom:") }   // cards; boxes, icons, rulebooks carry a prefix
         let sources = Dictionary(uniqueKeysWithValues: cards.map { ($0, url($0)) })
@@ -140,6 +142,7 @@ final class Assets {
     func remove(_ key: String) {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
+        revision += 1
         cache.removeObject(forKey: key as NSString)
     }
 
@@ -153,6 +156,7 @@ final class Assets {
 
     private func stored(_ key: String) {
         keys.insert(key)
+        revision += 1
         cache.removeObject(forKey: key as NSString)
     }
 

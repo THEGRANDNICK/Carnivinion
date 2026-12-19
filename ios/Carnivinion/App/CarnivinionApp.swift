@@ -106,7 +106,10 @@ struct RootView: View {
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task { model.updateWidget() }   // a fresh install: the widgets get their data before the first save
         // the Card widget shows the players' own card pictures too (#36)
-        .task(id: assets.keys) { await assets.shareWithWidget(emblems: Emblem.forWidget(assets)) }
+        .task(id: assets.revision) {   // once after an import of many pictures, not once per picture
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { await assets.shareWithWidget(emblems: Emblem.forWidget(assets)) }
+        }
         .task(id: model.syncWanted) {
             try? await Task.sleep(for: .seconds(model.syncWanted == 0 ? 1.5 : 0.8))
             if !Task.isCancelled { await friends.sync(model) }

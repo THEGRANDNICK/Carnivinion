@@ -71,8 +71,9 @@ extension Emblem {
             return parts.count >= 2 && (parts[0] == "box" || parts[0] == "icon") ? String(parts[1]) : nil
         })
         var pictures: [String: Data] = [:]
-        for box in boxes {
-            let renderer = ImageRenderer(content: Emblem(box: box, size: 44).environment(assets))
+        // only boxes the emblem really draws from a picture (not an unread edition or a stray backup name)
+        for box in boxes where assets.image("box:\(box)") != nil || assets.icon(box: box) != nil {
+            let renderer = ImageRenderer(content: Emblem(box: box, size: 56).environment(assets))   // the widget's size
             renderer.scale = 3
             if let png = renderer.uiImage?.pngData() { pictures[box] = png }
         }

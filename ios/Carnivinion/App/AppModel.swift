@@ -413,7 +413,7 @@ final class AppModel {
     func boxName(_ id: String) -> String { data.boxes.first { $0.id == id }.map { Lang.pick($0.n) } ?? id }
     func typeName(_ type: String) -> String { Lang.index == 0 ? type : data.types[type] ?? type }
     /// The box a card comes from, for its emblem.
-    func boxOf(_ card: String) -> String? { data.boxes.first { $0.e.values.contains { $0.contains(card) } }?.id }
+    func boxOf(_ card: String) -> String? { data.boxID(of: card) }   // the table built once (#79)
 
     func text(_ note: DealNote) -> String {
         switch note {

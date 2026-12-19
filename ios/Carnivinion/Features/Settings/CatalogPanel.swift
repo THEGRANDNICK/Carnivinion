@@ -34,9 +34,12 @@ struct CatalogSheet: View {
     @State private var query = ""
     @State private var filter = "owned"
     @State private var shown: CardKey?
+    /// Sorted once per filter and search, not on every redraw: "Alle" is about a thousand cards (#79).
+    @State private var cached: (key: String, sections: CatalogSections)?
 
     var body: some View {
-        let sections = model.engine().catalog(filter, query: query, name: model.cardName)
+        let key = filter + "|" + query
+        let sections = cached?.key == key ? cached!.sections : model.engine().catalog(filter, query: query, name: model.cardName)
         ParchmentSheet(title: t("cardsCatT")) {
             SearchField(query: $query)
             WoodSegment(selection: $filter, options: [("owned", t("owned")), ("all", t("all"))])
@@ -50,6 +53,7 @@ struct CatalogSheet: View {
             if sections.all.isEmpty { Text(verbatim: "—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
         }
         .sheet(item: $shown) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
+        .onChange(of: key, initial: true) { cached = (key, model.engine().catalog(filter, query: query, name: model.cardName)) }
     }
 
     /// One emblem per box to show only its cards (web `.emchip`).

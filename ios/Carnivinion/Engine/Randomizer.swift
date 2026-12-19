@@ -27,20 +27,12 @@ struct Randomizer<G: RandomNumberGenerator> {
     var settings: Settings
     var seen: SeenRotation
     var rng: G
-    private let cardBox: [String: String]
 
     init(data: CardData, settings: Settings, seen: SeenRotation = SeenRotation(), rng: G) {
         self.data = data
         self.settings = settings
         self.seen = seen
         self.rng = rng
-        var map: [String: String] = [:]
-        for box in data.boxes {
-            for key in box.e.keys.sorted() {
-                for card in box.e[key] ?? [] where map[card] == nil { map[card] = box.id }
-            }
-        }
-        cardBox = map
     }
 
     // MARK: card helpers
@@ -48,7 +40,8 @@ struct Randomizer<G: RandomNumberGenerator> {
     func has(_ key: String, _ type: String) -> Bool { data.cards[key]?.t.contains(type) ?? false }
     func isKingdom(_ key: String) -> Bool { data.cards[key]?.k == "K" }
     func effectiveCost(_ key: String) -> Int { (data.cards[key]?.coins ?? 0) + (data.cards[key]?.dc ?? 0) }
-    func box(of key: String) -> String? { cardBox[key] }
+    /// From the card data's table, built once at load: an engine is made on every redraw of the table (#79).
+    func box(of key: String) -> String? { data.boxID(of: key) }
 
     /// Costs exactly one of `values` in coins, without debt or potion.
     func plainCost(_ key: String, _ values: [String]) -> Bool {

@@ -38,6 +38,7 @@ struct Emblem: View {
                     .resizable()
                     .scaledToFit()
                     .padding(size * 0.175)
+                    .frame(width: size, height: size)   // the disc is the emblem's size, whatever the icon's shape
                     .background(Circle().fill(Color(hex: 0xFBF6E9)))
                     .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
             } else {

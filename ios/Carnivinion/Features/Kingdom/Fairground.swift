@@ -26,7 +26,17 @@ struct Emblem: View {
         Group {
             // a box photo, or an edition icon that is a photo too (no see-through parts, e.g. a picture of a card):
             // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
-            if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
+            // an icon drawn on a plain ground (a black paw on white) is no photo: it shows whole, on its own ground (#77)
+            if let icon = assets?.icon(box: box), icon.isOpaque, assets?.image("box:\(box)") == nil, let ground = icon.plainGround {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.12)
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(Color(uiColor: ground)))
+                    .clipShape(Circle())
+                    .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
+            } else if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
                     .resizable()
@@ -287,6 +297,36 @@ struct Confetti: View {
 
 extension UIImage {
     /// No alpha channel: a photo, not a cut-out symbol.
+    /// The colour of all four corners when they are one colour (an icon on a plain ground), else nil (a photo).
+    /// Read once per image from an 8 × 8 copy.
+    var plainGround: UIColor? {
+        if let known = UIImage.grounds.object(forKey: self) { return known.color }
+        let found = Self.cornerColor(self)
+        UIImage.grounds.setObject(Ground(color: found), forKey: self)
+        return found
+    }
+
+    private final class Ground { let color: UIColor?; init(color: UIColor?) { self.color = color } }
+    private nonisolated(unsafe) static let grounds = NSMapTable<UIImage, Ground>.weakToStrongObjects()
+
+    private static func cornerColor(_ image: UIImage) -> UIColor? {
+        guard let cg = image.cgImage else { return nil }
+        var px = [UInt8](repeating: 0, count: 8 * 8 * 4)
+        guard let ctx = CGContext(data: &px, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .low
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+        let corners: [[Int]] = [0, 7, 56, 63].map { (i: Int) -> [Int] in (0..<3).map { Int(px[i * 4 + $0]) } }
+        let first = corners[0]
+        for corner in corners {
+            let distance = zip(corner, first).map { abs($0 - $1) }.reduce(0, +)
+            if distance >= 30 { return nil }
+        }
+        let rgb = first.map { CGFloat($0) / 255 }
+        return UIColor(red: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+    }
+
     var isOpaque: Bool {
         switch cgImage?.alphaInfo {
         case .none?, .noneSkipFirst?, .noneSkipLast?: true

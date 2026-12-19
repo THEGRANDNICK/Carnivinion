@@ -1,0 +1,34 @@
+import Testing
+import UIKit
+@testable import Carnivinion
+
+/// An edition icon on a plain ground (a black paw on white) shows whole; a photo fills the disc (#77).
+struct EmblemGroundTests {
+    private func image(_ draw: (CGContext, CGRect) -> Void) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = true
+        format.scale = 1
+        let rect = CGRect(x: 0, y: 0, width: 64, height: 64)
+        return UIGraphicsImageRenderer(size: rect.size, format: format).image { draw($0.cgContext, rect) }
+    }
+
+    @Test func iconOnPlainGroundIsFound() {
+        let paw = image { ctx, rect in
+            ctx.setFillColor(UIColor.white.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.black.cgColor); ctx.fillEllipse(in: rect.insetBy(dx: 8, dy: 8))
+        }
+        #expect(paw.isOpaque)
+        var white: CGFloat = 0
+        paw.plainGround?.getWhite(&white, alpha: nil)
+        #expect(paw.plainGround != nil && white > 0.9)
+    }
+
+    @Test func photoHasNoPlainGround() {
+        let photo = image { ctx, rect in
+            ctx.setFillColor(UIColor.blue.cgColor); ctx.fill(rect)
+            ctx.setFillColor(UIColor.green.cgColor); ctx.fill(CGRect(x: 32, y: 32, width: 32, height: 32))
+            ctx.setFillColor(UIColor.red.cgColor); ctx.fill(CGRect(x: 0, y: 32, width: 32, height: 32))
+        }
+        #expect(photo.plainGround == nil)
+    }
+}

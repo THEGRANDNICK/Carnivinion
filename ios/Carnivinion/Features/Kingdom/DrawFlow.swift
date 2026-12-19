@@ -215,12 +215,6 @@ final class DrawFlow {
         }
     }
 
-    /// The table's reload button: new cards from the same boxes, locked ones stay.
-    func rerollCards() {
-        guard let kingdom = model.currentGame?.kingdom else { return }
-        model.deal(boxes: kingdom.boxes)
-    }
-
     // MARK: choose myself
 
     /// Starts the hand-picked way: tap the boxes, then deal or pick the cards (web `manual`).
@@ -253,6 +247,34 @@ final class DrawFlow {
             finishPick(fill: true)
             return
         }
+        // the step on screen goes on, as its own button did before (owner 2026-12-19: Go and "Spin!" were the same)
+        if pending { advanceNow(); return }
+        if stage == .wheel {
+            if pickCount { Task { await usePickedCount() } } else if count != nil { advanceNow() } else { Task { await spin() } }
+            return
+        }
+        if stage == .boxes, !manual {
+            if boxes == nil { Task { await tossBoxes() } } else { dealCards() }
+            return
+        }
+        dealFromTable()
+    }
+
+    /// Go deals a kingdom on this press, not a spin, a toss or the next step: only then does it first ask who won.
+    var goDeals: Bool {
+        if busy || pending || stage == .wheel { return false }
+        if stage == .boxes, !manual { return boxes != nil }
+        return true
+    }
+
+    /// A kingdom for sure (Siri's "New kingdom"): from the boxes in hand, wherever the round stands.
+    func dealSure() {
+        guard !busy else { skipMoment(); return }   // a moment running: it hurries on, like Go
+        if picking { finishPick(fill: true); return }
+        dealFromTable()
+    }
+
+    private func dealFromTable() {
         // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
         if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {

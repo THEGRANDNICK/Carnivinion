@@ -11,6 +11,7 @@ struct KingdomView: View {
     @State private var askChoice: AskResultSheet.Choice?
     /// The question came from the "Go" in the tab bar: "no" deals the new kingdom at once.
     @State private var askDeal = false
+    @State private var askSure = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
@@ -61,11 +62,15 @@ struct KingdomView: View {
         .onChange(of: model.goDeal, initial: true) {
             guard model.goDeal else { return }
             model.goDeal = false
-            if !flow.busy, flow.asksForResult {
+            let sure = model.goSure
+            model.goSure = false
+            // asked only when this press deals: a spin or a toss on the way asks nothing, so it is asked once
+            if !flow.busy, flow.asksForResult, sure || flow.goDeals {
                 askDeal = true
+                askSure = sure
                 askResult = true
             } else {
-                flow.dealNow()
+                go(sure)
             }
         }
         .onChange(of: model.openedGame, initial: true) {
@@ -77,7 +82,7 @@ struct KingdomView: View {
         .sheet(isPresented: $askResult, onDismiss: {
             switch askChoice {
             case .result: resultFor = model.currentGameID.map { .result($0) }
-            case .skip: if askDeal { flow.dealNow() } else { flow.newRound() }
+            case .skip: if askDeal { go(askSure) } else { flow.newRound() }
             case nil: break
             }
             askChoice = nil
@@ -123,66 +128,49 @@ struct KingdomView: View {
                 PickStage(flow: flow, width: width) { shownCard = CardKey(id: $0) }
             } else if let game = model.currentGame {
                 VStack(spacing: 0) {
-                    roundRow(game.kingdom).padding(.top, low ? Theme.Space.s : StageTitle.top)   // under the garland, like a stage's title
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
-                    KingdomTable(kingdom: game.kingdom, width: width, order: sorted,
+                    // the boxes sit in the roof, the mode hangs under it and the sort flags fly on it (owner 2026-12-19)
+                    KingdomTable(kingdom: game.kingdom, boxes: roofBoxes(game.kingdom), width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
                 }
             }
         }
     }
 
-    /// The boxes in play and the mode sign above the table (web `.roundrow`); the sort is in Optionen.
-    private func roundRow(_ kingdom: Kingdom) -> some View {
+    /// The boxes in play, for the table's roof (web `.roundrow`).
+    private func roofBoxes(_ kingdom: Kingdom) -> [String] {
         var boxes: [String] = []
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
         }
-        return HStack(spacing: Theme.Space.s) {
-            ForEach(boxes.isEmpty ? kingdom.boxes : boxes, id: \.self) { box in
-                Emblem(box: box, size: 40)
-            }
-            ModePlaque(kingdom: kingdom)
-            Spacer(minLength: 0)
-        }
-        .boxSheets()
+        return boxes.isEmpty ? kingdom.boxes : boxes
+    }
+
+    private func go(_ sure: Bool) { if sure { flow.dealSure() } else { flow.dealNow() } }
+
+    /// The kingdom's link in the iPhone's share menu at once; its "QR-Code zeigen" opens the sheet with the code
+    /// and "Favorit speichern".
+    private func shareKingdom() {
+        guard let kingdom = model.currentGame?.kingdom,
+              let link = URL(string: websiteURL + "#c=" + ShareCode(data: model.data).encode(kingdom)) else { return }
+        FairShare.present([link]) { sharing = true }
     }
 
     /// The tent buttons of each step, like the web's action bar.
     private var actionBar: some View {
         HStack(alignment: .bottom, spacing: Theme.Space.m) {
-            if flow.busy {
-                TentButton(title: t("skipAnim"), id: "skipMoment") { flow.skipMoment() }   // a plain tent: skipping is no main action
-            } else if flow.pending {
-                TentButton(title: t("nextS") + " ▸", primary: true) { flow.advanceNow() }
-            } else {
+            // the round Go does the next step everywhere (spin, toss, on to the cards, skip a moment, fill the picks):
+            // the tents only offer what Go does not, so no two buttons do the same (owner 2026-12-19)
+            if !flow.busy, !flow.pending {
                 switch flow.stage {
-                case .boxes where flow.manual:
-                    EmptyView()   // the round Go in the tab bar deals the cards of the tapped boxes; the rest is in "Mehr"
-                case .kingdom where flow.picking:
-                    TentButton(title: t("fillRest")) { flow.finishPick(fill: true) }
-                    TentButton(title: "\(t("doneN")) \(flow.picks.count)/10", primary: true) { flow.finishPick(fill: false) }
-                        .disabled(flow.picks.count < 10).grayscale(flow.picks.count < 10 ? 1 : 0)
-                case .wheel:
-                    if flow.pickCount {
-                        TentButton(title: t("drawN").replacingOccurrences(of: "{n}", with: "\(flow.pickedCount)"), primary: true) {
-                            Task { await flow.usePickedCount() }
-                        }
-                    } else if flow.count != nil {
-                        TentButton(title: t("spinAgain")) { Task { await flow.spin() } }
-                        TentButton(title: t("toBoxes"), primary: true) { flow.advanceNow() }
-                    } else {
-                        TentButton(title: t("spin"), primary: true) { Task { await flow.spin() } }
-                    }
-                case .boxes:
-                    if flow.boxes != nil {
-                        TentButton(title: t("drawAgain")) { Task { await flow.tossBoxes() } }
-                        TentButton(title: t("toCards"), primary: true) { flow.dealCards() }
-                    } else {
-                        TentButton(title: t("draw"), primary: true) { Task { await flow.tossBoxes() } }
-                    }
-                case .kingdom:
+                case .wheel where !flow.pickCount && flow.count != nil:
+                    TentButton(title: t("spinAgain"), id: "spinAgain") { Task { await flow.spin() } }
+                case .boxes where !flow.manual && flow.boxes != nil:
+                    TentButton(title: t("drawAgain"), id: "drawAgain") { Task { await flow.tossBoxes() } }
+                case .kingdom where !flow.picking:
                     TentButton(title: t("result"), id: "result") { resultFor = model.currentGameID.map { .result($0) } }
+                default:
+                    EmptyView()
                 }
             }
         }
@@ -210,7 +198,7 @@ struct KingdomView: View {
                 choices = [FairChoice(id: "manual", title: t("manual")) { flow.startManual() }]
             case .kingdom:
                 choices = [
-                    FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { sharing = true },
+                    FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { shareKingdom() },
                     FairChoice(id: "toBoxes", title: t("st2")) { flow.startManual() },
                     FairChoice(id: "toWheel", title: t("toWheel")) { flow.toWheel() }
                 ]
@@ -224,7 +212,12 @@ struct KingdomView: View {
     private func kingdomList(_ kingdom: Kingdom) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
-                roundRow(kingdom)
+                HStack(spacing: Theme.Space.s) {   // the list has no roof: boxes and mode in a row above it
+                    ForEach(roofBoxes(kingdom), id: \.self) { Emblem(box: $0, size: 40) }
+                    ModePlaque(kingdom: kingdom)
+                    Spacer(minLength: 0)
+                }
+                .boxSheets()
                 Playset(kingdom: kingdom, order: sorted) { shownCard = CardKey(id: $0, all: tableKeys(kingdom)) }
             }
             .padding(.horizontal, Theme.Space.l)

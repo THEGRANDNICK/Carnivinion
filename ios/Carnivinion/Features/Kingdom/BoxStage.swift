@@ -208,6 +208,8 @@ struct WrapLayout: Layout {
     var lineSpacing: CGFloat?
     /// Rows start at the left edge instead of being centred.
     var leading = false
+    /// Items of a row line up at their tops instead of their bottoms.
+    var top = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
@@ -223,7 +225,7 @@ struct WrapLayout: Layout {
             var x = leading ? bounds.minX : bounds.midX - row.width / 2
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y + row.height - size.height), proposal: .unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: top ? y : y + row.height - size.height), proposal: .unspecified)
                 x += size.width + spacing
             }
             y += row.height + (lineSpacing ?? spacing)

@@ -7,7 +7,7 @@ options:
   developmentLanguage: de
 settings:
   base:
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: RUVVDK3H7A   # Apple team id (not secret), for device, Xcode Cloud and TestFlight builds

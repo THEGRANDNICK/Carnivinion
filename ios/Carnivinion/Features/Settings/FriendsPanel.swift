@@ -18,7 +18,7 @@ struct FriendsPanel: View {
     private enum Field { case repo, token, name }
 
     var body: some View {
-        GroupTitle(title: t("syncT"), small: true, first: true)
+        GroupTitle(title: t("syncT"), small: true)
         Panel {
             if model.settings.syncRepo.isEmpty { connect } else { connected }
         }

@@ -16,6 +16,8 @@ struct HistoryView: View {
     /// The favourite being renamed, and the name typed for it.
     @State private var renaming: Favorite?
     @State private var newName = ""
+    /// The bin at the top was tapped: the sheet asks which games go.
+    @State private var sweeping = false
 
     enum Sweep: Hashable { case noResult, all, game(UUID), favorite(UUID) }
 
@@ -55,6 +57,20 @@ struct HistoryView: View {
                 Button(t("renameDo")) { rename(favorite.id) }.buttonStyle(StallButtonStyle(current: true))
             }
         }
+        // which games go: this sheet is the question, so each choice deletes at once (favourites and the game on the table stay)
+        .sheet(isPresented: $sweeping) {
+            FairSmallSheet(title: t("del")) {
+                let open = model.gamesWithoutResult.count
+                if open > 0 {
+                    Button("\(t("delNoRes")) (\(open))") { model.deleteGamesWithoutResult(); sweeping = false }
+                        .buttonStyle(StallButtonStyle(danger: true))
+                        .accessibilityIdentifier("sweepNoResult")
+                }
+                Button(t("clearAll")) { model.clearHistory(); sweeping = false }
+                    .buttonStyle(StallButtonStyle(danger: true))
+                    .accessibilityIdentifier("sweepAll")
+            }
+        }
         .onChange(of: favOnly) { armed = nil }
         .onDisappear { armed = nil }
         .task(id: armed) {
@@ -66,11 +82,22 @@ struct HistoryView: View {
 
     /// The games, or with the star only the favourites; the filter on top, the sweeps at the end.
     @ViewBuilder private var history: some View {
-        Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
-            .buttonStyle(StallButtonStyle(current: favOnly))
-            .accessibilityAddTraits(favOnly ? .isSelected : [])
-            .accessibilityIdentifier("favFilter")
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack {
+            Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
+                .buttonStyle(StallButtonStyle(current: favOnly))
+                .accessibilityAddTraits(favOnly ? .isSelected : [])
+                .accessibilityIdentifier("favFilter")
+            Spacer()
+            // the sweeps at the top, behind one bin, instead of at the end of a long list (owner 2026-12-19)
+            if !favOnly, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
+                Button { sweeping = true } label: {
+                    Image(systemName: "trash").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.redText)
+                }
+                .buttonStyle(StallButtonStyle())
+                .accessibilityLabel(t("clearAll"))
+                .accessibilityIdentifier("historyBin")
+            }
+        }
         if favOnly {
             ForEach(model.settings.favorites) { favoriteCard($0) }
             let none = model.settings.favorites.isEmpty
@@ -86,14 +113,6 @@ struct HistoryView: View {
             empty
         } else {
             ForEach(games) { gameCard($0) }
-            if !favOnly, model.history.contains(where: { !$0.favorite && $0.id != model.currentGameID }) {
-                let open = model.gamesWithoutResult.count
-                WrapLayout(spacing: Theme.Space.s, leading: true) {
-                    if open > 0 { sweepButton(.noResult, "\(t("delNoRes")) (\(open))") }
-                    sweepButton(.all, t("clearAll"))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
     }
 

@@ -115,7 +115,7 @@ final class ResultsTests: XCTestCase {
 /// The home-screen widget's top three (#7).
 final class PodiumSnapshotTests: XCTestCase {
     func testTheTopThreeRankedPlayers() {
-        let date = Date(timeIntervalSince1970: 0)
+        let date = Date()   // this season: the widget shows the current season's podium
         func game(_ w: String) -> PlayedGame {
             PlayedGame(result: GameResult(p: ["Ann", "Ben", "Cid", "Dan"], w: [w]), date: date, boxes: [], mode: nil)
         }
@@ -125,5 +125,7 @@ final class PodiumSnapshotTests: XCTestCase {
         XCTAssertEqual(snap.top.first?.wins, 3)
         XCTAssertTrue(PodiumSnapshot(games: Array(games.prefix(2)), title: "", empty: "", winsWord: "").top.isEmpty,
                       "nobody is ranked before three games")
+        let old = games.map { PlayedGame(result: $0.result, date: Date(timeIntervalSince1970: 0), boxes: [], mode: nil) }
+        XCTAssertTrue(PodiumSnapshot(games: old, title: "", empty: "", winsWord: "").top.isEmpty, "a past season is not on the widget")
     }
 }

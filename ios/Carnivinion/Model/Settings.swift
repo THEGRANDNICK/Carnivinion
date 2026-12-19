@@ -52,6 +52,9 @@ struct Settings: Codable, Equatable {
     var keepAwake = true
     /// The kingdom as a list instead of the wooden table (web `ST.view`).
     var listView = false
+    /// The Black Market pile deals its fifteen cards; off, the players use their own deck (`bmDeck`, picked or scanned).
+    var bmDraw = true
+    var bmDeck: [String] = []
     /// Wooden knocks, card flicks and the fanfare (web `ST.sound`).
     var sound = true
     /// The fair music and its volume, 0…1 (web `ST.music`, `ST.vol`).
@@ -115,6 +118,8 @@ struct Settings: Codable, Equatable {
         blocked = try c.decodeIfPresent([String].self, forKey: .blocked) ?? d.blocked
         keepAwake = try c.decodeIfPresent(Bool.self, forKey: .keepAwake) ?? d.keepAwake
         listView = try c.decodeIfPresent(Bool.self, forKey: .listView) ?? d.listView
+        bmDraw = try c.decodeIfPresent(Bool.self, forKey: .bmDraw) ?? d.bmDraw
+        bmDeck = try c.decodeIfPresent([String].self, forKey: .bmDeck) ?? d.bmDeck
         sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? d.sound
         music = try c.decodeIfPresent(Bool.self, forKey: .music) ?? d.music
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume

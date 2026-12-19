@@ -48,9 +48,9 @@ final class LandscapeUITests: XCTestCase {
         let toWheel = app.buttons["toWheel"]
         XCTAssertTrue(toWheel.waitForExistence(timeout: 5))
         toWheel.tap()
-        let primary = app.buttons["primaryAction"]
+        let primary = app.buttons["tab-go"]   // Go spins the wheel; there is no second spin button
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
-        XCTAssertTrue(primary.isHittable, "the spin button is not reachable sideways")
+        XCTAssertTrue(primary.isHittable, "Go is not reachable sideways")
         keep("land-wheel")
         primary.tap()
         sleep(8)

@@ -38,12 +38,27 @@ struct SplashView: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {
+            await Self.settled()
             withAnimation(.easeInOut(duration: 0.5)) { named = true }
             withAnimation(.easeInOut(duration: 0.8)) { shine = 1 }
             try? await Task.sleep(for: .milliseconds(1100))
             withAnimation(.easeInOut(duration: 0.5)) { gone = true }   // faded here: a removal transition in an overlay can cut
             try? await Task.sleep(for: .milliseconds(500))
             done()
+        }
+    }
+
+    /// The fairground behind is built while the splash looks just like the launch screen; that work holds the main
+    /// thread for a moment, and an animation started then would stall and skip. So the splash waits, without moving,
+    /// until a few short sleeps in a row come back on time (at most 3 s).
+    static func settled() async {
+        let clock = ContinuousClock()
+        var calm = 0
+        let end = clock.now + .seconds(3)
+        while calm < 3, clock.now < end {
+            let start = clock.now
+            try? await Task.sleep(for: .milliseconds(30))
+            calm = clock.now - start < .milliseconds(60) ? calm + 1 : 0
         }
     }
 }

@@ -13,6 +13,7 @@ struct CarnivinionApp: App {
         Theme.registerFonts()
         let model = AppModel()
         AppModel.live = model
+        model.splashDone = ProcessInfo.processInfo.arguments.contains("-noTour")
         _model = State(initialValue: model)
         _flow = State(initialValue: DrawFlow(model: model))
     }
@@ -25,7 +26,7 @@ struct CarnivinionApp: App {
                 .environment(assets)
                 .environment(friends)
                 .overlay {
-                    if splash { SplashView { splash = false } }
+                    if splash { SplashView { splash = false; model.splashDone = true } }
                 }
         }
     }
@@ -126,7 +127,7 @@ struct RootView: View {
                 .environment(model).environment(friends).environment(assets)
         }
         // the first-run tour; UI tests start with "-noTour"
-        .fullScreenCover(isPresented: Binding(get: { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") },
+        .fullScreenCover(isPresented: Binding(get: { model.showsTour && model.splashDone && !ProcessInfo.processInfo.arguments.contains("-noTour") },
                                               set: { if !$0 { model.settings.tutSeen = true; model.tourAgain = false } })) { TourView() }
     }
 

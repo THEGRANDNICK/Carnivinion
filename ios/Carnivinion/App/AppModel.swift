@@ -24,6 +24,10 @@ final class AppModel {
     /// The name at the top was tapped: back to the wheel once the table is on screen.
     /// The "Go" in the tab bar was tapped: a new kingdom on the table, from wherever (DrawFlow.dealNow).
     var goDeal = false
+    /// Siri asked: the next Go deals a kingdom, whatever step the round is at.
+    var goSure = false
+    /// The header's share stall on the Podium opens "Punktestand teilen" there.
+    var sharingScores = false
     var tab = AppTab.kingdom
     /// The "Mehr" tab was tapped: the Kingdom opens its choice sheet for the step on screen.
     var moreRequested = false
@@ -272,6 +276,8 @@ final class AppModel {
     /// The tour on the first start (web `tutSeen`), not for someone who played before the app had it; or asked for again.
     var showsTour: Bool { tourAgain || (!settings.tutSeen && history.isEmpty) }
     var tourAgain = false
+    /// The splash has gone: the first-run tour waits for it instead of covering it (owner 2026-12-19).
+    var splashDone = true
 
     // MARK: friends sync
 
@@ -412,7 +418,8 @@ final class AppModel {
     func text(_ note: DealNote) -> String {
         switch note {
         case .unmetRules(let rules): return t("rulesUnmet") + " " + rules.map { t("r_" + $0) }.joined(separator: ", ")
-        case .fewForMode(let count): return "\(count) " + t("themeFew")
+        // says the kingdom still has 10: "8 matching cards" alone read as 8 cards dealt (owner 2026-12-19)
+        case .fewForMode(let count): return t("themeFewN", ["n": "\(count)", "m": "\(max(0, 10 - count))"])
         case .recommendedFromCollection: return t("officialFallback")
         }
     }

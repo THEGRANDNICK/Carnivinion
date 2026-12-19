@@ -21,7 +21,7 @@ struct PodiumSnapshot: Codable, Equatable {
 
     /// The ranked players' first three, like the podium (web `renderPodium`).
     init(games: [PlayedGame], title: String, empty: String, winsWord: String) {
-        top = Podium.standings(games).filter { $0.games >= Podium.minGames }.prefix(3)
+        top = Podium.standings(Podium.games(games, in: Podium.Season(.now))).filter { $0.games >= Podium.minGames }.prefix(3)
             .map { Place(name: $0.name, percent: Int(($0.score * 100).rounded()), wins: $0.wins) }
         (self.title, self.empty, self.winsWord) = (title, empty, winsWord)
     }

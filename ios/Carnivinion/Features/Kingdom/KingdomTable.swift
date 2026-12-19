@@ -7,6 +7,8 @@ struct KingdomTable: View {
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
     let kingdom: Kingdom
+    /// The boxes in play, shown in the roof.
+    var boxes: [String] = []
     /// Width of the page; the piles are sized from it like the web's grid.
     let width: CGFloat
     let order: ([String]) -> [String]
@@ -54,7 +56,7 @@ struct KingdomTable: View {
             section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck) }
         }
         .padding(.horizontal, 12)
-        .padding(.top, 14)
+        .padding(.top, 14)   // the mode sign hangs beside the "Kingdom" heading
         .padding(.bottom, 84)
         .background(TableTop())
         .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }
@@ -65,12 +67,56 @@ struct KingdomTable: View {
                 .padding(.top, 30)
                 .padding(.bottom, -26)
         }
+        .overlay(alignment: .top) { modeSign }
         .overlay(alignment: .top) { StallRoof() }
+        .overlay(alignment: .top) { roof }
         .padding(.top, low ? 6 : 22)   // less room above the roof on a low window
         .sheet(isPresented: $blackMarket) {
             BlackMarketSheet().environment(model).environment(assets).environment(flow)
         }
     }
+
+    private var hasMode: Bool { kingdom.mode.map { $0 != "normal" } ?? false }
+
+    /// On the roof: the box emblems in the stripes, the mode sign hanging on the right.
+    private var roof: some View {
+        ZStack(alignment: .top) {
+            // on a wooden sign at the roof's left, so the emblems stand out from the stripes (owner 2026-12-19)
+            HStack(spacing: 6) {
+                // three at most; the rest behind "+n"
+                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 26) }
+                if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Color(hex: 0x8A5E3C), Theme.woodDark],
+                                                                               startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.gold, lineWidth: 2))
+            .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+            .rotationEffect(.degrees(-1))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 30)
+            .frame(height: 40)
+            .boxSheets()
+        }
+    }
+
+    /// The mode sign hangs on two cords from behind the roof, so the cords start under its scallops and the sign is clear
+    /// of them (owner 2026-12-19).
+    @ViewBuilder private var modeSign: some View {
+        if hasMode {
+            VStack(spacing: 0) {
+                HStack(spacing: 44) { cord; cord }
+                ModePlaque(kingdom: kingdom)
+            }
+            .padding(.top, 52)
+            .padding(.trailing, 18)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .offset(y: -28)
+        }
+    }
+
+    private var cord: some View { Rectangle().fill(Theme.woodDark).frame(width: 2, height: 38) }
 
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
                                         @ViewBuilder content: () -> Content) -> some View {
@@ -90,7 +136,7 @@ struct KingdomTable: View {
 
     /// A centred, wrapping row of piles, mats and tokens (web `.frow`).
     private func row(_ piles: [Pile], wide: @escaping (Pile) -> Bool = { _ in false }) -> some View {
-        WrapLayout(spacing: gap, lineSpacing: 26) {
+        WrapLayout(spacing: gap, lineSpacing: 26, top: true) {   // tokens with a two-line name keep their coins in line
             ForEach(piles, id: \.self) { pile in
                 if pile.card != "@mat:blackmarket", let perPlayer = TableSetup.mats[String(pile.card.dropFirst(5))],
                    pile.card.hasPrefix("@mat:") {
@@ -265,5 +311,69 @@ struct Stripes: View {
                 index += 1
             }
         }
+    }
+}
+
+
+/// "+n" in the roof for the boxes past the third; a tap shows them all, each opening its box as in the roof.
+struct MoreBoxes: View {
+    let boxes: [String]
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            Text("+\(boxes.count)")
+                .font(.text(12).weight(.heavy))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Color(hex: 0xFBF6E9)))
+                .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
+                .contentShape(Circle().inset(by: -6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t("moreBoxes", ["n": "\(boxes.count)"]))
+        .popover(isPresented: $open) {
+            WrapLayout(spacing: 8, lineSpacing: 8) {
+                ForEach(boxes, id: \.self) { Emblem(box: $0, size: 40) }
+            }
+            .frame(width: CGFloat(min(boxes.count, 5)) * 48 - 8)   // five a row at most, so it fits a phone
+            .padding(Theme.Space.m)
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(Theme.surface)
+        }
+    }
+}
+
+
+/// The header's sort stall: the icon of the order in use (cost, name, box); a tap moves to the next. Same setting as in Optionen.
+struct SortButton<Label: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let label: (AnyView) -> Label
+
+    private static var orders: [(CardSort, String, String)] {
+        [(.cost, "dollarsign", "sCost"), (.name, "character", "sName"), (.box, "shippingbox.fill", "sSet")]
+    }
+
+    var body: some View {
+        let orders = Self.orders
+        let index = orders.firstIndex { $0.0 == model.settings.sort } ?? 0
+        Button {
+            model.settings.sort = orders[(index + 1) % orders.count].0
+        } label: {
+            // ↕ says "order", the second icon which one
+            label(AnyView(HStack(spacing: 1) {
+                Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .heavy))
+                Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .foregroundStyle(Theme.redText)
+            .padding(.top, 3)))
+        }
+        .buttonStyle(PressStyle())
+        .sensoryFeedback(.selection, trigger: model.settings.sort)
+        .accessibilityLabel(t("sortBy"))
+        .accessibilityValue(t(orders[index].2))
+        .accessibilityHint(t("sortNext"))
+        .accessibilityIdentifier("headerSort")
     }
 }

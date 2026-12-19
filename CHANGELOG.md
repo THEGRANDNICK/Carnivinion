@@ -1,0 +1,36 @@
+# Changelog
+
+The iOS app's releases, newest first. Each entry says what changed and what only a real device can show.
+
+## 0.2.0 – 2026-12-19
+
+### New
+- **Seasons:** the Podium counts by quarter (Q1–Q4) and keeps the top three of past seasons.
+- **Black Market:** an own Black Market deck, from a scan or picked by hand; optionally 15 cards dealt.
+- **Arcana** is shown as coming in 2027 and is not drawn yet.
+- **App version:** hold "Carnivinion" at the top to see the version and build.
+
+### Simpler: one button for each action
+- **Go does each step:** it spins the wheel, tosses the boxes and deals. The separate spin, skip and reshuffle buttons are gone. Pressing Go three times quickly shows the hint to hold it to change the expansions.
+- **Header:** a sort button (cost, name, box) replaces the reshuffle button. "Selbst wählen" is gone from the header because it is in "Mehr". On the Podium, Share and History sit beside the language.
+- **Sharing** opens the iPhone's share menu at once (AirDrop, WhatsApp, Messages …), with "QR-Code zeigen" in it.
+- **Podium:** All titles, the rule and Scan sit in one row.
+- **Optionen tidied up:** each group has short blocks with a title. Game: draw, events & co., kingdom rules, variety behind "Mehr Optionen". A new Podium group holds the result questions and the friends sync. App: view, sound, help. Language and sort order are only in the header now.
+- **History:** one bin at the top asks whether to delete the games without a result or the whole history.
+
+### Look
+- The box emblems sit on a sign in the roof (at most three, then "+n"), all the same size; a photo icon fills its circle.
+- The scallops hang under the roof, the pennants are no longer covered, and the mode sign hangs readably under the roof.
+- A new potion flask. Card names stay clear of the lock. Tokens line up and their names no longer break mid-word.
+- The splash plays smoothly: it waits until the app has started before it moves. The first-run tour comes after it.
+- The mode note says the kingdom still has 10 cards when only some fit the game mode.
+
+### Only a real device can show
+- The apps in the share menu (AirDrop, WhatsApp) and that a shared file opens in Carnivinion.
+- The Black Market scan with the camera.
+- The splash on a real start (cold start after the app was closed).
+- Scrolling with many own card photos.
+
+## 0.1.0 – 2026-12-18
+
+- First TestFlight build: Kingdom, Podium, Go, Mehr and Optionen.

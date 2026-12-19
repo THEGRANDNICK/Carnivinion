@@ -43,7 +43,7 @@ final class DrawUITests: XCTestCase {
         XCTAssertTrue(toWheel.waitForExistence(timeout: 5))
         keep("1b-more-menu")
         toWheel.tap()
-        let primary = app.buttons["primaryAction"]
+        let primary = app.buttons["tab-go"]   // Go spins the wheel; there is no second spin button
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
         keep("1-wheel")
         primary.tap()

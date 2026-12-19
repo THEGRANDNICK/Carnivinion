@@ -24,7 +24,9 @@ struct Emblem: View {
 
     private var picture: some View {
         Group {
-            if let photo = assets?.image("box:\(box)") {
+            // a box photo, or an edition icon that is a photo too (no see-through parts, e.g. a picture of a card):
+            // both fill the disc, so a row never mixes a zoomed-in picture with a whole card shrunk inside a ring
+            if let photo = assets?.image("box:\(box)") ?? assets?.icon(box: box).flatMap({ $0.isOpaque ? $0 : nil }) {
                 // the same outer circle and gold ring as the icon disc below, so every emblem in a row is one size
                 Image(uiImage: photo)
                     .resizable()
@@ -38,6 +40,7 @@ struct Emblem: View {
                     .resizable()
                     .scaledToFit()
                     .padding(size * 0.175)
+                    .frame(width: size, height: size)   // the disc is the emblem's size, whatever the icon's shape
                     .background(Circle().fill(Color(hex: 0xFBF6E9)))
                     .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
             } else {
@@ -277,6 +280,17 @@ struct Confetti: View {
             }
             flying = false
             withAnimation(.easeOut(duration: 1.3)) { flying = true }
+        }
+    }
+}
+
+
+extension UIImage {
+    /// No alpha channel: a photo, not a cut-out symbol.
+    var isOpaque: Bool {
+        switch cgImage?.alphaInfo {
+        case .none?, .noneSkipFirst?, .noneSkipLast?: true
+        default: false
         }
     }
 }

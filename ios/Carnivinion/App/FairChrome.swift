@@ -115,6 +115,8 @@ struct FairHeader: View {
     @Environment(DrawFlow.self) private var flow
     @Environment(\.verticalSizeClass) private var sizeClass
     @Environment(\.lowScreen) private var low
+    /// "Carnivinion" was held for the version: its release is no tap.
+    @State private var nameHeld = false
 
     /// A phone turned sideways (#22) or any window under about 600 points high: one low row.
     private var compact: Bool { sizeClass == .compact || low }
@@ -123,6 +125,12 @@ struct FairHeader: View {
         VStack(spacing: 0) {
             row
             ZStack(alignment: .top) {
+                // the sky ends just under the rope and fades out there, so the pennants hang over the page scrolling
+                // under them instead of a straight edge cutting off their tips (owner 2026-12-19)
+                VStack(spacing: 0) {
+                    Theme.sky1.frame(height: Self.rope + 4)
+                    LinearGradient(colors: [Theme.sky1, Theme.sky1.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10)
+                }
                 Garland().frame(height: 26).padding(.top, Self.rope)
                 Valance().frame(height: 13)
                 HeaderBirds().frame(maxHeight: .infinity, alignment: .bottom)
@@ -131,17 +139,22 @@ struct FairHeader: View {
             .ignoresSafeArea(edges: .horizontal)
             .allowsHitTesting(false)
         }
-        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area;
-        // a short fade under the pennants instead of an edge where the sky band meets the page's sky
-        .background(Theme.sky1.ignoresSafeArea(edges: [.top, .horizontal]))
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [Theme.sky1, Theme.sky1.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: Theme.Space.m)
-                .offset(y: Theme.Space.m)
-                .ignoresSafeArea(edges: .horizontal)
-                .allowsHitTesting(false)
+        // the awning and garland run under a side status bar too (iPhone Duo open, iPad), not only to the safe area
+        .background(alignment: .top) {
+            Theme.sky1.padding(.bottom, Self.trim).ignoresSafeArea(edges: [.top, .horizontal])
         }
         .zIndex(1)
+    }
+
+    /// The scores as link and as the website's file, in the iPhone's share menu; its "QR-Code zeigen" opens the sheet.
+    private func shareScores() {
+        let codes = ShareCode(data: model.data)
+        guard let shared = ScoreShare.code(model.history, codes: codes), let link = URL(string: websiteURL + "#s=" + shared.code)
+        else { return }
+        var items: [Any] = [link]
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(ScoreShare.fileName())
+        if (try? ScoreShare.file(model.history, codes: codes)?.write(to: file, options: .atomic)) != nil { items.append(file) }
+        FairShare.present(items) { model.sharingScores = true }
     }
 
     /// The rope starts where the scallops end (12.5 points under the band), the pennants hang 24 below it.
@@ -152,6 +165,7 @@ struct FairHeader: View {
         HStack(spacing: compact ? 14 : 10) {
             // to the Kingdom tab; it no longer starts a new round, a tap by mistake lost the table (#35, U20): that is Go's job
             Button {
+                if nameHeld { nameHeld = false; return }   // the release of a hold only showed the version
                 model.tab = .kingdom
             } label: {
                 HStack(spacing: 10) {
@@ -164,17 +178,22 @@ struct FairHeader: View {
                 }
             }
             .buttonStyle(PressStyle())
+            // held: the app's version, e.g. to say which one a bug was seen in (owner 2026-12-19)
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
+                nameHeld = true
+                let info = Bundle.main.infoDictionary
+                let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+                let build = info?["CFBundleVersion"] as? String ?? "?"
+                model.toast = t("appVersion", ["v": version, "b": build])
+            })
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
+            .accessibilityHint(t("appVersionHint"))
             Spacer()
-            // new cards from the same boxes, in reach of every player while the kingdom is on the table (locked ones stay)
-            if let kingdom = model.currentGame?.kingdom, model.tab == .kingdom, flow.stage == .kingdom, !flow.picking, !flow.busy {
-                Button { flow.rerollCards() } label: {
-                    stall(Image("reload").resizable().frame(width: 24, height: 24).padding(.top, 3))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(t(kingdom.locked.isEmpty ? "reshuffleCards" : "rerollRest"))
-                .accessibilityIdentifier("reroll")
+            // the order of the cards on the table, one tap to the next (owner 2026-12-19: Go already re-deals, so the
+            // reload button made way for this)
+            if model.currentGame != nil, model.tab == .kingdom, flow.stage == .kingdom, !flow.picking, !flow.busy {
+                SortButton { stall($0) }
             }
             // on the expansion grid the wheel of fortune is one tap away, instead of under "Mehr"
             if model.tab == .kingdom, flow.onGrid, !flow.busy {
@@ -183,15 +202,25 @@ struct FairHeader: View {
                     .accessibilityLabel(t("toWheel"))
                     .accessibilityIdentifier("headerWheel")
             }
-            // during the wheel and the can toss: back to tapping the expansions by hand
-            if model.tab == .kingdom, flow.stage == .wheel || (flow.stage == .boxes && !flow.manual), !flow.busy {
-                Button { flow.startManual() } label: {
-                    stall(Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .semibold))
+            // "Selbst wählen" left the header: it is in "Mehr" already (owner 2026-12-19)
+            // on the Podium: share the scores and the games played, in reach at the top (owner 2026-12-19)
+            if model.tab == .podium {
+                if model.history.contains(where: { $0.result != nil }) {
+                    Button { shareScores() } label: {
+                        stall(Image(systemName: "square.and.arrow.up").font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Theme.redText).padding(.top, 1))
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel(t("shareScores"))
+                    .accessibilityIdentifier("headerShareScores")
+                }
+                Button { model.showHistory() } label: {
+                    stall(Image(systemName: "clock.arrow.circlepath").font(.system(size: 19, weight: .semibold))
                         .foregroundStyle(Theme.redText).padding(.top, 3))
                 }
                 .buttonStyle(PressStyle())
-                .accessibilityLabel(t("manual"))
-                .accessibilityIdentifier("headerGrid")
+                .accessibilityLabel(t("history"))
+                .accessibilityIdentifier("toHistory")
             }
             // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
             LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
@@ -305,6 +334,9 @@ struct FairTabBar: View {
     @Environment(DrawFlow.self) private var flow
     /// The Go was held for the boxes; its release then deals nothing.
     @State private var goHeld: Date?
+    /// The last taps on Go: three within eight seconds and the hint says that holding it changes the expansions.
+    @State private var goTaps: [Date] = []
+    @State private var hinted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A phone turned sideways (#22): the label beside the icon, a lower bar.
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -389,6 +421,18 @@ struct FairTabBar: View {
             // a long press already went to the boxes: its release is no tap
             if let held = goHeld { goHeld = nil; if Date().timeIntervalSince(held) < 5 { return } }
             FairAudio.shared.play(.tap)
+            let now = Date()
+            // only presses that re-deal the table count: spin, toss and the step after are no re-dealing
+            if flow.stage == .kingdom, !flow.picking { goTaps = goTaps.filter { now.timeIntervalSince($0) < 8 } + [now] }
+            if goTaps.count >= 3, !hinted {   // re-dealing again and again: the other boxes are one long press away (owner 2026-12-19)
+                goTaps = []
+                hinted = true   // once per start is enough
+                // after the deal, whose own note would replace it
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.5))
+                    if model.toast == nil { model.toast = t("goHoldHint") }   // a deal's own warning comes first
+                }
+            }
             model.tab = .kingdom
             model.goDeal = true
         } label: {
@@ -555,12 +599,12 @@ struct Scallops: View {
         Canvas { context, size in
             var x = step / 2
             while x < size.width {
-                context.fill(Path(ellipseIn: CGRect(x: x - step / 2, y: -3 - step / 2, width: step, height: step)), with: .color(colour))
+                // half circles hanging under the roof's edge, not hidden in its stripes
+                context.fill(Path(ellipseIn: CGRect(x: x - step / 2, y: -step / 2, width: step, height: step)), with: .color(colour))
                 x += step
             }
         }
-        .frame(height: step / 2 + 1)
-        .offset(y: -3)
+        .frame(height: step / 2)
         .accessibilityHidden(true)
     }
 }

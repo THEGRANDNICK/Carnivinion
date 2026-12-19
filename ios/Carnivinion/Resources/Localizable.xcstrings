@@ -392,6 +392,40 @@
         }
       }
     },
+    "appVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion {v} (Build {b})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnivinion {v} (build {b})"
+          }
+        }
+      }
+    },
+    "appVersionHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedrückt halten zeigt die App-Version"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold to show the app version"
+          }
+        }
+      }
+    },
     "apply": {
       "extractionState": "manual",
       "localizations": {
@@ -1561,6 +1595,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blocked cards"
+          }
+        }
+      }
+    },
+    "bmClear": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "bmDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarzmarkt: 15 Karten austeilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black Market: deal its 15 cards"
+          }
+        }
+      }
+    },
+    "bmOwnCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Euer eigener Schwarzmarkt-Stapel: {n} Karten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own Black Market deck: {n} cards."
+          }
+        }
+      }
+    },
+    "bmOwnUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr spielt mit eurem eigenen Schwarzmarkt-Stapel. Was drin ist, bleibt eine Überraschung – oder scannt oder wählt die Karten von Hand."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play with your own Black Market deck. Its cards stay a surprise – or scan them or pick them by hand."
+          }
+        }
+      }
+    },
+    "bmPick": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Hand wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick by hand"
+          }
+        }
+      }
+    },
+    "bmScan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stapel scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the deck"
+          }
+        }
+      }
+    },
+    "bmScanLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte die Kamera nacheinander über die Karten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the camera over the cards one after another."
+          }
+        }
+      }
+    },
+    "bmTake": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Schwarzmarkt-Stapel nehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use as Black Market deck"
           }
         }
       }
@@ -3227,6 +3397,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go!"
+          }
+        }
+      }
+    },
+    "goHoldHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipp: Los! gedrückt halten, um die Erweiterungen zu wechseln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: hold Go to change the expansions"
           }
         }
       }
@@ -5135,6 +5322,23 @@
         }
       }
     },
+    "moreBoxes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} weitere Boxen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} more boxes"
+          }
+        }
+      }
+    },
     "moreOpts": {
       "extractionState": "manual",
       "localizations": {
@@ -6695,6 +6899,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comes with"
+          }
+        }
+      }
+    },
+    "pastSeasons": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergangene Saisons"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past seasons"
           }
         }
       }
@@ -8790,6 +9011,40 @@
         }
       }
     },
+    "season": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saison {s}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season {s}"
+          }
+        }
+      }
+    },
+    "seasonRule": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Quartal ist eine Saison: Das Podium zählt nur ihre Spiele, so kann jeder aufholen. Vergangene Saisons behalten ihre Top 3; Titel zählen alle Spiele."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each quarter is a season: the podium counts only its games, so everyone can catch up. Past seasons keep their top three; titles count every game."
+          }
+        }
+      }
+    },
     "seenCount": {
       "extractionState": "manual",
       "localizations": {
@@ -8871,6 +9126,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set aside"
+          }
+        }
+      }
+    },
+    "setDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawing"
+          }
+        }
+      }
+    },
+    "setHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        }
+      }
+    },
+    "setSound": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        }
+      }
+    },
+    "setVariety": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwechslung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variety"
+          }
+        }
+      }
+    },
+    "setView": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
           }
         }
       }
@@ -9062,6 +9402,23 @@
         }
       }
     },
+    "showQR": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-Code zeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show QR code"
+          }
+        }
+      }
+    },
     "siriNew": {
       "extractionState": "manual",
       "localizations": {
@@ -9147,6 +9504,23 @@
         }
       }
     },
+    "soonBox": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheint 2027 – noch nicht in der Ziehung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming in 2027 – not in the draw yet"
+          }
+        }
+      }
+    },
     "sortBy": {
       "extractionState": "manual",
       "localizations": {
@@ -9160,6 +9534,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sort by"
+          }
+        }
+      }
+    },
+    "sortNext": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselt zur nächsten Sortierung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches to the next order"
           }
         }
       }
@@ -9663,13 +10054,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."
+            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Podium)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Friends)."
+            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Podium)."
           }
         }
       }
@@ -10265,6 +10656,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "matching cards in these expansions, filled up with others."
+          }
+        }
+      }
+    },
+    "themeFewN": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur {n} Karten passen zum Spielmodus – {m} andere füllen das Königreich auf 10 auf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only {n} cards fit the game mode – {m} others fill the kingdom up to 10."
           }
         }
       }

@@ -119,6 +119,7 @@ struct SettingsView: View {
                 Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
             }
             ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in boxRow(box) }
+            soonRow
         }
         .boxSheets()
         PanelHint(text: t("collectionHint"))
@@ -145,6 +146,26 @@ struct SettingsView: View {
         .padding(.vertical, Theme.Space.s)
         .frame(minHeight: 56)
         .overlay(alignment: .bottom) { DashedLine() }
+    }
+
+    /// Arcana, the next box: shown as coming, without a switch, until its cards are in the web's data.
+    @ViewBuilder private var soonRow: some View {
+        if !model.data.boxes.contains(where: { $0.id == "arcana" }) {
+            HStack(spacing: Theme.Space.m) {
+                Emblem(box: "arcana", size: 36).saturation(0.4)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Arcana").font(.text(16.5).weight(.semibold))
+                    Text(t("soonBox")).font(.text(13)).foregroundStyle(Theme.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.s)
+            .frame(minHeight: 56)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("soonBox")
+        }
     }
 
     private func owned(_ id: String) -> Binding<Bool> {

@@ -9,12 +9,13 @@ struct DailySign: View {
     @State private var open = false
 
     var body: some View {
-        Group {
+        ZStack {   // not a Group: an empty Group passes its onChange to no view, so nothing was ever picked
             if let kingdom {
                 Button { open = true } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(t("dailyT")).font(.text(11, relativeTo: .caption).weight(.bold)).opacity(0.85)
-                        Text(kingdom.n).font(.card(16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Text(kingdom.n).font(.card(16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .foregroundStyle(Theme.paleGold)
                     .padding(.horizontal, 12)

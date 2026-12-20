@@ -37,6 +37,8 @@ final class DrawUITests: XCTestCase {
             if noResult.waitForExistence(timeout: 3) { noResult.tap() }
         }
         XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        // every box is owned, so the rulebooks' kingdoms fit: the kingdom of the day hangs beside the mode sign (#88)
+        XCTAssertTrue(app.buttons["dailyKingdom"].waitForExistence(timeout: 3))
         keep("1a-pick-boxes")
         more.tap()
         let toWheel = app.buttons["toWheel"]

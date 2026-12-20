@@ -85,7 +85,7 @@ struct KingdomTable: View {
             HStack(spacing: 6) {
                 // three at most; the rest behind "+n"
                 // on dark wood: the box colour, light, with a dark rim (owner)
-                ForEach(boxes.prefix(3), id: \.self) { Emblem(box: $0, size: 28, wash: 0.6) }
+                ForEach(boxes.prefix(3), id: \.self) { RoofEmblem(box: $0, size: 28, wash: 0.6) }
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .padding(.horizontal, 6)
@@ -321,6 +321,59 @@ struct Stripes: View {
     }
 }
 
+
+/// A box in the roof: a tap opens its sheet, a long press locks it out of the next Go, crossed out, and another lets it
+/// back in (owner 2026-12-20).
+struct RoofEmblem: View {
+    @Environment(AppModel.self) private var model
+    @Environment(DrawFlow.self) private var flow
+    @Environment(\.openBox) private var openBox
+    let box: String
+    var size: CGFloat
+    var wash: Double?
+
+    var body: some View {
+        let locked = flow.lockedBoxes.contains(box)
+        Emblem(box: box, size: size, wash: wash)
+            .environment(\.openBox, nil)
+            .saturation(locked ? 0 : 1)
+            .opacity(locked ? 0.6 : 1)
+            .overlay {
+                if locked {
+                    Cross().stroke(Theme.red, style: StrokeStyle(lineWidth: max(3, size / 9), lineCap: .round))
+                    .padding(size * 0.12)
+                    .shadow(color: .black.opacity(0.4), radius: 0, y: 1)
+                    .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .frame(width: size, height: size)
+            .contentShape(Rectangle())
+            .onTapGesture { openBox?(box) }
+            .onLongPressGesture(minimumDuration: 0.4) {
+                withAnimation(.spring(duration: 0.25)) { flow.toggleLock(box) }
+            }
+            .sensoryFeedback(.impact, trigger: locked)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.boxName(box))
+            .accessibilityValue(locked ? t("boxLocked") : "")
+            .accessibilityHint(t("boxLockHint"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { openBox?(box) }
+            .accessibilityAction(named: t(locked ? "boxUnlock" : "boxLock")) { flow.toggleLock(box) }
+    }
+}
+
+/// The red cross over a locked box.
+private struct Cross: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: rect.origin)
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        return path
+    }
+}
 
 /// "+n" in the roof for the boxes past the third; a tap shows them all, each opening its box as in the roof.
 struct MoreBoxes: View {

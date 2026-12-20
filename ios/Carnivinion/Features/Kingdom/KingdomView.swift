@@ -130,7 +130,7 @@ struct KingdomView: View {
                 VStack(spacing: 0) {
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     // the boxes sit in the roof, the mode hangs under it and the sort flags fly on it (owner 2026-12-19)
-                    KingdomTable(kingdom: game.kingdom, boxes: roofBoxes(game.kingdom), width: width, order: sorted,
+                    KingdomTable(kingdom: game.kingdom, boxes: roofBoxes(game.kingdom, held: true), width: width, order: sorted,
                                  open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
                 }
             }
@@ -138,12 +138,17 @@ struct KingdomView: View {
     }
 
     /// The boxes in play, for the table's roof (web `.roundrow`).
-    private func roofBoxes(_ kingdom: Kingdom) -> [String] {
+    private func roofBoxes(_ kingdom: Kingdom, held withHeld: Bool = false) -> [String] {
         var boxes: [String] = []
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
         }
-        return boxes.isEmpty ? kingdom.boxes : boxes
+        // a locked box stays in the roof, crossed out, so a long press there takes it back in; then it stays till the next Go.
+        // First, so it is not hidden behind "+n".
+        let shown = boxes.isEmpty ? kingdom.boxes : boxes
+        guard withHeld else { return shown }
+        let held = model.playableBoxes.filter { flow.lockedBoxes.contains($0) || flow.unlockedBoxes.contains($0) }
+        return held.filter { !shown.contains($0) } + shown
     }
 
     private func go(_ sure: Bool) { if sure { flow.dealSure() } else { flow.dealNow() } }

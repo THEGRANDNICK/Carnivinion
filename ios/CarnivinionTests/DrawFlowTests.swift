@@ -163,6 +163,54 @@ struct DrawFlowTests {
         #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
     }
 
+    /// A box held down in the roof is left out of every Go until it is held again (owner 2026-12-20).
+    @Test func goLeavesOutALockedBox() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["dominion", "intrigue"]))
+        let flow = DrawFlow(model: model)
+        flow.toggleLock("dominion")
+        flow.toggleLock("intrigue")
+        flow.toggleLock("intrigue")   // unlocked again
+        #expect(flow.lockedBoxes == ["dominion"])
+        flow.dealNow()
+        #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
+        #expect(flow.lockedBoxes == ["dominion"], "stays locked")
+        flow.toggleLock("dominion")
+        flow.newRound()
+        #expect(flow.boxes == ["intrigue", "dominion"], "held again: back in the next Go")
+        flow.toggleLock("intrigue")
+        flow.toggleBox("intrigue")   // unticked, as it was ticked
+        flow.toggleBox("intrigue")   // ticking a locked box on the grid unlocks it
+        #expect(flow.lockedBoxes.isEmpty)
+    }
+
+    /// The only box cannot be locked: Go would deal it anyway.
+    @Test func theOnlyBoxCannotBeLocked() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        flow.toggleLock("dominion")
+        #expect(flow.lockedBoxes.isEmpty)
+    }
+
+    /// An unlocked box stays back in through a trip to the box grid and back to the table.
+    @Test func anUnlockOutlivesTheGrid() {
+        let (model, dir) = model(startPick: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        #expect(model.deal(boxes: ["intrigue"]))
+        let flow = DrawFlow(model: model)
+        flow.toggleLock("dominion")
+        flow.toggleLock("dominion")   // held again: back in
+        flow.newRound()
+        flow.showCurrent()
+        flow.dealNow()
+        #expect(model.currentGame?.kingdom.boxes == ["intrigue", "dominion"])
+        #expect(flow.unlockedBoxes.isEmpty, "dealt")
+    }
+
     @Test func goWithEveryBoxUntickedDealsNothing() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }

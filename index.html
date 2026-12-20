@@ -2115,7 +2115,14 @@ function pileMembers(tag){
 const itemName = id => VMETA[id] ? VMETA[id].n[L()] : id.includes('#') ? id.split('#')[1] : nm(id);
 const itemText = id => VMETA[id] ? VMETA[id].d[L()] : C[id] ? C[id].d[L()] : '';
 function photoFor(tag){ if(PH.urls[tag]) return PH.urls[tag]; if(tag.startsWith('@mat:')){ const sp = setupPhoto(tag.slice(5)); if(sp) return sp; } if(tag==='Trash'){ const sp = setupPhoto('trash'); if(sp) return sp; } for(const m of pileMembers(tag)) if(PH.urls[m]) return PH.urls[m]; return null; }
-function photoItems(tag){ const m = pileMembers(tag); return m.length ? (PH.urls[tag] ? [tag, ...m] : m) : [tag]; }
+function photoItems(tag){ const m = pileMembers(tag); if(m.length) return PH.urls[tag] ? [tag, ...m] : m;
+  // a Boon or a Hex flips through its whole deck, a card of a group (Travellers, split piles …) through the group (as in the iOS app)
+  const c = C[tag], pic = x => !!PH.urls[x]; if(!c) return [tag];
+  const dk = c.t.includes('Boon') ? '@Boons' : c.t.includes('Hex') ? '@Hexes' : null;
+  if(dk && DECKS[dk] && DECKS[dk].includes(tag)) return DECKS[dk].some(pic) ? DECKS[dk] : [tag];
+  if(c.g && c.g !== tag && GROUPS[c.g]){ const f = GROUPS[c.g].filter(x => x !== c.g && C[x]).sort((a,b) => costKey(a) - costKey(b) || (a < b ? -1 : 1));
+    if(f.length > 1 && f.includes(tag) && f.some(pic)) return f; }
+  return [tag]; }
 const expandPhoto = tags => [...new Set(tags.flatMap(x => { const m = pileMembers(x); return m.length ? m : [x]; }))];
 const photoCount = tags => tags.filter(x => PH.urls[x]).length;
 const photoable = tag => C[tag] && C[tag].k !== 'X' || (C[tag] && C[tag].k==='X');
@@ -3089,7 +3096,8 @@ let SHEET = {tag:null, i:0}, SHEETLIST = null;
 function navSheet(dir){ if(!SHEETLIST || !SHEETLIST.includes(SHEET.tag)) return; const n = SHEETLIST.length, i = SHEETLIST.indexOf(SHEET.tag); uiSound('card'); cardSheet(SHEETLIST[(i + dir + n) % n]); }
 function cardSheet(tag, idx){
   const c = C[tag], k = ST.current;
-  const items = photoItems(tag), multi = items.length > 1, i = ((idx||0) % items.length + items.length) % items.length, cur = items[i];
+  const items = photoItems(tag), multi = items.length > 1; if(idx == null && items.includes(tag)) idx = items.indexOf(tag);
+  const i = ((idx||0) % items.length + items.length) % items.length, cur = items[i];
   SHEET = {tag, i};
   const curPhoto = PH.urls[cur];
   const inKingdom = TAB==='kingdom' && ST.flow.stage==='kingdom' && k && slotOf(k, tag);

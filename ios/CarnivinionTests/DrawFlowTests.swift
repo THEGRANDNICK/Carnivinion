@@ -186,21 +186,13 @@ struct DrawFlowTests {
         #expect(flow.lockedBoxes.isEmpty)
     }
 
-    /// The wheel and the toss leave a locked box out too; the only box cannot be locked.
-    @Test func theTossLeavesOutALockedBox() async {
+    /// The only box cannot be locked: Go would deal it anyway.
+    @Test func theOnlyBoxCannotBeLocked() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let flow = DrawFlow(model: model)
         flow.toggleLock("dominion")
-        #expect(flow.lockedBoxes.isEmpty, "the only box")
-        model.settings.owned = ["dominion", "intrigue"]
-        flow.toggleLock("dominion")
-        flow.toWheel()
-        #expect(flow.segments.allSatisfy { $0 == 1 })
-        flow.skipMoment()
-        flow.count = 2
-        await flow.tossBoxes()
-        #expect(flow.boxes == ["intrigue"])
+        #expect(flow.lockedBoxes.isEmpty)
     }
 
     /// An unlocked box stays back in through a trip to the box grid and back to the table.

@@ -127,14 +127,7 @@ final class DrawFlow {
 
     // MARK: wheel
 
-    var segments: [Int] { Wheel.segments(Array(drawEngine().wheelRange())) }
-
-    /// The engine without the locked boxes, so the wheel and the toss leave them out like Go does.
-    private func drawEngine() -> Randomizer<SystemRandomNumberGenerator> {
-        var settings = model.settings
-        settings.owned.subtract(lockedBoxes)
-        return Randomizer(data: model.data, settings: settings, seen: model.seen, rng: SystemRandomNumberGenerator())
-    }
+    var segments: [Int] { Wheel.segments(Array(model.engine().wheelRange())) }
 
     /// Spins to a random segment like the web: five turns plus the way to it, a little off-centre, easing out.
     /// With Reduce Motion the wheel only turns to its segment, without spinning.
@@ -175,7 +168,7 @@ final class DrawFlow {
 
     /// The number picked by hand instead of the wheel.
     func usePickedCount() async {
-        count = min(max(1, pickedCount), max(1, drawEngine().ownedBoxes().count))
+        count = min(max(1, pickedCount), model.playableBoxes.count)
         await toBoxes()
     }
 
@@ -191,9 +184,9 @@ final class DrawFlow {
         guard !busy, let count else { return }
         next = nil
         pending = false
-        var engine = drawEngine()
+        var engine = model.engine()
         let result = engine.drawBoxes(count)
-        let owned = engine.ownedBoxes()
+        let owned = model.playableBoxes
         busy = true
         skip = false
         boxes = nil

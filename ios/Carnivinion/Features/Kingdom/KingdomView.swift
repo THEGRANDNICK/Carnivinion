@@ -143,7 +143,9 @@ struct KingdomView: View {
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
         }
-        return boxes.isEmpty ? kingdom.boxes : boxes
+        // a locked box stays in the roof, crossed out, so a long press there takes it back in; then it stays till the next Go
+        let shown = boxes.isEmpty ? kingdom.boxes : boxes
+        return shown + flow.lockedBoxes.union(flow.unlockedBoxes).sorted().filter { !shown.contains($0) }
     }
 
     private func go(_ sure: Bool) { if sure { flow.dealSure() } else { flow.dealNow() } }

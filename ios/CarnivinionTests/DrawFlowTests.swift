@@ -163,7 +163,7 @@ struct DrawFlowTests {
         #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
     }
 
-    /// A box held down in the roof is left out of the next Go; held again, it is back in (owner 2026-12-20).
+    /// A box held down in the roof is left out of every Go until it is held again (owner 2026-12-20).
     @Test func goLeavesOutALockedBox() {
         let (model, dir) = model(startPick: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -176,7 +176,14 @@ struct DrawFlowTests {
         #expect(flow.lockedBoxes == ["dominion"])
         flow.dealNow()
         #expect(flow.stage == .kingdom && model.currentGame?.kingdom.boxes == ["intrigue"])
-        #expect(flow.lockedBoxes.isEmpty, "used once")
+        #expect(flow.lockedBoxes == ["dominion"], "stays locked")
+        flow.toggleLock("dominion")
+        flow.newRound()
+        #expect(flow.boxes == ["intrigue", "dominion"], "held again: back in the next Go")
+        flow.toggleLock("intrigue")
+        flow.toggleBox("intrigue")   // unticked, as it was ticked
+        flow.toggleBox("intrigue")   // ticking a locked box on the grid unlocks it
+        #expect(flow.lockedBoxes.isEmpty)
     }
 
     @Test func goWithEveryBoxUntickedDealsNothing() {

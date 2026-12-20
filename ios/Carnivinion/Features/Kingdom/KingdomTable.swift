@@ -377,8 +377,6 @@ private struct Cross: Shape {
 
 /// "+n" in the roof for the boxes past the third; a tap shows them all, each opening its box as in the roof.
 struct MoreBoxes: View {
-    @Environment(AppModel.self) private var model
-    @Environment(DrawFlow.self) private var flow
     let boxes: [String]
     @State private var open = false
 
@@ -396,11 +394,9 @@ struct MoreBoxes: View {
         .accessibilityLabel(t("moreBoxes", ["n": "\(boxes.count)"]))
         .popover(isPresented: $open) {
             WrapLayout(spacing: 8, lineSpacing: 8) {
-                ForEach(boxes, id: \.self) { RoofEmblem(box: $0, size: 40) }
+                ForEach(boxes, id: \.self) { Emblem(box: $0, size: 40) }
             }
             .frame(width: CGFloat(min(boxes.count, 5)) * 48 - 8)   // five a row at most, so it fits a phone
-            .environment(model)
-            .environment(flow)
             .padding(Theme.Space.m)
             .presentationCompactAdaptation(.popover)
             .presentationBackground(Theme.surface)

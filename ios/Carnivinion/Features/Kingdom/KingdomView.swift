@@ -217,7 +217,7 @@ struct KingdomView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 HStack(spacing: Theme.Space.s) {   // the list has no roof: boxes and mode in a row above it
-                    ForEach(roofBoxes(kingdom), id: \.self) { RoofEmblem(box: $0, size: 40) }
+                    ForEach(roofBoxes(kingdom), id: \.self) { Emblem(box: $0, size: 40) }
                     ModePlaque(kingdom: kingdom)
                     Spacer(minLength: 0)
                 }

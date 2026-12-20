@@ -42,6 +42,8 @@ final class DrawFlow {
     var picking = false
     var picks: [String] = []
     var pickedLandscapes: [String] = []
+    /// Boxes held down in the roof: crossed out and left out of the next Go; held again, they are back (owner 2026-12-20).
+    var lockedBoxes: Set<String> = []
 
     @ObservationIgnored private var skip = false
     @ObservationIgnored private var next: Task<Void, Never>? {
@@ -103,7 +105,12 @@ final class DrawFlow {
         picking = false
         count = kingdom.boxes.count
         boxes = kingdom.boxes
+        lockedBoxes = []   // another game's roof
         stage = .kingdom
+    }
+
+    func toggleLock(_ box: String) {
+        if lockedBoxes.remove(box) == nil { lockedBoxes.insert(box) }
     }
 
     /// A new round starts on the boxes to tap; the wheel is one tap away ("Random").
@@ -209,6 +216,7 @@ final class DrawFlow {
         next = nil
         pending = false
         if model.deal(boxes: boxes) {
+            lockedBoxes = []   // also after the wheel's own draw
             picking = false
             stage = .kingdom
             celebration += 1
@@ -230,7 +238,8 @@ final class DrawFlow {
         let owned = model.playableBoxes
         let last = model.currentGame ?? model.history.first { $0.syncID == nil }   // not a friend's game
         // one box owned: it is ticked already, so Go deals at once
-        boxes = owned.count == 1 ? owned : (last?.kingdom.boxes ?? []).filter(owned.contains)
+        boxes = owned.count == 1 ? owned : (last?.kingdom.boxes ?? []).filter { owned.contains($0) && !lockedBoxes.contains($0) }
+        lockedBoxes = []   // used once: the new kingdom's roof has none of them
         hit = boxes ?? []
         picks = []
         pickedLandscapes = []

@@ -1769,6 +1769,74 @@
         }
       }
     },
+    "boxLock": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim nächsten Los weglassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave out of the next Go"
+          }
+        }
+      }
+    },
+    "boxLockHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedrückt halten lässt die Box beim nächsten Los weg, nochmal gedrückt halten nimmt sie wieder mit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold to leave the box out of the next Go, hold again to take it back in"
+          }
+        }
+      }
+    },
+    "boxLocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim nächsten Los nicht dabei"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left out of the next Go"
+          }
+        }
+      }
+    },
+    "boxUnlock": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder mitnehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take back in"
+          }
+        }
+      }
+    },
     "btnLoad": {
       "extractionState": "manual",
       "localizations": {

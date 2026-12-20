@@ -2534,6 +2534,40 @@
         }
       }
     },
+    "dailyHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eines der empfohlenen Königreiche für deine Boxen, jeden Tag ein neues – keines kommt wieder, bis alle einmal dran waren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of the recommended kingdoms for your boxes, a new one each day – none comes back until all had their turn."
+          }
+        }
+      }
+    },
+    "dailyT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Königreich des Tages"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kingdom of the day"
+          }
+        }
+      }
+    },
     "del": {
       "extractionState": "manual",
       "localizations": {

@@ -185,6 +185,15 @@ final class AppModel {
         play(kingdom, fromCode: false)
     }
 
+    /// Today's recommended kingdom among those the owned boxes can play (#88); a new day picks the next one.
+    func dailyKingdom(now: Date = Date()) -> RecommendedKingdom? {
+        let list = engine().recommendedForCollection()
+        var daily = settings.daily, rng = SystemRandomNumberGenerator()
+        guard let name = daily.pick(from: list.map(\.n), today: DailyKingdom.dayKey(now), using: &rng) else { return nil }
+        if daily != settings.daily { settings.daily = daily }
+        return list.first { $0.n == name }
+    }
+
     // MARK: own cards
 
     /// Adds or changes an own card; its box counts as owned from then on (web `savecustom`).

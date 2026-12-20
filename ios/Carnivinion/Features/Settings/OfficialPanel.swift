@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The rulebooks' kingdoms that fit the owned boxes, each to put on the table (web `renderSaved` official list).
+/// The rulebooks' kingdoms that fit the owned boxes, each to put on the table (web `renderSaved` official list);
+/// with `daily`, only the kingdom of the day (#88).
 struct OfficialSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    var daily: RecommendedKingdom?
 
     var body: some View {
-        let list = model.engine().recommendedForCollection()
-        ParchmentSheet(title: t("officialT")) {
-            Text("\(t("officialHint")) (\(list.count))").font(.text(15)).foregroundStyle(Theme.muted)
+        let list = daily.map { [$0] } ?? model.engine().recommendedForCollection()
+        ParchmentSheet(title: t(daily == nil ? "officialT" : "dailyT")) {
+            Text(daily == nil ? "\(t("officialHint")) (\(list.count))" : t("dailyHint")).font(.text(15)).foregroundStyle(Theme.muted)
             if list.isEmpty { Text(t("noOfficial")) }
             LazyVStack(spacing: 12) {
                 ForEach(list.indices, id: \.self) { index in item(list[index]) }

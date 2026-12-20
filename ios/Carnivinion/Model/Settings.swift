@@ -90,6 +90,8 @@ struct Settings: Codable, Equatable {
     var favorites: [Favorite] = []
     /// The players' own cards (web `ST.custom`), dealt as the box "custom".
     var custom: [CustomCard] = []
+    /// The kingdom of the day and the ones already shown (#88).
+    var daily = DailyKingdom()
 
     init() {}
 
@@ -140,6 +142,7 @@ struct Settings: Codable, Equatable {
         sync = try c.decodeIfPresent(SyncState.self, forKey: .sync) ?? d.sync
         favorites = try c.decodeIfPresent([Favorite].self, forKey: .favorites) ?? d.favorites
         custom = try c.decodeIfPresent([CustomCard].self, forKey: .custom) ?? d.custom
+        daily = try c.decodeIfPresent(DailyKingdom.self, forKey: .daily) ?? d.daily
     }
 }
 

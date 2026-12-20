@@ -4570,7 +4570,7 @@ function renderLangPick(){
   const pre = lang;
   document.getElementById('tour').innerHTML = `<div class="tourcard" role="dialog" aria-modal="true" aria-label="Sprache / Language">
     <div class="tourart"><div class="ta ta-welcome">${emblem('dominion','')}<div class="ta-bunt">${Array.from({length:9},(_,i)=>`<i style="--i:${i}"></i>`).join('')}</div></div></div>
-    <h3>${t('langTitle')}<br><small>${lang==='en' ? 'Sprache wählen · Choisir la langue' : 'Choose your language'}</small></h3>
+    <h3>${t('langTitle')}<br><small>${lang==='en' ? 'Sprache wählen' : 'Choose your language'}</small></h3>
     <div class="langpick">${UILANGS.map(([c, n]) => `<button class="langbtn ${pre===c?'pre':''}" data-tour="lang-${c}" aria-pressed="${pre===c}"><b>${n}</b></button>`).join('')}</div>
     <p class="hint">${t('langHint')}</p>
     <div class="tournav"><span></span><button class="btn primary tourgo" data-tour="lang-next">${t('tutNext')}</button></div></div>`;

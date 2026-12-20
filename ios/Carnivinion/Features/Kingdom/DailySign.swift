@@ -15,7 +15,7 @@ struct DailySign: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(t("dailyT")).font(.text(11, relativeTo: .caption).weight(.bold)).opacity(0.85)
                             .lineLimit(1).minimumScaleFactor(0.8)
-                        Text(kingdom.n).font(.card(16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(kingdom.n).font(.card(16)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
                     }
                     .foregroundStyle(Theme.paleGold)
                     .padding(.horizontal, 12)

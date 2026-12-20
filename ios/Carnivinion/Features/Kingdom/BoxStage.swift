@@ -19,10 +19,14 @@ struct BoxStage: View {
             if flow.manual {
                 VStack(spacing: 8) {
                     // no question and no lead: the tiles say it; the game mode hangs on the right under the music
-                    // button, so the boxes start high up (owner 2026-12-19)
-                    ModeMenu()
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.top, -6)
+                    // button, so the boxes start high up (owner 2026-12-19); the kingdom of the day on its left (#88)
+                    HStack(alignment: .top, spacing: 10) {
+                        DailySign()
+                        Spacer(minLength: 0)
+                        ModeMenu().layoutPriority(1)
+                    }
+                    .padding(.leading, 6)
+                    .padding(.top, -6)
                     boxGrid
                         // the question is gone from the screen; VoiceOver still says what the tiles are for
                         .accessibilityElement(children: .contain)

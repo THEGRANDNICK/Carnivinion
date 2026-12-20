@@ -269,7 +269,6 @@ struct PodiumStandings: View {
                         }
                     }
                 } }
-                pastSeasons(season)
                 HStack(spacing: Theme.Space.s) {
                     Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") }.frame(height: Self.row) }
                     // how the podium counts, only when asked
@@ -287,6 +286,8 @@ struct PodiumStandings: View {
                         .accessibilityIdentifier("podiumScan")
                 }
                 .buttonStyle(StallButtonStyle())
+                // below the buttons, seen when scrolling down (owner 2026-12-20)
+                pastSeasons(season)
             }
             .onAppear {
                 celebration += 1
@@ -295,29 +296,47 @@ struct PodiumStandings: View {
         }
     }
 
-    /// The roll of honour: each past quarter with its top three.
+    /// The roll of honour: each past quarter as a small podium with its top three, two side by side.
     @ViewBuilder private func pastSeasons(_ now: Podium.Season) -> some View {
         let past = Podium.pastSeasons(model.playedGames, now: now)
         if !past.isEmpty {
-            Panel {
-                Text(t("pastSeasons")).font(.text(14).weight(.heavy)).foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Theme.Space.m).padding(.top, Theme.Space.s)
+            Text(t("pastSeasons")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.text).halo()
+                .padding(.top, Theme.Space.m)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible())], spacing: Theme.Space.s) {
                 ForEach(past, id: \.season) { entry in
-                    HStack(spacing: Theme.Space.m) {
-                        Text(entry.season.label).font(.text(15).weight(.heavy)).frame(minWidth: 72, alignment: .leading)
-                        ForEach(Array(entry.top.enumerated()), id: \.element.name) { index, s in
-                            Text("\(["🥇", "🥈", "🥉"][index]) \(s.name)").font(.text(15)).lineLimit(1).minimumScaleFactor(0.7)
+                    Panel {
+                        VStack(spacing: 6) {
+                            Text(entry.season.label).font(.text(14).weight(.heavy)).foregroundStyle(Theme.muted)
+                            HStack(alignment: .bottom, spacing: 4) {
+                                ForEach([1, 0, 2], id: \.self) { place in
+                                    miniStand(place < entry.top.count ? entry.top[place].name : nil, place: place + 1)
+                                }
+                            }
                         }
-                        Spacer(minLength: 0)
+                        .padding(Theme.Space.s)
                     }
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, Theme.Space.m)
-                    .padding(.vertical, Theme.Space.s)
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pastSeason")
                 }
             }
         }
+    }
+
+    /// A past season's stand: the name over a small block in the podium's colours.
+    private func miniStand(_ name: String?, place: Int) -> some View {
+        VStack(spacing: 3) {
+            // one size for all three names; a long one ends in "…"
+            Text(name ?? " ").font(.text(12.5).weight(.bold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+            Text("\(place)")
+                .font(.fair(19))
+                .foregroundStyle(Theme.paleGold)
+                .frame(maxWidth: .infinity)
+                .frame(height: [46, 36, 28][place - 1])
+                .background(RoundedRectangle(cornerRadius: 4).fill(place == 1 ? Theme.red : place == 2 ? Theme.blue : Theme.green))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.gold, lineWidth: 1.5))
+                .opacity(name == nil ? 0.35 : 1)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func shown(_ name: String, _ titles: [String: Podium.Player]) -> [String] {

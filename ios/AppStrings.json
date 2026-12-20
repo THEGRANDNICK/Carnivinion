@@ -1,6 +1,4 @@
 {
-  "appVersion": ["Carnivinion {v} (build {b})", "Carnivinion {v} (Build {b})"],
-  "appVersionHint": ["Hold to show the app version", "Gedrückt halten zeigt die App-Version"],
   "showQR": ["Show QR code", "QR-Code zeigen"],
   "themeFewN": ["Only {n} cards fit the game mode – {m} others fill the kingdom up to 10.", "Nur {n} Karten passen zum Spielmodus – {m} andere füllen das Königreich auf 10 auf."],
   "soonBox": ["Coming in 2027 – not in the draw yet", "Erscheint 2027 – noch nicht in der Ziehung"],

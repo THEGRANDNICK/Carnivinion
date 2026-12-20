@@ -1,36 +1,31 @@
 import XCTest
 @testable import Carnivinion
 
-/// The kingdom of the day: the same all day, none again until every one had its turn, then a new round (#88).
+/// The kingdom of the day: the same for everyone on a day, on the website too, and none again until every one had its turn.
 final class DailyKingdomTests: XCTestCase {
-    private let names = ["A", "B", "C", "D"]
-
-    func testTheSameKingdomAllDay() {
-        var daily = DailyKingdom(), rng = SeededGenerator(state: 7)
-        let first = daily.pick(from: names, today: "2026-12-20", using: &rng)
-        for _ in 0..<5 { XCTAssertEqual(daily.pick(from: names, today: "2026-12-20", using: &rng), first) }
+    func testTheSameNumbersAsTheWebsite() {
+        // computed with the website's dailyIndex
+        XCTAssertEqual(DailyKingdom.index(day: "2026-12-20", count: 269), 210)
+        XCTAssertEqual(DailyKingdom.index(day: "2026-12-21", count: 269), 25)
+        XCTAssertEqual(DailyKingdom.index(day: "2027-01-01", count: 269), 59)
+        XCTAssertEqual(DailyKingdom.index(day: "1970-01-01", count: 5), 2)
+        XCTAssertEqual(DailyKingdom.index(day: "2026-02-28", count: 4), 2)
+        XCTAssertEqual(DailyKingdom.index(day: "2026-03-01", count: 4), 0)
+        XCTAssertEqual(DailyKingdom.index(day: "2026-12-20", count: 1), 0)
     }
 
-    func testNoneComesBackUntilAllWereShownThenItStartsAgain() {
-        var daily = DailyKingdom(), rng = SeededGenerator(state: 3)
-        let round = (1...4).compactMap { daily.pick(from: names, today: "2026-12-\($0)", using: &rng) }
-        XCTAssertEqual(Set(round), Set(names), "four days show all four")
-        let fifth = daily.pick(from: names, today: "2026-12-05", using: &rng)
-        XCTAssertNotNil(fifth)
-        XCTAssertNotEqual(fifth, round.last, "a new round does not repeat yesterday's")
-        XCTAssertEqual(daily.shown, [fifth!], "the new round remembers only its own")
+    func testEveryKingdomOnceARound() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let start = (20442 / 269) * 269
+        let picks = (0..<269).compactMap { k in
+            DailyKingdom.index(day: DailyKingdom.dayKey(Date(timeIntervalSince1970: Double(start + k) * 86400), calendar: utc), count: 269)
+        }
+        XCTAssertEqual(Set(picks).count, 269)
     }
 
-    func testAKingdomThatNoLongerFitsIsReplacedTheSameDay() {
-        var daily = DailyKingdom(day: "2026-12-20", name: "A", shown: ["A"]), rng = SeededGenerator(state: 1)
-        let pick = daily.pick(from: ["B", "C"], today: "2026-12-20", using: &rng)
-        XCTAssertTrue(["B", "C"].contains(pick ?? ""))
-    }
-
-    func testNothingWithoutRecommendedKingdoms() {
-        var daily = DailyKingdom(), rng = SeededGenerator(state: 1)
-        XCTAssertNil(daily.pick(from: [], today: "2026-12-20", using: &rng))
-        XCTAssertEqual(daily, DailyKingdom())
+    func testNoKingdomsNoPick() {
+        XCTAssertNil(DailyKingdom.index(day: "2026-12-20", count: 0))
     }
 
     func testOlderSettingsLoadWithoutIt() throws {

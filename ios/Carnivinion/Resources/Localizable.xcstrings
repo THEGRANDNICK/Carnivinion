@@ -1775,13 +1775,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim nächsten Los weglassen"
+            "value": "Bei Los! weglassen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leave out of the next Go"
+            "value": "Leave out of Go"
           }
         }
       }
@@ -1792,13 +1792,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gedrückt halten lässt die Box beim nächsten Los weg, nochmal gedrückt halten nimmt sie wieder mit"
+            "value": "Gedrückt halten lässt die Box bei Los! weg, nochmal gedrückt halten nimmt sie wieder mit"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold to leave the box out of the next Go, hold again to take it back in"
+            "value": "Hold to leave the box out of Go, hold again to take it back in"
           }
         }
       }
@@ -1809,13 +1809,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim nächsten Los nicht dabei"
+            "value": "Bei Los! nicht dabei"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left out of the next Go"
+            "value": "Left out of Go"
           }
         }
       }

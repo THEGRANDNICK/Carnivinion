@@ -143,9 +143,11 @@ struct KingdomView: View {
         for key in kingdom.supply + kingdom.landscapes {
             if let box = model.data.boxID(of: key), !boxes.contains(box) { boxes.append(box) }
         }
-        // a locked box stays in the roof, crossed out, so a long press there takes it back in; then it stays till the next Go
+        // a locked box stays in the roof, crossed out, so a long press there takes it back in; then it stays till the next Go.
+        // First, so it is not hidden behind "+n".
         let shown = boxes.isEmpty ? kingdom.boxes : boxes
-        return shown + flow.lockedBoxes.union(flow.unlockedBoxes).sorted().filter { !shown.contains($0) }
+        let held = model.playableBoxes.filter { flow.lockedBoxes.contains($0) || flow.unlockedBoxes.contains($0) }
+        return held.filter { !shown.contains($0) } + shown
     }
 
     private func go(_ sure: Bool) { if sure { flow.dealSure() } else { flow.dealNow() } }

@@ -112,6 +112,7 @@ final class DrawFlow {
 
     func toggleLock(_ box: String) {
         if lockedBoxes.remove(box) == nil {
+            guard model.playableBoxes.count > 1 else { return }   // the only box: Go would deal it anyway
             lockedBoxes.insert(box)
             unlockedBoxes.remove(box)
         } else {
@@ -126,7 +127,14 @@ final class DrawFlow {
 
     // MARK: wheel
 
-    var segments: [Int] { Wheel.segments(Array(model.engine().wheelRange())) }
+    var segments: [Int] { Wheel.segments(Array(drawEngine().wheelRange())) }
+
+    /// The engine without the locked boxes, so the wheel and the toss leave them out like Go does.
+    private func drawEngine() -> Randomizer<SystemRandomNumberGenerator> {
+        var settings = model.settings
+        settings.owned.subtract(lockedBoxes)
+        return Randomizer(data: model.data, settings: settings, seen: model.seen, rng: SystemRandomNumberGenerator())
+    }
 
     /// Spins to a random segment like the web: five turns plus the way to it, a little off-centre, easing out.
     /// With Reduce Motion the wheel only turns to its segment, without spinning.
@@ -167,7 +175,7 @@ final class DrawFlow {
 
     /// The number picked by hand instead of the wheel.
     func usePickedCount() async {
-        count = min(max(1, pickedCount), model.playableBoxes.count)
+        count = min(max(1, pickedCount), max(1, drawEngine().ownedBoxes().count))
         await toBoxes()
     }
 
@@ -183,9 +191,9 @@ final class DrawFlow {
         guard !busy, let count else { return }
         next = nil
         pending = false
-        var engine = model.engine()
+        var engine = drawEngine()
         let result = engine.drawBoxes(count)
-        let owned = model.playableBoxes
+        let owned = engine.ownedBoxes()
         busy = true
         skip = false
         boxes = nil
@@ -247,7 +255,6 @@ final class DrawFlow {
         let lastBoxes = last?.kingdom.boxes ?? []
         let hand = lastBoxes + unlockedBoxes.sorted().filter { !lastBoxes.contains($0) }
         boxes = owned.count == 1 ? owned : hand.filter { owned.contains($0) && !lockedBoxes.contains($0) }
-        unlockedBoxes = []   // now ticked like the rest
         hit = boxes ?? []
         picks = []
         pickedLandscapes = []
@@ -311,7 +318,13 @@ final class DrawFlow {
     func toggleBox(_ id: String) {
         guard manual, stage == .boxes else { return }
         var chosen = boxes ?? []
-        if let index = chosen.firstIndex(of: id) { chosen.remove(at: index) } else { chosen.append(id); lockedBoxes.remove(id) }
+        if let index = chosen.firstIndex(of: id) {
+            chosen.remove(at: index)
+            unlockedBoxes.remove(id)
+        } else {
+            chosen.append(id)
+            lockedBoxes.remove(id)
+        }
         boxes = chosen
         withAnimation(.spring(duration: 0.3)) { hit = chosen }
         FairAudio.shared.play(.tin)
@@ -350,6 +363,7 @@ final class DrawFlow {
     func finishPick(fill: Bool) {
         guard let boxes, fill || picks.count >= 10 else { return }
         guard model.deal(boxes: boxes, picked: (picks, pickedLandscapes)) else { return }
+        unlockedBoxes = []
         picking = false
         stage = .kingdom
         celebration += 1

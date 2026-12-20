@@ -2994,7 +2994,7 @@ function goDeals(){ const st = ST.flow.stage; if(busy || AUTONEXT || st === 'whe
 const asksForResult = () => ST.askRes && ST.current && !hasResult(ST.current) && wasPlayed(ST.current) && ST.flow.stage !== 'pick' && !onGrid();
 let GOTAPS = [], GOHINTED = false, GOHELD = 0, GOTIMER = null;
 function goPress(){
-  if(Date.now() - GOHELD < 5000){ GOHELD = 0; return; }   // the release of a hold is no tap
+  if(GOHELD){ GOHELD = 0; return; }   // the release of a hold is no tap (cleared by the next press)
   uiSound('tap'); closeSheet();
   if(TAB !== 'kingdom'){ TAB = 'kingdom'; render(); window.scrollTo(0,0); }
   const now = Date.now();
@@ -3022,10 +3022,12 @@ function dealNow(){
   dealFromTable();
 }
 function dealFromTable(){
+  // Go on the table keeps the cards the players locked, as in the iOS app
+  const k = !onGrid() && ST.current, lk = (k && k.locked) || [], keep = k ? {s: lk.filter(x => k.s.includes(x)), land: lk.filter(x => (k.land||[]).includes(x))} : null;
   if(!onGrid()) startManual();
   const bx = (ST.flow.boxes || []).filter(x => !LOCKEDBOX.has(x));
   if(!bx.length){ toast(t('pickBoxFirst')); render(); return; }
-  if(dealCards(bx)){ UNLOCKEDBOX.clear(); ST.flow = {stage:'kingdom', n:bx.length, boxes:bx}; goStage('kingdom', true); fanfare(); }
+  if(dealCards(bx, keep)){ UNLOCKEDBOX.clear(); ST.flow = {stage:'kingdom', n:bx.length, boxes:bx}; goStage('kingdom', true); fanfare(); }
   else render();
 }
 function roofBoxes(k, withHeld){
@@ -3057,7 +3059,7 @@ const WHEELSVG = '<svg viewBox="0 0 26 26" aria-hidden="true">' + [0,1,2,3,4,5,6
 const SHARESVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M7 10H5v11h14V10h-2"/></svg>';
 const HISTSVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>';
 function goHold(){ if(busy) return; GOHELD = Date.now(); if(navigator.vibrate) navigator.vibrate(15); uiSound('tap'); closeSheet(); TAB = 'kingdom'; startManual(); render(); window.scrollTo(0,0); }
-document.addEventListener('pointerdown', e => { const g = e.target.closest && e.target.closest('.gobtn'); if(!g || g.disabled) return; clearTimeout(GOTIMER); GOTIMER = setTimeout(goHold, 500); });
+document.addEventListener('pointerdown', e => { GOHELD = 0; ROOFHELD = 0; const g = e.target.closest && e.target.closest('.gobtn'); if(!g || g.disabled) return; clearTimeout(GOTIMER); GOTIMER = setTimeout(goHold, 500); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(GOTIMER)));
 document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.gobtn')) e.preventDefault(); });
 // "Mehr": what the step on screen offers besides Go, then the history and the scanner
@@ -3294,14 +3296,14 @@ const medal = (id, cls) => { const a = ACH.find(z => z[0] === id); return `<span
 function badgeIcons(name, map){ const set = (map || badgeMap())[name]; const ids = shownAch(name, set); if(!ids.length) return '';
   return `<span class="badges">${ids.map(id => `<span title="${esc(t('b_' + id) + ' – ' + t('b_' + id + 'D'))}">${medal(id)}</span>`).join('')}</span>`; }
 function leaderNow(){ const r = podiumStats(seasonOf(Date.now())).filter(x => x.g >= MIN_GAMES); return r.length ? r[0].n : null; }
-function snapshotFame(){ const m = badgeMap(), flat = {}; Object.entries(m).forEach(([n, set]) => flat[n] = [...set]); return {leader: leaderNow(), badges: flat, v:2}; }
+function snapshotFame(){ const m = badgeMap(), flat = {}; Object.entries(m).forEach(([n, set]) => flat[n] = [...set]); return {leader: leaderNow(), season: seasonOf(Date.now()), badges: flat, v:2}; }
 // compare with what we knew before and celebrate what changed
 function celebrateChanges(){
   const before = ST.fame, now = snapshotFame();
   ST.fame = now; save();
   if(!before || before.v !== 2) return;
   const news = [];
-  if(now.leader && now.leader !== before.leader) news.push(before.leader ? t('newLead').replace('{a}', now.leader).replace('{b}', before.leader) : t('firstLead').replace('{a}', now.leader));
+  if(now.leader && now.leader !== before.leader && before.season === now.season) news.push(before.leader ? t('newLead').replace('{a}', now.leader).replace('{b}', before.leader) : t('firstLead').replace('{a}', now.leader));
   const gained = [];
   Object.entries(now.badges).forEach(([n, list]) => list.forEach(id => { if(!(before.badges[n] || []).includes(id)) gained.push([n, id]); }));
   if(!news.length && !gained.length) return;
@@ -3331,8 +3333,9 @@ function renderPodium(){
   const past = [...new Set(ST.history.filter(e => e.res).map(e => seasonOf(gameDate(e))))].filter(s => s < now).sort((a,b) => b - a)
     .map(s => [s, podiumStats(s).filter(x => x.g >= MIN_GAMES).slice(0, 3)]).filter(x => x[1].length);
   if(past.length) h += `<p class="seasonlbl" style="margin-top:22px">${t('pastSeasons')}</p><div class="pastgrid">${past.map(([s, tp]) => `<div class="panel pastseason"><small>${seasonLabel(s)}</small><div class="ministands">${[1,0,2].map(p => `<div class="ministand p${p+1}${tp[p]?'':' none'}"><b>${tp[p] ? esc(tp[p].n) : '&nbsp;'}</b><span>${p+1}</span></div>`).join('')}</div></div>`).join('')}</div>`;
+  const again = !!document.getElementById('podium');   // a re-render (e.g. language) brings no new fanfare
   v.innerHTML = h;
-  if(s2.length && !reduced()){ confetti(document.getElementById('podium')); fanfare(); }
+  if(s2.length && !reduced() && !again){ confetti(document.getElementById('podium')); fanfare(); }
 }
 function podiumSheet(){
   const all2 = podiumStats(), s2 = all2.filter(x => x.g >= MIN_GAMES), wait = all2.filter(x => x.g < MIN_GAMES), BM = badgeMap();
@@ -4212,11 +4215,11 @@ document.addEventListener('click', e => {
     if(MODESHEET){ if(d.mode === 'custom') modeSheet(); else { closeSheet(); render(); toast(`${t('modeNowL')}: ${MODES[d.mode].n[L()]}`); } }
     else renderSettings(); return; }
   if(d.selall!==undefined){ if(d.selall==='1') BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = Object.fromEntries(Object.keys(b.e).map(e=>['e'+e,true])); }); else BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = {}; }); save(); renderSettings(); return; }
-  if(d.roofbox){ if(Date.now() - ROOFHELD < 1500){ ROOFHELD = 0; return; } boxSheet(d.roofbox); return; }
+  if(d.roofbox){ if(ROOFHELD){ ROOFHELD = 0; return; } boxSheet(d.roofbox); return; }
   if(d.boxinfo){ boxSheet(d.boxinfo); return; }
   if(d.rule){ openRule(d.rule); return; }
   if(d.modeinfo){ const m = MODES[d.modeinfo], k = ST.current; openSheet(`<div class="inner"><h3>${esc(m.n[L()])}</h3>${k && k.rec ? `<p><b>${esc(k.rec)}</b></p>` : ''}<p class="txt">${esc(m.d[L()])}</p></div>`); return; }
-  if(d.playoff!==undefined){ const o = OFFICIAL[+d.playoff]; playKingdom(kingdomFromOfficial(o)); TAB='kingdom'; goStage('kingdom', true); return; }
+  if(d.playoff!==undefined){ closeSheet(); const o = OFFICIAL[+d.playoff]; playKingdom(kingdomFromOfficial(o)); TAB='kingdom'; goStage('kingdom', true); return; }
   if(d.pickn){ if(busy) return; const n = +d.pickn; wheelResult = n; ST.flow = {stage:'boxes', n, boxes:null}; goStage('boxes'); drawBoxes(); return; }
   if(d.sbox){ const own = ownedBoxes(); let sel = simpleSel(); sel = sel.includes(d.sbox) ? sel.filter(x => x !== d.sbox) : [...sel, d.sbox]; ST.simpleSel = sel.length === own.length ? null : sel; if(!sel.length) ST.simpleSel = []; save(); renderSimple(); renderActionbar(); return; }
   if(d.ssel){ ST.simpleSel = d.ssel === 'all' ? null : []; save(); renderSimple(); renderActionbar(); return; }
@@ -4291,7 +4294,7 @@ document.addEventListener('click', e => {
     case 'goskip': closeSheet(); dealNow(); break;
     case 'moretab': moreTab(); break;
     case 'totable': closeSheet(); if(ST.current){ ST.flow = {stage:'kingdom', n:ST.current.b.length, boxes:ST.current.b}; goStage('kingdom'); } break;
-    case 'history': closeSheet(); TAB = 'saved'; SAVEDTAB = 'history'; render(); window.scrollTo(0,0); break;
+    case 'history': if(busy) break; closeSheet(); TAB = 'saved'; SAVEDTAB = 'history'; render(); window.scrollTo(0,0); break;
     case 'morerec': closeSheet(); TAB = 'saved'; SAVEDTAB = 'official'; render(); window.scrollTo(0,0); break;
     case 'morewheel': closeSheet(); if(busy) break; wheelResult = null; ST.flow = {stage:'wheel', n:null, boxes:null, adv:true}; goStage('wheel'); break;
     case 'simpledraw': { const sel = simpleSel(); if(!sel.length){ toast(t('pickExp')); break; }
@@ -4338,11 +4341,11 @@ document.addEventListener('click', e => {
       const i = ST.custom.findIndex(x => x.id === id); if(i >= 0) ST.custom[i] = cc; else ST.custom.push(cc);
       ST.owned.custom = ST.owned.custom || {e1:true}; registerCustom(); save(); render(); SHEETLIST = null; cardSheet('custom:' + id); break; }
     case 'delcustom': ST.custom = ST.custom.filter(x => x.id !== d.cid); photoDel('custom:' + d.cid).catch(()=>{}); registerCustom(); save(); closeSheet(); render(); break;
-    case 'scan': closeSheet(); openScanner(); break;
+    case 'scan': openScanner(); break;
     case 'manual': closeSheet(); startManual(); goStage('boxes'); break;
     case 'toPick': if(!(ST.flow.boxes||[]).length){ toast(t('pickBoxFirst')); break; } ST.flow.picks = ST.flow.picks || {s:[],land:[]};
       { const P = poolFor(ST.flow.boxes); ST.flow.picks.s = ST.flow.picks.s.filter(x=>P.K.includes(x)); ST.flow.picks.land = ST.flow.picks.land.filter(x=>P.L.includes(x)); }
-      goStage('pick'); break;
+      closeSheet(); goStage('pick'); break;
     case 'manRandom': if(dealCards(ST.flow.boxes)){ goStage('kingdom', true); fanfare(); } break;
     case 'fillRest': finishManual(true); break;
     case 'finishPick': finishManual(false); break;
@@ -4369,7 +4372,7 @@ document.addEventListener('click', e => {
       goStage('wheel'); break;
     case 'fav': favSheet(); break;
     case 'savefav': { const n = document.getElementById('favname').value.trim(); ST.favorites.unshift({id:'f'+Date.now(), name:n, k:clone(FAVK || ST.current)}); FAVK = null; save(); closeSheet(); toast(t('saved')); break; }
-    case 'share': closeSheet(); share(); break;
+    case 'share': share(); break;
     case 'sharelink': try{ navigator.share({title:t('title'), text:kingdomSummary(ST.current), url:SHAREURL}); }catch(e){} break;
     case 'copylink': if(navigator.clipboard) navigator.clipboard.writeText(SHAREURL).then(()=>toast(t('copied'))).catch(()=>{}); break;
     case 'resetseen': ST.seen=[]; ST.seenAt = {}; ST.seenGame = 0; save(); renderSettings(); break;

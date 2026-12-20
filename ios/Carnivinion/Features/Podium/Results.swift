@@ -325,12 +325,13 @@ struct PodiumStandings: View {
     /// A past season's stand: the name over a small block in the podium's colours.
     private func miniStand(_ name: String?, place: Int) -> some View {
         VStack(spacing: 3) {
-            Text(name ?? " ").font(.text(12.5).weight(.bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
+            // one size for all three names; a long one ends in "…"
+            Text(name ?? " ").font(.text(12.5).weight(.bold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
             Text("\(place)")
-                .font(.fair(15))
+                .font(.fair(19))
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)
-                .frame(height: [40, 30, 22][place - 1])
+                .frame(height: [46, 36, 28][place - 1])
                 .background(RoundedRectangle(cornerRadius: 4).fill(place == 1 ? Theme.red : place == 2 ? Theme.blue : Theme.green))
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.gold, lineWidth: 1.5))
                 .opacity(name == nil ? 0.35 : 1)

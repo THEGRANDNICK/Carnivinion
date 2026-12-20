@@ -1,9 +1,4 @@
 {
-  "setDraw": ["Drawing", "Ziehung"],
-  "setVariety": ["Variety", "Abwechslung"],
-  "setView": ["View", "Ansicht"],
-  "setSound": ["Sound", "Ton"],
-  "setHelp": ["Help", "Hilfe"],
   "appVersion": ["Carnivinion {v} (build {b})", "Carnivinion {v} (Build {b})"],
   "appVersionHint": ["Hold to show the app version", "Gedrückt halten zeigt die App-Version"],
   "showQR": ["Show QR code", "QR-Code zeigen"],
@@ -63,7 +58,6 @@
   "actionCards": ["Action cards", "Aktionskarten"],
   "differentCards": ["Differently named cards", "Verschiedene Karten"],
   "apply": ["Apply", "Übernehmen"],
-  "moreOpts": ["More options", "Mehr Optionen"],
   "resHintShort": ["Who played? Crown = winner.", "Wer hat mitgespielt? Krone = Sieger."],
   "scanAllShort": ["A QR code or the cards on the table.", "Ein QR-Code oder die Karten auf dem Tisch."],
   "liveHintShort": ["Move slowly over the piles.", "Langsam über die Stapel fahren."],

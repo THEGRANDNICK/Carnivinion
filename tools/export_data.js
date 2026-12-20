@@ -128,7 +128,6 @@ const ART = {
   scene: [sized(paint(sceneFixed, LIGHT), 1440, 1000), sized(paint(sceneFixed, DARK), 1440, 1000)],
   sails: [sized(`<svg viewBox="207 118 80 80">${sails}</svg>`, 80, 80), null],
   raven: [sized(RAVEN, 44, 40), null],
-  brand: [sized(grab(/class="brand"[^>]*>\s*(<svg.*?<\/svg>)/), 40, 40), null],
   lock: [sized(paint(constLine('LOCKSVG'), LIGHT, null).replace(/#2B2118/g, '#FFFFFF'), 24, 24), null],
   unlock: [sized(paint(constLine('UNLOCKSVG'), LIGHT, 'muted'), 24, 24), null],
   // the dark arrow turns light at night, as on the web (currentColor), or it vanishes on the dark stall

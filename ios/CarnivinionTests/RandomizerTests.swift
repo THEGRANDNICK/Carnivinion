@@ -33,10 +33,12 @@ final class RandomizerTests: XCTestCase {
         XCTAssertTrue(data.official.contains { $0.colony })
     }
 
-    /// Arcana's previewed cards can be drawn: seven kingdom cards and three Projects (owner 2026-12-21).
+    /// Arcana's previewed cards can be drawn: five kingdom cards, Witch's Apprentice's two starting cards
+    /// (Witch's Tower, Herb Garden – not in the supply) and three Projects (owner 2026-12-21).
     func testArcanaIsInTheDraw() {
         let keys = data.cardKeys(inBox: "arcana")
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 7)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 5)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 2)
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 3)
         XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
     }
@@ -83,6 +85,11 @@ final class RandomizerTests: XCTestCase {
             for _ in 0..<150 {
                 let count = Int.random(in: 1...3, using: &engine.rng)
                 let boxes = engine.drawBoxes(count)
+                // Arcana alone has only five kingdom cards: that draw is refused with notEnough, not dealt
+                if Set(engine.pool(boxes).kingdom).count < 10 {
+                    XCTAssertThrowsError(try engine.deal(boxes: boxes)) { XCTAssertEqual($0 as? DealError, .notEnough) }
+                    continue
+                }
                 let (kingdom, note) = try engine.deal(boxes: boxes)
                 // two recommended kingdoms (Approaching Army) list an eleventh pile
                 XCTAssertEqual(Set(kingdom.supply).count, kingdom.supply.count, mode)

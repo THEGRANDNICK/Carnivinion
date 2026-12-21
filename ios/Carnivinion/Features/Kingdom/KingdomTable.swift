@@ -234,9 +234,9 @@ struct TableTop: View {
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0x3C230F).opacity(0.55), lineWidth: 3))
         .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.woodMid, lineWidth: 6).padding(-6))
         .background {
-            // the table's shadow from its known outline: as `.shadow` it blurred the whole table offscreen on every frame
+            // the table's shadow baked from its known outline: as `.shadow` it blurred the whole table offscreen on every frame
             RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid)
-                .background(PathShadow(corner: 21, opacity: 0.3, radius: 14, y: 14)).padding(-6)
+                .background(BakedShadow(corner: 21, opacity: 0.3, radius: 14, y: 14)).padding(-6)
         }
     }
 }

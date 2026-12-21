@@ -56,7 +56,7 @@ struct PileCard: View {
                             .frame(width: lockSize, height: lockSize)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))
                             .overlay(Circle().strokeBorder(lock == .locked ? .clear : Theme.line, lineWidth: 1))
-                            .background(PathShadow(circle: true, opacity: 0.4, radius: 2, y: 2))
+                            .background(BakedShadow(corner: lockSize / 2, opacity: 0.4, radius: 2, y: 2))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -183,7 +183,7 @@ struct PileCard: View {
             // text: 25 piles redrawn cost far less (#79)
             let deep = pile.count > 1
             shape.fill(Theme.ink)
-                .background(PathShadow(corner: 6, opacity: 0.4, radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5))
+                .background(BakedShadow(corner: 6, opacity: 0.4, radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5))
                 .offset(x: deep ? 6 : 0, y: deep ? 9 : 0)
             if deep {
                 ForEach((1...6).reversed(), id: \.self) { step in
@@ -488,7 +488,7 @@ struct CostCoin: View {
                         .padding(size * 0.1))
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [Color(hex: 0xFFF1B8), Color(hex: 0xA8740C)],
                                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
-                    .background(PathShadow(circle: true, opacity: 0.25, radius: 1.5, y: 2))
+                    .background(BakedShadow(corner: size / 2, opacity: 0.25, radius: 1.5, y: 2))
             }
             if let debt = card.dc {
                 Text("\(debt)")
@@ -527,47 +527,59 @@ struct PileCount: View {
             .background(Circle().fill(RadialGradient(colors: [Color(hex: 0x8A5E3C), Color(hex: 0x5A3B27)],
                                                      center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 20)))
             .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
-            .background(PathShadow(circle: true, opacity: 0.4, radius: 2.5, y: 3))
+            .background(BakedShadow(corner: 14, opacity: 0.4, radius: 2.5, y: 3))
     }
 }
 
-/// A drop shadow of a known outline (a card's rounded rectangle, a coin's circle), drawn by Core Animation from
-/// `shadowPath`: it looks like SwiftUI's `.shadow`, which has to measure the outline from the drawn content in an
-/// offscreen pass on every frame. The table had about 170 of those a frame and stuttered (owner's iPhone 15, 2026-12-21).
-struct PathShadow: UIViewRepresentable {
-    var circle = false
-    var corner: CGFloat = 0
+/// A drop shadow of a known outline (a card's rounded rectangle, a coin's circle), drawn once by Core Animation into
+/// a stretchable picture and laid behind the shape: it looks like SwiftUI's `.shadow`, which measures the outline from
+/// the drawn content in an offscreen pass on every frame (owner's iPhone 15: about 190 a frame on the table, 2026-12-21).
+/// A picture, not a UIView: one UIView per pile cost the main thread as much as it saved the GPU.
+struct BakedShadow: View {
+    var corner: CGFloat
     var opacity: Float
     var radius: CGFloat
     var x: CGFloat = 0
     var y: CGFloat = 0
 
-    func makeUIView(context: Context) -> Shadow {
-        let view = Shadow()
-        view.isUserInteractionEnabled = false
-        view.layer.shadowColor = UIColor.black.cgColor
-        return view
+    var body: some View {
+        let baked = Self.baked(corner: corner, opacity: opacity, radius: radius)
+        let inset = baked.margin + baked.corner
+        Image(uiImage: baked.image)
+            .resizable(capInsets: EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset))
+            .padding(-baked.margin)
+            .offset(x: x, y: y)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
-    func updateUIView(_ view: Shadow, context: Context) {
-        view.circle = circle
-        view.corner = corner
-        view.layer.shadowOpacity = opacity
-        view.layer.shadowRadius = radius
-        view.layer.shadowOffset = CGSize(width: x, height: y)
-        view.setNeedsLayout()
+    struct Baked {
+        let image: UIImage
+        let margin: CGFloat
+        let corner: CGFloat
     }
 
-    final class Shadow: UIView {
-        var circle = false, corner: CGFloat = 0
+    @MainActor private static var cache: [String: Baked] = [:]
 
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            let side = min(bounds.width, bounds.height)
-            layer.shadowPath = circle
-                ? UIBezierPath(ovalIn: CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)).cgPath
-                : UIBezierPath(roundedRect: bounds, cornerRadius: corner).cgPath
+    /// The shadow of a rounded square with this corner, with room around it for the blur; its middle stretches.
+    @MainActor static func baked(corner: CGFloat, opacity: Float, radius: CGFloat) -> Baked {
+        let corner = max(0, corner.rounded(.up)), key = "\(corner)|\(opacity)|\(radius)"
+        if let hit = cache[key] { return hit }
+        let margin = (radius * 3).rounded(.up), side = corner * 2 + 2
+        let layer = CALayer()
+        layer.frame = CGRect(x: 0, y: 0, width: side, height: side)
+        layer.shadowPath = UIBezierPath(roundedRect: layer.bounds, cornerRadius: corner).cgPath
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = opacity
+        layer.shadowRadius = radius
+        layer.shadowOffset = .zero
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side + margin * 2, height: side + margin * 2)).image { context in
+            context.cgContext.translateBy(x: margin, y: margin)
+            layer.render(in: context.cgContext)
         }
+        let baked = Baked(image: image, margin: margin, corner: corner)
+        cache[key] = baked
+        return baked
     }
 }
 

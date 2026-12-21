@@ -20,6 +20,12 @@ struct CardWidgetDeckTests {
         #expect(deck.search("").count == 4)
     }
 
+    /// The phone's keyboard types a curly apostrophe: "Witch’s" still finds Witch's Apprentice.
+    @Test func aCurlyApostropheFindsTheCard() {
+        let deck = CardWidgetDeck(cards: [card("Witch's Apprentice", "Witch's Apprentice", "Hexenlehrling")])
+        #expect(deck.search("Witch\u{2019}s").map(\.key) == ["Witch's Apprentice"])
+    }
+
     /// Every expansion's cards, owned or not, so the widget can show Arcana without owning it.
     @Test func theAppWritesTheKingdomCardsOfEveryExpansion() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

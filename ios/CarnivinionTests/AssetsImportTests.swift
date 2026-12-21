@@ -10,7 +10,11 @@ final class AssetsImportTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let assets = Assets(directory: directory)
 
+        let before = assets.revision
         let report = await assets.importFiles([fixture], names: AssetNames(data: CardData.load()))
+
+        // the table is drawn again once for the archive, not once for each of its pictures (lag with HQ packs)
+        XCTAssertEqual(assets.revision, before + 1)
 
         // Village.png (deflated) and then Dorf.png (stored) both land on Village; the PDF on Seaside 2nd edition
         XCTAssertEqual(assets.keys, ["Village", "rule:seaside:2"])

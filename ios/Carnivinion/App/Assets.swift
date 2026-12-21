@@ -183,7 +183,7 @@ final class Assets {
             guard let jpeg = Self.shrink(data, max: 900) else { return false }
             return Self.store(jpeg, at: file, in: directory)
         }.value
-        if saved { stored(key) }
+        if saved { stored([key]) }
         return saved
     }
 
@@ -201,7 +201,8 @@ final class Assets {
         let emblems = emblems ?? [:]
         let cards = keys.filter { !$0.contains(":") || $0.hasPrefix("custom:") }   // cards; boxes, icons, rulebooks carry a prefix
         let sources = Dictionary(uniqueKeysWithValues: cards.map { ($0, url($0)) })
-        let changed = await Task.detached { () -> Bool in
+        // low priority: after a pack, a thousand pictures are made small here, and the table must not wait for them
+        let changed = await Task.detached(priority: .utility) { () -> Bool in
             let manager = FileManager.default
             try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
             var changed = false
@@ -251,16 +252,32 @@ final class Assets {
         return true
     }
 
-    private func stored(_ key: String) {
-        keys.insert(key)
+    private func stored(_ stored: Set<String>) {
+        guard !stored.isEmpty else { return }
+        keys.formUnion(stored)
         revision += 1
-        if key.hasPrefix("box:") || key.hasPrefix("icon:") { emblemRevision += 1 }
-        cache.removeObject(forKey: key as NSString)
-        thumbs.removeObject(forKey: key as NSString)
-        decoding.remove(key)
-        decoding.remove("s:" + key)
-        unreadable.remove(key)
-        generations[key, default: 0] += 1
+        if stored.contains(where: { $0.hasPrefix("box:") || $0.hasPrefix("icon:") }) { emblemRevision += 1 }
+        for key in stored {
+            cache.removeObject(forKey: key as NSString)
+            thumbs.removeObject(forKey: key as NSString)
+            decoding.remove(key)
+            decoding.remove("s:" + key)
+            unreadable.remove(key)
+            generations[key, default: 0] += 1
+        }
+    }
+
+    /// Pictures an import stored but has not shown yet: a pack of a thousand pictures, imported while the table is in
+    /// use, drew the whole table again for each one and the app stuttered for minutes (HQ packs, 2026-12-21).
+    @ObservationIgnored private var pending: Set<String> = []
+    @ObservationIgnored private var shown = ContinuousClock.now
+
+    /// Shows what the import stored so far: at most once a second, and at its end.
+    private func showPending(now: Bool = false) {
+        guard now || ContinuousClock.now - shown > .seconds(1) else { return }
+        stored(pending)
+        pending = []
+        shown = .now
     }
 
     /// Single files or .zip archives, like the web's "Import pictures & rules".
@@ -289,6 +306,7 @@ final class Assets {
                 await take(url.lastPathComponent, names: names, into: &report) { try? Data(contentsOf: url) }
             }
         }
+        showPending(now: true)
         return report
     }
 
@@ -341,9 +359,10 @@ final class Assets {
                 report.failed.append((name, "rStorage"))
                 continue
             }
-            if self.keys.contains(key) { report.updated += 1 } else { report.new += 1 }
-            stored(key)
+            if self.keys.contains(key) || pending.contains(key) { report.updated += 1 } else { report.new += 1 }
+            pending.insert(key)
         }
+        showPending()
     }
 
     /// Scales a picture down to `max` pixels on its long side, upright, as JPEG (web `shrink`);

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A pile on the table as a stack of cards (web `pileHTML`): coloured name band, box emblem or symbol,
 /// types, cost coin, the pile size and, for kingdom piles, the lock.
@@ -55,7 +56,7 @@ struct PileCard: View {
                             .frame(width: lockSize, height: lockSize)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))
                             .overlay(Circle().strokeBorder(lock == .locked ? .clear : Theme.line, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+                            .background(PathShadow(circle: true, opacity: 0.4, radius: 2, y: 2))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -66,8 +67,7 @@ struct PileCard: View {
                 }
             }
             .rotationEffect(.degrees(tilt(pile.card)))
-            .compositingGroup()   // dimmed as one card: the stack and shadow card under it do not show through
-            .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
+            .modifier(Dimmed(on: model.settings.blocked.contains(pile.card)))
     }
 
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
@@ -183,8 +183,8 @@ struct PileCard: View {
             // text: 25 piles redrawn cost far less (#79)
             let deep = pile.count > 1
             shape.fill(Theme.ink)
+                .background(PathShadow(corner: 6, opacity: 0.4, radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5))
                 .offset(x: deep ? 6 : 0, y: deep ? 9 : 0)
-                .shadow(color: .black.opacity(0.4), radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5)
             if deep {
                 ForEach((1...6).reversed(), id: \.self) { step in
                     shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
@@ -488,7 +488,7 @@ struct CostCoin: View {
                         .padding(size * 0.1))
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [Color(hex: 0xFFF1B8), Color(hex: 0xA8740C)],
                                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
-                    .shadow(color: .black.opacity(0.25), radius: 1.5, y: 2)
+                    .background(PathShadow(circle: true, opacity: 0.25, radius: 1.5, y: 2))
             }
             if let debt = card.dc {
                 Text("\(debt)")
@@ -527,7 +527,57 @@ struct PileCount: View {
             .background(Circle().fill(RadialGradient(colors: [Color(hex: 0x8A5E3C), Color(hex: 0x5A3B27)],
                                                      center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 20)))
             .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
-            .shadow(color: .black.opacity(0.4), radius: 2.5, y: 3)
+            .background(PathShadow(circle: true, opacity: 0.4, radius: 2.5, y: 3))
+    }
+}
+
+/// A drop shadow of a known outline (a card's rounded rectangle, a coin's circle), drawn by Core Animation from
+/// `shadowPath`: it looks like SwiftUI's `.shadow`, which has to measure the outline from the drawn content in an
+/// offscreen pass on every frame. The table had about 170 of those a frame and stuttered (owner's iPhone 15, 2026-12-21).
+struct PathShadow: UIViewRepresentable {
+    var circle = false
+    var corner: CGFloat = 0
+    var opacity: Float
+    var radius: CGFloat
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+
+    func makeUIView(context: Context) -> Shadow {
+        let view = Shadow()
+        view.isUserInteractionEnabled = false
+        view.layer.shadowColor = UIColor.black.cgColor
+        return view
+    }
+
+    func updateUIView(_ view: Shadow, context: Context) {
+        view.circle = circle
+        view.corner = corner
+        view.layer.shadowOpacity = opacity
+        view.layer.shadowRadius = radius
+        view.layer.shadowOffset = CGSize(width: x, height: y)
+        view.setNeedsLayout()
+    }
+
+    final class Shadow: UIView {
+        var circle = false, corner: CGFloat = 0
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let side = min(bounds.width, bounds.height)
+            layer.shadowPath = circle
+                ? UIBezierPath(ovalIn: CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)).cgPath
+                : UIBezierPath(roundedRect: bounds, cornerRadius: corner).cgPath
+        }
+    }
+}
+
+/// A blocked pile, dimmed as one card so the stack and shadow card under it do not show through; only then grouped,
+/// since a group is drawn offscreen on every frame.
+private struct Dimmed: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.compositingGroup().opacity(0.4) } else { content }
     }
 }
 

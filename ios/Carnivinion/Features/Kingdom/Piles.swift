@@ -565,18 +565,23 @@ struct BakedShadow: View {
     @MainActor static func baked(corner: CGFloat, opacity: Float, radius: CGFloat) -> Baked {
         let corner = max(0, corner.rounded(.up)), key = "\(corner)|\(opacity)|\(radius)"
         if let hit = cache[key] { return hit }
-        let margin = (radius * 3).rounded(.up), side = corner * 2 + 2
-        let layer = CALayer()
-        layer.frame = CGRect(x: 0, y: 0, width: side, height: side)
-        layer.shadowPath = UIBezierPath(roundedRect: layer.bounds, cornerRadius: corner).cgPath
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = opacity
-        layer.shadowRadius = radius
-        layer.shadowOffset = .zero
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side + margin * 2, height: side + margin * 2)).image { context in
-            context.cgContext.translateBy(x: margin, y: margin)
-            layer.render(in: context.cgContext)
+        let margin = (radius * 3).rounded(.up), side = corner * 2 + 2, canvas = side + margin * 2
+        // drawn at 3x with a pixel scale of 1, so the shadow's offset and blur (which ignore the scaling) are in pixels;
+        // the shape itself is drawn off the picture to the left and only its shadow is moved in: the picture holds the
+        // shadow alone, so a shadow set lower never shows a dark core below the card (layer.render draws no shadows)
+        let pixels: CGFloat = 3, format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: canvas * pixels, height: canvas * pixels), format: format)
+        let drawn = renderer.image { context in
+            let cg = context.cgContext, shift = canvas * pixels
+            cg.setShadow(offset: CGSize(width: shift, height: 0), blur: radius * 2 * pixels,
+                         color: UIColor.black.withAlphaComponent(CGFloat(opacity)).cgColor)
+            cg.addPath(UIBezierPath(roundedRect: CGRect(x: margin * pixels - shift, y: margin * pixels, width: side * pixels,
+                                                        height: side * pixels), cornerRadius: corner * pixels).cgPath)
+            cg.setFillColor(UIColor.black.cgColor)
+            cg.fillPath()
         }
+        let image = drawn.cgImage.map { UIImage(cgImage: $0, scale: pixels, orientation: .up) } ?? drawn
         let baked = Baked(image: image, margin: margin, corner: corner)
         cache[key] = baked
         return baked

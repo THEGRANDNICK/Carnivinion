@@ -21,7 +21,10 @@ final class BakedShadowTests: XCTestCase {
         let size = baked.image.size
         XCTAssertEqual(size.width, 6 * 2 + 2 + baked.margin * 2)
         // under the shape the shadow is dense, just outside it soft, at the picture's corner nothing
-        XCTAssertGreaterThan(try alpha(baked.image, size.width / 2, size.height / 2), 0.3)
+        // under the shape: the shadow's own density, no dark core (it would show below a card when set lower)
+        let middle = try alpha(baked.image, size.width / 2, size.height / 2)
+        XCTAssertGreaterThan(middle, 0.3)
+        XCTAssertLessThan(middle, 0.5)
         let edge = try alpha(baked.image, baked.margin - 2, size.height / 2)
         XCTAssertGreaterThan(edge, 0.02)
         XCTAssertLessThan(edge, 0.4)

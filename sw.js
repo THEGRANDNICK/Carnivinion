@@ -1,5 +1,5 @@
 // Carnivinion service worker: works offline after the first visit.
-const CACHE = 'carnivinion-v40';
+const CACHE = 'carnivinion-v41';
 const CORE = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png'];
 
 self.addEventListener('install', e => {
@@ -23,3 +23,14 @@ self.addEventListener('fetch', e => {
     return hit || net;
   }));
 });
+// picture packs loaded by Background Fetch (Chrome/Android) go on while the page is closed; the files wait in the
+// cache "packs" (not "carnivinion-…", so a new version keeps them) until the page imports them
+async function packsDone(e, ok){
+  const c = await caches.open('packs');
+  for (const r of await e.registration.matchAll()) { try { const res = await r.responseReady; if (res.ok) await c.put(r.request.url, res); } catch (err) {} }
+  if (ok) await e.updateUI({title: '✓ Carnivinion'});
+  for (const w of await self.clients.matchAll()) w.postMessage(ok ? 'packs' : 'packsfail');
+}
+self.addEventListener('backgroundfetchsuccess', e => e.waitUntil(packsDone(e, true)));
+self.addEventListener('backgroundfetchfail', e => e.waitUntil(packsDone(e, false)));
+self.addEventListener('backgroundfetchclick', e => e.waitUntil(self.clients.openWindow('./')));

@@ -58,6 +58,7 @@ final class FriendsSync {
     }
 
     func disconnect(_ model: AppModel) {
+        PackDownloads.shared.cancel()
         Self.token = nil
         model.settings.syncRepo = ""
         model.settings.syncAssets = [:]
@@ -302,55 +303,50 @@ final class FriendsSync {
 
     var megabytes: Int { max(1, Int((Double((todo ?? []).reduce(0) { $0 + $1.size }) / 1_048_576).rounded())) }
 
-    /// Downloads and imports each file (web `assetDownload`). Returns new and updated counts, or nil on failure.
+    /// Downloads and imports each file (web `assetDownload`). The downloads go on when the app is left
+    /// (`PackDownloads`); what arrived is imported even when another file failed. Nil on failure.
     func load(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int)? {
-        var total = (new: 0, updated: 0)
-        let files = todo ?? [], all = Double(max(1, files.reduce(0) { $0 + $1.size }))
-        var done = 0.0
+        while importing { try? await Task.sleep(for: .milliseconds(200)) }   // what it imports is not loaded again
+        let files = (todo ?? []).filter { model.settings.syncAssets[$0.path] != $0.sha }
+        let all = Double(max(1, files.reduce(0) { $0 + $1.size }))
+        let shas = Set(files.map(\.sha)), downloads = PackDownloads.shared
         progress = 0
-        defer { progress = nil }
-        for file in files {
-            busy = t("assetsDl", ["f": file.name])
-            defer { busy = nil }
-            do {
-                let before = done
-                let watch = DownloadProgress { [weak self] part in
-                    Task { @MainActor in
-                        guard let self, self.progress != nil else { return }   // late news after the end is dropped
-                        self.progress = min(1, (before + part * Double(file.size)) / all)
-                    }
-                }
-                let (download, response) = try await URLSession.shared.download(
-                    for: request(file.path, repo: model.settings.syncRepo, raw: true), delegate: watch)
-                done += Double(file.size)
-                progress = done / all
-                guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-                let local = FileManager.default.temporaryDirectory.appendingPathComponent(file.name)
-                try? FileManager.default.removeItem(at: local)
-                try FileManager.default.moveItem(at: download, to: local)
-                defer { try? FileManager.default.removeItem(at: local) }
-                let report = await assets.importFiles([local], names: AssetNames(data: model.data))
-                total.new += report.new
-                total.updated += report.updated
-                model.settings.syncAssets[file.path] = file.sha
-            } catch {
-                return nil
-            }
+        busy = t("assetsBg")
+        defer { progress = nil; busy = nil }
+        downloads.changed = { [weak self] in
+            guard let self, self.progress != nil else { return }   // late news after the end is dropped
+            self.progress = min(1, Double(downloads.written.filter { shas.contains($0.key) }.values.reduce(0, +)) / all)
         }
+        let repo = model.settings.syncRepo
+        guard let items = try? files.map({
+            PackDownloads.Item(sha: $0.sha, name: $0.name, request: try request($0.path, repo: repo, raw: true))
+        }) else { return nil }
+        let arrived = await downloads.load(items)
+        let total = await importWaiting(model, assets: assets)
+        guard arrived else { return nil }
         todo = []
         return total
     }
-}
 
-/// Reports how far one download has come (the task's own progress, watched while it runs).
-private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    private let report: (Double) -> Void
-    private var watching: NSKeyValueObservation?
+    private var importing = false
 
-    init(report: @escaping (Double) -> Void) { self.report = report }
-
-    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
-        watching = task.progress.observe(\.fractionCompleted) { [report] progress, _ in report(progress.fractionCompleted) }
+    /// Imports the files the background downloads left in `PackDownloads.folder`, also those finished while the app
+    /// was away or ended; then forgets them. Called by `load` and whenever the app comes back.
+    @discardableResult func importWaiting(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int) {
+        while importing { try? await Task.sleep(for: .milliseconds(200)) }
+        importing = true
+        defer { importing = false }
+        var total = (new: 0, updated: 0)
+        for (sha, file) in PackDownloads.waiting() {
+            busy = t("assetsDl", ["f": file.lastPathComponent])
+            let report = await assets.importFiles([file], names: AssetNames(data: model.data))
+            total.new += report.new
+            total.updated += report.updated
+            model.settings.syncAssets["assets/" + file.lastPathComponent] = sha   // the folder `check` lists
+            try? FileManager.default.removeItem(at: file)
+        }
+        busy = progress == nil ? nil : t("assetsBg")
+        todo = todo?.filter { model.settings.syncAssets[$0.path] != $0.sha }
+        return total
     }
 }
-

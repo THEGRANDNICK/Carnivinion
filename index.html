@@ -1139,6 +1139,7 @@ const S = {
  assetsLoad:["Load pictures", "Bilder laden"],
  assetsCheck:["Check for pictures", "Nach Bildern suchen"],
  assetsDl:["Downloading {f}", "Lade {f}"],
+ assetsBg:["Loading in the background – you can leave Carnivinion meanwhile.", "Lädt im Hintergrund – du kannst Carnivinion solange verlassen."],
  assetsDone:["Pictures loaded: {n} new, {u} updated", "Bilder geladen: {n} neu, {u} aktualisiert"],
  assetsAsk:["Your group shares a picture pack ({mb} MB). Load it now? Best on Wi-Fi.", "Eure Runde teilt ein Bilder-Paket ({mb} MB). Jetzt laden? Am besten im WLAN."],
  later:["Later", "Später"],
@@ -4087,21 +4088,75 @@ async function assetCheck(){
     ASSETS = {all, todo: all.filter(f => done[f.path] !== f.sha && assetWanted(f.name))}; return ASSETS; }catch(e){ ASSETS = null; return null; }
 }
 const mb = n => Math.max(1, Math.round(n / 1048576));
+// Chrome/Android: the browser's Background Fetch carries on when the page is left or closed; the service worker
+// puts the files into the cache "packs" and the page imports them on its next visit. download_url needs no header,
+// so no CORS preflight (which Background Fetch refuses). Elsewhere the page loads them itself (below).
+let NOBG = false;
+async function assetBgFetch(){
+  try{
+    const reg = !NOBG && 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    if(!reg || !reg.backgroundFetch || !reg.active) return false;
+    if(await reg.backgroundFetch.get('packs')) return true;
+    const todo = (await assetList()).filter(f => f.download_url && (ST.sync.assets || {})[f.path] !== f.sha && assetWanted(f.name));
+    if(!todo.length) return false;
+    ST.sync.bg = Object.assign({}, ST.sync.bg); todo.forEach(f => { ST.sync.bg[f.download_url] = {path:f.path, sha:f.sha, name:f.name}; }); save();
+    await reg.backgroundFetch.fetch('packs', todo.map(f => f.download_url), {title:t('assetsT'), icons:[{src:'icon-192.png', sizes:'192x192', type:'image/png'}]});
+    return true;
+  }catch(e){ return false; }
+}
+async function assetStopBg(){ try{ const reg = await navigator.serviceWorker.getRegistration(), f = reg && reg.backgroundFetch && await reg.backgroundFetch.get('packs'); if(f) await f.abort(); }catch(e){} }
+// files the Background Fetch finished, waiting in the cache "packs"
+let BGRUN = null;
+const assetWaiting = () => BGRUN || (BGRUN = assetImportBg().finally(() => { BGRUN = null; }));   // one at a time, callers wait for it
+async function assetImportBg(){
+  if(!window.caches) return;
+  const tot = {new:0, upd:0}, map = (ST.sync && ST.sync.bg) || {}; let any = false;
+  try{
+    const c = await caches.open('packs'), keys = await c.keys(); if(!keys.length) return;
+    for(const k of keys){
+      const f = map[k.url], res = await c.match(k);
+      if(f && res && res.ok){
+        progress(0, 0, t('assetsDl').replace('{f}', f.name));
+        const r = await importFiles([new File([await res.blob()], f.name)], true); tot.new += r.new; tot.upd += r.upd;
+        ST.sync.assets = Object.assign({}, ST.sync.assets, {[f.path]: f.sha}); any = true;
+      }
+      delete map[k.url]; save(); await c.delete(k);   // also files nobody knows any more (sync turned off): gone
+    }
+    progress(null); if(!any) return;
+    ASSETS = null; render(); fanfare();
+    toast(t('assetsDone').replace('{n}', tot.new).replace('{u}', tot.upd));
+  }catch(e){ progress(null); }
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if(e.data === 'packsfail') NOBG = true; if(String(e.data).startsWith('packs')) assetWaiting(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) assetWaiting(); });
+// a download cut off while the page was hidden (iPhone, other tab) starts again once it is back
+const visibleAgain = () => new Promise(ok => { if(!document.hidden) return setTimeout(ok, 2000);
+  document.addEventListener('visibilitychange', function h(){ if(!document.hidden){ document.removeEventListener('visibilitychange', h); ok(); } }); });
 async function assetDownload(){
-  const a = ASSETS || await assetCheck(); if(!a || !a.todo.length) return;
+  await assetWaiting();   // packs a finished Background Fetch left are not loaded again
+  const a = await assetCheck(); if(!a || !a.todo.length) return;
+  if(await assetBgFetch()){ toast(t('assetsBg')); return; }
+  toast(t('assetsBg'));
   const tot = {new:0, upd:0};
+  let lock = null; try{ lock = await navigator.wakeLock.request('screen'); }catch(e){}
   try{
     for(const f of a.todo){
       const label = t('assetsDl').replace('{f}', f.name);
-      progress(0, 100, label);
-      const r = await fetch(`https://api.github.com/repos/${ST.sync.repo}/contents/${encodeURIComponent(f.path).replace(/%2F/g,'/')}`, {headers:{'Authorization':'Bearer ' + ST.sync.token, 'Accept':'application/vnd.github.raw'}, cache:'no-store'});
-      if(!r.ok) throw new Error('HTTP ' + r.status);
-      // read with a progress bar
-      const size = f.size || +r.headers.get('content-length') || 0, rd = r.body && r.body.getReader ? r.body.getReader() : null; let got = 0, chunks = [];
-      if(rd){ for(;;){ const {done, value} = await rd.read(); if(done) break; chunks.push(value); got += value.length; if(size) progress(Math.min(99, Math.round(got / size * 100)), 100, label); } }
-      else chunks = [new Uint8Array(await r.arrayBuffer())];
-      const file = new File(chunks, f.name);
-      chunks = null;
+      let file = null;
+      for(let tries = 0; !file; tries++){
+        try{
+          progress(0, 100, label);
+          const r = await fetch(`https://api.github.com/repos/${ST.sync.repo}/contents/${encodeURIComponent(f.path).replace(/%2F/g,'/')}`, {headers:{'Authorization':'Bearer ' + ST.sync.token, 'Accept':'application/vnd.github.raw'}, cache:'no-store'});
+          if(!r.ok) throw new Error('HTTP ' + r.status);
+          // read with a progress bar
+          const size = f.size || +r.headers.get('content-length') || 0, rd = r.body && r.body.getReader ? r.body.getReader() : null; let got = 0, chunks = [];
+          if(rd){ for(;;){ const {done, value} = await rd.read(); if(done) break; chunks.push(value); got += value.length; if(size) progress(Math.min(99, Math.round(got / size * 100)), 100, label); } }
+          else chunks = [new Uint8Array(await r.arrayBuffer())];
+          file = new File(chunks, f.name);
+          chunks = null;
+        }catch(err){ if(tries >= 3 || /^HTTP/.test(err.message)) throw err; await visibleAgain(); }
+      }
+      if(!lock || lock.released){ try{ lock = await navigator.wakeLock.request('screen'); }catch(e){} }
       const res = await importFiles([file], true);
       tot.new += res.new; tot.upd += res.upd;
       ST.sync.assets = Object.assign({}, ST.sync.assets, {[f.path]: f.sha}); save();
@@ -4109,6 +4164,7 @@ async function assetDownload(){
     progress(null); ASSETS = null; render(); fanfare();
     toast(t('assetsDone').replace('{n}', tot.new).replace('{u}', tot.upd));
   }catch(e){ progress(null); toast(t('syncFail')); }
+  finally{ if(lock) lock.release().catch(() => {}); }
 }
 function assetRow(){
   if(!ST.sync || !ST.sync.repo) return '';
@@ -4379,7 +4435,7 @@ document.addEventListener('click', e => {
     case 'synchist': syncHistory(); break;
     case 'assetcheck': assetCheck().then(() => keepScroll(render)); break;
     case 'assetload': closeSheet(); assetDownload(); break;
-    case 'syncoff': if(el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = t('sure'); setTimeout(() => { if(el.isConnected){ el.dataset.armed = ''; el.textContent = t('syncOff'); } }, 3000); break; } delete ST.sync; save(); render(); break;
+    case 'syncoff': if(el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = t('sure'); setTimeout(() => { if(el.isConnected){ el.dataset.armed = ''; el.textContent = t('syncOff'); } }, 3000); break; } delete ST.sync; save(); render(); assetStopBg(); break;
     case 'sharescorefile': shareScoreFile(); break;
     case 'tablescan': openScanner(); break;
     case 'tsdone': tsFinish(); break;
@@ -4629,7 +4685,7 @@ if(m){ const k = decodeK(m[1]); if(k){ resolve(k, null, false); ST.current = k; 
 render();
 if(!ST.tutSeen) setTimeout(openTour, 350);
 if(!ST.fame) setTimeout(() => { ST.fame = snapshotFame(); save(); }, 0);
-if(ST.sync && ST.sync.repo) setTimeout(() => syncNow(true).then(() => assetCheck()).then(a => { if(a && a.todo.length && TAB === 'settings') keepScroll(render); }), 1500);
+if(ST.sync && ST.sync.repo) setTimeout(() => syncNow(true).then(assetWaiting).then(() => assetCheck()).then(a => { if(a && a.todo.length && TAB === 'settings') keepScroll(render); }), 1500);
 </script>
 </body>
 </html>

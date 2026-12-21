@@ -188,7 +188,7 @@ final class Assets {
         return saved
     }
 
-    /// The card pictures, 300 points small, into the app group for the Card widget (#36); removed ones go there too.
+    /// The card pictures, 720 pixels long (sharp on a medium widget, HQ packs 2026-12-21; was 300), into the app group for the Card widget (#36); removed ones go there too.
     /// `emblems` are the boxes' emblems as the table draws them from the player's pictures (PNG by box id), so the
     /// widget shows the same ones.
     /// The emblems the widget has are older than the box pictures.
@@ -213,7 +213,7 @@ final class Assets {
                 let newer = (try? source.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
                 let made = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
                 guard !there.contains(file.lastPathComponent) || newer > made,
-                      let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 300) else { continue }
+                      let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 720) else { continue }
                 changed = (try? small.write(to: file, options: .atomic)) != nil || changed
             }
             for (box, png) in emblems {

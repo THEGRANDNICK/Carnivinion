@@ -1337,6 +1337,8 @@ function load(){
   if(ST.tutSeen && ST.langChosen === undefined) ST.langChosen = true;
   ST.ui = 'advanced'; if(!['en','de'].includes(ST.lang)) ST.lang = 'en';
   if(!ST.people) ST.people = []; if(!ST.lastPlayers) ST.lastPlayers = [];
+  // pictures are kept at 1400 px since 2026-12-21 (sharp card sheet): packs loaded at 900 px are offered once more
+  if((ST.picSide || 0) < 1400){ if(ST.sync && ST.sync.assets) ST.sync.assets = {}; ST.picSide = 1400; }
   lang = ST.lang;
   registerCustom();
 }
@@ -1925,7 +1927,7 @@ const thumbsMake = () => TH.run || (TH.run = (async () => {
     await new Promise(r => setTimeout(r, 20));   // the page stays free for taps and scrolling
   } }
 })().finally(() => { TH.run = null; }));
-async function shrink(file, max=900){
+async function shrink(file, max=1400){
   let src;
   try{ src = await createImageBitmap(file, {imageOrientation:'from-image'}); }
   catch(e){ src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(i.src); res(i); }; i.onerror = rej; i.src = URL.createObjectURL(file); }); }
@@ -2064,7 +2066,7 @@ async function importFiles(files, quiet){
           if(blob.type !== 'application/pdf') blob = new Blob([blob], {type:'application/pdf'});
           for(const k of c.keys){ const had = RULEKEYS.has(k); await rulePut(k, blob); had ? rep.upd++ : rep.new++; }
         } else {
-          const img = await shrink(blob, c.cat === 'cover' ? 1200 : 900);
+          const img = await shrink(blob, c.cat === 'cover' ? 1200 : 1400);
           for(const k of c.keys){ const had = !!PH.urls[k]; await photoPut(k, img); had ? rep.upd++ : rep.new++; }
         }
       }catch(err){ rep.fail.push([j.name, err && err.name === 'QuotaExceededError' ? t('rStorage') : t('rCorrupt')]); }

@@ -66,6 +66,8 @@ struct Settings: Codable, Equatable {
     var syncRepo = ""
     /// Picture-pack files already loaded from the sync repository: path → git sha (web `ST.sync.assets`).
     var syncAssets: [String: String] = [:]
+    /// The long side the pack's pictures were stored at (web `ST.picSide`): packs loaded smaller are offered again.
+    var pictureSide = 0
     /// Everyone who ever played (web `ST.people`), and who played last (web `ST.lastPlayers`).
     var people: [String] = []
     var lastPlayers: [String] = []
@@ -128,6 +130,7 @@ struct Settings: Codable, Equatable {
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? d.language
         syncRepo = try c.decodeIfPresent(String.self, forKey: .syncRepo) ?? d.syncRepo
         syncAssets = try c.decodeIfPresent([String: String].self, forKey: .syncAssets) ?? d.syncAssets
+        pictureSide = try c.decodeIfPresent(Int.self, forKey: .pictureSide) ?? d.pictureSide
         people = try c.decodeIfPresent([String].self, forKey: .people) ?? d.people
         lastPlayers = try c.decodeIfPresent([String].self, forKey: .lastPlayers) ?? d.lastPlayers
         profiles = try c.decodeIfPresent([String: Profile].self, forKey: .profiles) ?? d.profiles

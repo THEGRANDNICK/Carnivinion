@@ -32,7 +32,8 @@ final class Assets {
         cache.totalCostLimit = 160 << 20   // bytes of decoded pixels
         return cache
     }()
-    /// The longest side a picture is kept at: sharp on a whole-screen card sheet, small enough to scroll smoothly.
+    /// The longest side a picture is stored and shown at on the card sheet: sharp on a whole-screen sheet (HQ packs);
+    /// the table and lists read it at half that (`thumb`), which ImageIO decodes cheaply.
     nonisolated static let side = 1400
 
     init(directory: URL = AppModel.defaultDirectory.appendingPathComponent("Assets", isDirectory: true)) {
@@ -180,7 +181,7 @@ final class Assets {
     func putPicture(_ data: Data, for key: String) async -> Bool {
         let file = url(key), directory = directory
         let saved = await Task.detached {
-            guard let jpeg = Self.shrink(data, max: 900) else { return false }
+            guard let jpeg = Self.shrink(data, max: Self.side) else { return false }
             return Self.store(jpeg, at: file, in: directory)
         }.value
         if saved { stored([key]) }
@@ -346,7 +347,7 @@ final class Assets {
         // reading, shrinking and writing happen off the main thread, so a big pack doesn't freeze the screen
         let saved: [Bool]? = await Task.detached {
             guard let data = read() else { return nil }
-            let size = kind == .cover ? 1200 : kind == .icon ? 256 : 900
+            let size = kind == .cover ? 1200 : kind == .icon ? 256 : Self.side
             let pdf = data.prefix(5) == Data("%PDF-".utf8) ? data : nil
             let prepared = kind == .rule ? pdf : Self.shrink(data, max: size, png: kind == .icon)
             guard let prepared else { return nil }

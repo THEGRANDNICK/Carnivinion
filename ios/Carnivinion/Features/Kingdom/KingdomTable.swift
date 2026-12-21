@@ -85,7 +85,10 @@ struct KingdomTable: View {
             HStack(spacing: 6) {
                 // three at most; the rest behind "+n"
                 // on dark wood: the box colour, light, with a dark rim (owner)
-                ForEach(boxes.prefix(3), id: \.self) { RoofEmblem(box: $0, size: 28, wash: 0.6) }
+                ForEach(boxes.prefix(3), id: \.self) {
+                    // each emblem keeps its own soft shadow on the wood (three small passes, not the whole sign's eight)
+                    RoofEmblem(box: $0, size: 28, wash: 0.6).shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+                }
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .padding(.horizontal, 6)
@@ -93,7 +96,8 @@ struct KingdomTable: View {
             .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Color(hex: 0x8A5E3C), Theme.woodDark],
                                                                                startPoint: .top, endPoint: .bottom)))
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.gold, lineWidth: 2))
-            .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+            // the sign's shadow, not one per emblem on it
+            .background(BakedShadow(corner: 9, opacity: 0.4, radius: 2, y: 2))
             .rotationEffect(.degrees(-1))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 30)
@@ -123,9 +127,10 @@ struct KingdomTable: View {
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: 8) {
-                (Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold)))
-                    .foregroundStyle(Color(hex: 0xFFF1D6))
-                    .shadow(color: Color(hex: 0x3C230F).opacity(0.8), radius: 0, y: 1)
+                let label = Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold))
+                label.foregroundStyle(Color(hex: 0xFFF1D6))
+                    // its hard shadow as a dark copy set 1 pt lower: a `.shadow` is drawn offscreen on every frame
+                    .background(label.foregroundStyle(Color(hex: 0x3C230F).opacity(0.8)).offset(y: 1).accessibilityHidden(true))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if players { PlayerStepper() }
@@ -192,6 +197,8 @@ struct TableTop: View {
 
     var body: some View {
         Canvas { context, size in
+            // the rounded corners cut while drawing: a `.clipShape` on this screen-high canvas was drawn offscreen every frame
+            context.clip(to: Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 18))
             let all = Path(CGRect(origin: .zero, size: size))
             context.fill(all, with: .linearGradient(Gradient(stops: [
                 .init(color: Color(hex: 0xC3905C), location: 0), .init(color: Color(hex: 0xB07A45), location: 0.35),
@@ -229,11 +236,12 @@ struct TableTop: View {
                 Gradient(colors: [Color(hex: 0x140A04).opacity(0.38), .clear]), startPoint: .zero, endPoint: CGPoint(x: 0, y: 46)))
             if scheme == .dark { context.fill(all, with: .color(Color(hex: 0x0C0E28).opacity(0.46))) }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0x3C230F).opacity(0.55), lineWidth: 3))
         .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.woodMid, lineWidth: 6).padding(-6))
         .background {
-            RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid).padding(-6).shadow(color: .black.opacity(0.3), radius: 14, y: 14)
+            // the table's shadow baked from its known outline: as `.shadow` it blurred the whole table offscreen on every frame
+            RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid)
+                .background(BakedShadow(corner: 21, opacity: 0.3, radius: 14, y: 14)).padding(-6)
         }
     }
 }
@@ -307,9 +315,15 @@ struct PlayerStepper: View {
 struct Stripes: View {
     let colours: [Color]
     let width: Double
+    /// Rounded top corners (a card's name band), cut while drawing instead of by a clip on the card.
+    var top: CGFloat = 0
 
     var body: some View {
         Canvas { context, size in
+            if top > 0 {
+                context.clip(to: UnevenRoundedRectangle(topLeadingRadius: top, topTrailingRadius: top)
+                    .path(in: CGRect(origin: .zero, size: size)))
+            }
             var x = 0.0
             var index = 0
             while x < size.width {

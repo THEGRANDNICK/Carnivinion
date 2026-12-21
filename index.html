@@ -910,7 +910,7 @@ const EMB = {
 };
 function emblem(id, cls='em'){
   const e = EMB[id]; if(!e) return '';
-  let img = null, icon = null; try{ img = PH.urls['box:'+id]; icon = img ? null : assetFor('icon', id); }catch(err){}
+  let img = null, icon = null; try{ img = PH.urls['box:'+id]; img = img && (TH.url[img] || img); icon = img ? null : assetFor('icon', id); }catch(err){}
   if(icon) return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><circle cx="20" cy="20" r="18.5" fill="#FBF6E9" stroke="#D6A032" stroke-width="2"/><image href="${icon}" x="7" y="7" width="26" height="26" preserveAspectRatio="xMidYMid meet"/></svg>`;
   if(img) return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><clipPath id="ce-${id}"><circle cx="20" cy="20" r="18"/></clipPath><circle cx="20" cy="20" r="18" fill="${e[0]}"/><image href="${img}" x="2" y="2" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#ce-${id})"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/></svg>`;
   return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><circle cx="20" cy="20" r="18" fill="${e[0]}"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/><circle cx="20" cy="20" r="14.6" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="1.5 2"/><g transform="translate(8 8)">${e[1](e[0])}</g></svg>`;
@@ -1337,6 +1337,8 @@ function load(){
   if(ST.tutSeen && ST.langChosen === undefined) ST.langChosen = true;
   ST.ui = 'advanced'; if(!['en','de'].includes(ST.lang)) ST.lang = 'en';
   if(!ST.people) ST.people = []; if(!ST.lastPlayers) ST.lastPlayers = [];
+  // pictures are kept at 1400 px since 2026-12-21 (sharp card sheet): packs loaded at 900 px are offered once more
+  if((ST.picSide || 0) < 1400){ if(ST.sync && ST.sync.assets) ST.sync.assets = {}; ST.picSide = 1400; }
   lang = ST.lang;
   registerCustom();
 }
@@ -1836,7 +1838,7 @@ function tileHTML(tag, marks=[], opts={}){
 }
 
 /* ---------- card photos (IndexedDB, only in this browser) ---------- */
-const PH = { db:null, urls:{}, ok:false };
+const PH = { db:null, urls:{}, size:{}, ok:false };
 const LOCKSVG = '<svg viewBox="0 0 24 24"><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="#E2B23E" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 14.3v2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="14.2" r="1.1" fill="currentColor" stroke="none"/></svg>';
 const UNLOCKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></svg>';
 const BOOKSVG = '<svg class="cam" viewBox="0 0 24 24"><path d="M3 6.2c3-1.4 6-1.4 9 .3v13c-3-1.7-6-1.7-9-.3z" fill="#F6E7C8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 6.2c-3-1.4-6-1.4-9 .3v13c3-1.7 6-1.7 9-.3z" fill="#FFF8EA" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.6V11l1.4-1 1.4 1V5.4" fill="#B8423A" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10h4M5.5 12.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1860,36 +1862,79 @@ async function photoInit(){
       cur.onsuccess = () => { const c = cur.result; if(!c) return; const k = String(c.key);
         if(k.includes('#') && k !== k.trim()) FIXKEYS.push([c.key, k.trim(), c.value]);
         else if(k.startsWith('rule:')) RULEKEYS.add(k);
-        else if(C[c.key] || k.includes('#') || /^(box|custom|icon|cover|setup):/.test(k)) PH.urls[c.key] = URL.createObjectURL(c.value);
+        else if(C[c.key] || k.includes('#') || /^(box|custom|icon|cover|setup):/.test(k)){ PH.urls[c.key] = URL.createObjectURL(c.value); PH.size[c.key] = c.value.size; }
         c.continue(); };
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
     // the combined Cornucopia & Guilds icon used to be filed as each box's own icon – move it aside
     for(const b of ['cornucopia','guilds']){ const k = `icon:${b}:2`; if(PH.urls[k]){ try{ const blob = await idb('readonly', st => st.get(k)); await idb('readwrite', st => st.put(blob, `icon:${b}:c2`)); await idb('readwrite', st => st.delete(k)); PH.urls[`icon:${b}:c2`] = PH.urls[k]; delete PH.urls[k]; }catch(e){} } }
     // older versions stored some sub-card photos under names with a trailing space – move them
-    for(const [oldK, newK, blob] of FIXKEYS){ try{ await idb('readwrite', st => st.put(blob, newK)); await idb('readwrite', st => st.delete(oldK)); PH.urls[newK] = URL.createObjectURL(blob); }catch(e){} }
+    for(const [oldK, newK, blob] of FIXKEYS){ try{ await idb('readwrite', st => st.put(blob, newK)); await idb('readwrite', st => st.delete(oldK)); PH.urls[newK] = URL.createObjectURL(blob); PH.size[newK] = blob.size; }catch(e){} }
     PH.ok = true;
+    await thumbsLoad();
   }catch(e){ PH.ok = false; }
   render();
+  setTimeout(thumbsMake, 3000);
 }
 async function photoPut(tag, blob){
   await idb('readwrite', st => st.put(blob, tag));
-  if(PH.urls[tag]) URL.revokeObjectURL(PH.urls[tag]);
-  PH.urls[tag] = URL.createObjectURL(blob);
+  if(PH.urls[tag]){ thumbDrop(PH.urls[tag]); URL.revokeObjectURL(PH.urls[tag]); }
+  PH.urls[tag] = URL.createObjectURL(blob); PH.size[tag] = blob.size; delete TH.have[tag];
 }
 async function photoDel(tag){
   if(tag.startsWith('rule:')){ await idb('readwrite', st => st.delete(tag)); RULEKEYS.delete(tag); return; }
   await idb('readwrite', st => st.delete(tag));
-  if(PH.urls[tag]) URL.revokeObjectURL(PH.urls[tag]);
-  delete PH.urls[tag];
+  if(PH.urls[tag]){ thumbDrop(PH.urls[tag]); URL.revokeObjectURL(PH.urls[tag]); }
+  delete PH.urls[tag]; delete PH.size[tag];
+  if(TH.db) try{ await tdb('readwrite', st => st.delete(tag)); }catch(e){}
 }
-async function shrink(file, max=900){
+/* Small copies (640 px, the size the pictures had before the HQ packs) for the grids and the table: since the HQ
+   packs the pictures are 900 px, and a grid of hundreds of them decoded twice the pixels and stuttered (2026-12-21).
+   Kept in a database of their own, so an older page that opens "kr-photos" at version 1 still works; each one notes
+   the size of the picture it was made from, so a picture an older page replaced gets a new copy. */
+const TH = {db:null, url:{}, have:{}, run:null};
+function tdb(mode, fn){
+  return new Promise((res, rej) => { const tx = TH.db.transaction('t', mode); const r = fn(tx.objectStore('t')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
+}
+const thumbKey = k => !/^(rule|icon|cover):/.test(k);   // icons are small already, covers only show in the sheet
+function thumbDrop(u){ if(TH.url[u]){ URL.revokeObjectURL(TH.url[u]); delete TH.url[u]; } }
+async function thumbsLoad(){
+  try{
+    TH.db = TH.db || await new Promise((res, rej) => { const r = indexedDB.open('kr-thumbs', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    TH.have = {};
+    await new Promise((res, rej) => { const tx = TH.db.transaction('t','readwrite'); const cur = tx.objectStore('t').openCursor();
+      cur.onsuccess = () => { const c = cur.result; if(!c) return; const k = String(c.key), v = c.value, u = PH.urls[k];
+        if(u && v && v.s === PH.size[k]){ TH.have[k] = true; if(v.b && !TH.url[u]) TH.url[u] = URL.createObjectURL(v.b); }
+        else if(!u) c.delete();   // its picture was deleted (also by an older page)
+        c.continue(); };
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  }catch(e){ TH.db = null; }
+}
+// makes the missing copies in the background, one at a time; a picture of 700 px or less needs none
+const thumbsMake = () => TH.run || (TH.run = (async () => {
+  if(!TH.db) return;
+  // again until a pass finds none missing: an import can add pictures meanwhile
+  for(let again = true; again;){ again = false; for(const k of Object.keys(PH.urls)){
+    if(!thumbKey(k) || TH.have[k]) continue;
+    again = true; TH.have[k] = true;   // also when it fails: tried again on the next visit, not in a loop now
+    try{
+      const s = PH.size[k], u = PH.urls[k], blob = await idb('readonly', st => st.get(k)); if(!blob || blob.size !== s) continue;
+      const bmp = await createImageBitmap(blob), big = Math.max(bmp.width, bmp.height) > 700; if(bmp.close) bmp.close();
+      const b = big ? await shrink(blob, 640) : null;
+      await tdb('readwrite', st => st.put({s, b}, k));
+      if(b && PH.urls[k] === u && !TH.url[u]) TH.url[u] = URL.createObjectURL(b);   // not replaced meanwhile
+    }catch(e){}
+    await new Promise(r => setTimeout(r, 20));   // the page stays free for taps and scrolling
+  } }
+})().finally(() => { TH.run = null; }));
+async function shrink(file, max=1400){
   let src;
   try{ src = await createImageBitmap(file, {imageOrientation:'from-image'}); }
-  catch(e){ src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  catch(e){ src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(i.src); res(i); }; i.onerror = rej; i.src = URL.createObjectURL(file); }); }
   const w = src.width, h = src.height, k = Math.min(1, max / Math.max(w, h));
   const cv = document.createElement('canvas'); cv.width = Math.round(w*k); cv.height = Math.round(h*k);
   cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  if(src.close) src.close();   // a thousand of them in the background pass: freed now, not when the browser gets to it
   return await new Promise(res => cv.toBlob(res, 'image/jpeg', .82));
 }
 const norm = s => s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
@@ -2021,13 +2066,14 @@ async function importFiles(files, quiet){
           if(blob.type !== 'application/pdf') blob = new Blob([blob], {type:'application/pdf'});
           for(const k of c.keys){ const had = RULEKEYS.has(k); await rulePut(k, blob); had ? rep.upd++ : rep.new++; }
         } else {
-          const img = await shrink(blob, c.cat === 'cover' ? 1200 : 900);
+          const img = await shrink(blob, c.cat === 'cover' ? 1200 : 1400);
           for(const k of c.keys){ const had = !!PH.urls[k]; await photoPut(k, img); had ? rep.upd++ : rep.new++; }
         }
       }catch(err){ rep.fail.push([j.name, err && err.name === 'QuotaExceededError' ? t('rStorage') : t('rCorrupt')]); }
     }
     progress(++done, total, t('importing'));
   }
+  thumbsMake();
   if(quiet){ NAMEIDX = null; return rep; }
   progress(null); NAMEIDX = null; render();
   const list = [...rep.fail, ...rep.skip];
@@ -2124,7 +2170,9 @@ function pileMembers(tag){
 }
 const itemName = id => VMETA[id] ? VMETA[id].n[L()] : id.includes('#') ? id.split('#')[1] : nm(id);
 const itemText = id => VMETA[id] ? VMETA[id].d[L()] : C[id] ? C[id].d[L()] : '';
-function photoFor(tag){ if(PH.urls[tag]) return PH.urls[tag]; if(tag.startsWith('@mat:')){ const sp = setupPhoto(tag.slice(5)); if(sp) return sp; } if(tag==='Trash'){ const sp = setupPhoto('trash'); if(sp) return sp; } for(const m of pileMembers(tag)) if(PH.urls[m]) return PH.urls[m]; return null; }
+// the small copy for grids and the table (thumbs below); the card sheet shows the full picture
+const photoFor = tag => { const u = photoFull(tag); return u && (TH.url[u] || u); };
+function photoFull(tag){ if(PH.urls[tag]) return PH.urls[tag]; if(tag.startsWith('@mat:')){ const sp = setupPhoto(tag.slice(5)); if(sp) return sp; } if(tag==='Trash'){ const sp = setupPhoto('trash'); if(sp) return sp; } for(const m of pileMembers(tag)) if(PH.urls[m]) return PH.urls[m]; return null; }
 function photoItems(tag){ const m = pileMembers(tag); if(m.length) return PH.urls[tag] ? [tag, ...m] : m;
   // a Boon or a Hex flips through its whole deck, a card of a group (Travellers, split piles …) through the group (as in the iOS app)
   const c = C[tag], pic = x => !!PH.urls[x]; if(!c) return [tag];

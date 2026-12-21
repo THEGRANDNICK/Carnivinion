@@ -1,5 +1,5 @@
 // Carnivinion service worker: works offline after the first visit.
-const CACHE = 'carnivinion-v41';
+const CACHE = 'carnivinion-v42';
 const CORE = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png'];
 
 self.addEventListener('install', e => {

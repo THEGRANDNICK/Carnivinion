@@ -291,6 +291,11 @@ final class FriendsSync {
             }
             let owned = Set(model.playableBoxes), boxes = Set(model.data.boxes.map(\.id))
             anyAssets = !files.isEmpty
+            // packs loaded at 900 px are offered once more, for the sharper card sheet (2026-12-21)
+            if model.settings.pictureSide < Assets.side {
+                model.settings.syncAssets = [:]
+                model.settings.pictureSide = Assets.side
+            }
             todo = files.filter {
                 model.settings.syncAssets[$0.path] != $0.sha
                     && SyncCode.wanted($0.name, owned: owned, boxes: boxes, promos: !model.settings.promos.isEmpty)

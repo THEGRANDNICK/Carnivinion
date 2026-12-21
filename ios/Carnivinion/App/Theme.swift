@@ -146,8 +146,19 @@ extension View {
     /// A card name on its striped band: paper on a dark band; on a dark-and-light band paper with a dark outline.
     func bandName(_ types: [String]) -> some View {
         let outline = Theme.bandIsMixed(types)
-        return foregroundStyle(outline ? Theme.paper : Theme.bandText(types))
-            .shadow(color: outline ? .black.opacity(0.9) : .clear, radius: 0.7)
-            .shadow(color: outline ? .black.opacity(0.9) : .clear, radius: 0.7)
+        return foregroundStyle(outline ? Theme.paper : Theme.bandText(types)).modifier(NameOutline(on: outline))
+    }
+}
+
+/// The dark outline of a name on a mixed band; left off elsewhere, since even a clear shadow is drawn offscreen.
+private struct NameOutline: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.shadow(color: .black.opacity(0.9), radius: 0.7).shadow(color: .black.opacity(0.9), radius: 0.7)
+        } else {
+            content
+        }
     }
 }

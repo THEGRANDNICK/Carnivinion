@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A pile on the table as a stack of cards (web `pileHTML`): coloured name band, box emblem or symbol,
 /// types, cost coin, the pile size and, for kingdom piles, the lock.
@@ -55,7 +56,7 @@ struct PileCard: View {
                             .frame(width: lockSize, height: lockSize)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))
                             .overlay(Circle().strokeBorder(lock == .locked ? .clear : Theme.line, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+                            .background(BakedShadow(corner: lockSize / 2, opacity: 0.4, radius: 2, y: 2))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -66,8 +67,7 @@ struct PileCard: View {
                 }
             }
             .rotationEffect(.degrees(tilt(pile.card)))
-            .compositingGroup()   // dimmed as one card: the stack and shadow card under it do not show through
-            .opacity(model.settings.blocked.contains(pile.card) ? 0.4 : 1)
+            .modifier(Dimmed(on: model.settings.blocked.contains(pile.card)))
     }
 
     /// The card's own picture, else one of its pile's, also a Knight's or Castle's (web `photoFor`).
@@ -118,18 +118,14 @@ struct PileCard: View {
                 .padding(.horizontal, max(3, width * 0.09))
                 .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, minHeight: height * 0.18)
-                .background(Stripes(colours: band, width: width / Double(band.count)))
+                .background(Stripes(colours: band, width: width / Double(band.count), top: 6))
             ZStack {
                 // the type shows in the name band only (#33): the art stays cream, so three small piles a row stay calm
                 if let photo = picture(card) {
                     // only the art of the player's own picture (its name and text are on the pile already),
                     // filling the art box; the box emblem small on the right; a tap shows the whole picture
                     // landscape cards keep the whole picture, kept to the top: their art sits differently
-                    Color.clear.overlay(alignment: wide ? .top : .center) {
-                        Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
-                            .allowsHitTesting(false)   // its overflow, clipped away, must not take a neighbour's taps
-                    }
-                        .clipped()
+                    ArtCanvas(photo: wide ? photo : Self.art(of: photo), top: wide)
                         .overlay(alignment: .topTrailing) {
                             // a box photo has no symbol: it stays the small round emblem in the corner
                             if let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) == nil {
@@ -140,13 +136,13 @@ struct PileCard: View {
                     Emblem(box: box, size: width * 0.44, tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
+                        .frame(maxHeight: .infinity).clipped()   // a rare wide pile: kept inside its art box
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(hex: 0xE9DFC6))
             .overlay(alignment: .top) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
-            .clipped()
             // the types on one line with dashes; if that does not fit, one type a line without them (no dash starting a line)
             ViewThatFits(in: .horizontal) {
                 typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
@@ -168,13 +164,13 @@ struct PileCard: View {
                 }
         }
         .frame(width: width, height: height)
-        .background(Theme.paper)
+        // no clipping of the card: the paper is a rounded shape, the band rounds its own top corners and the picture
+        // is cut in its canvas; a clip was drawn offscreen for each part of every card on every frame (iPhone 15, 2026-12-21)
+        .background(shape.fill(Theme.paper))
         .overlay(alignment: .bottomLeading) {
             if let card { CostCoin(card: card, size: coin).padding(2) }
         }
-        .clipShape(shape)
-        // a tap counts on the card only: clipping hides a wide picture's overflow but still lets it take taps, so a
-        // neighbour's art took the taps meant for the card beside it (Bat opened Horn)
+        // a tap counts on the card only (Bat opened Horn when a neighbour's art took the taps)
         .contentShape(shape)
         .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
         .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
@@ -183,8 +179,8 @@ struct PileCard: View {
             // text: 25 piles redrawn cost far less (#79)
             let deep = pile.count > 1
             shape.fill(Theme.ink)
+                .background(BakedShadow(corner: 6, opacity: 0.4, radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5))
                 .offset(x: deep ? 6 : 0, y: deep ? 9 : 0)
-                .shadow(color: .black.opacity(0.4), radius: deep ? 6 : 5, x: deep ? 9 : 3, y: deep ? 14 : 5)
             if deep {
                 ForEach((1...6).reversed(), id: \.self) { step in
                     shape.fill(step.isMultiple(of: 2) ? Theme.ink : Color(hex: 0xEDE2C6))
@@ -488,7 +484,7 @@ struct CostCoin: View {
                         .padding(size * 0.1))
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [Color(hex: 0xFFF1B8), Color(hex: 0xA8740C)],
                                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
-                    .shadow(color: .black.opacity(0.25), radius: 1.5, y: 2)
+                    .background(BakedShadow(corner: size / 2, opacity: 0.25, radius: 1.5, y: 2))
             }
             if let debt = card.dc {
                 Text("\(debt)")
@@ -527,7 +523,95 @@ struct PileCount: View {
             .background(Circle().fill(RadialGradient(colors: [Color(hex: 0x8A5E3C), Color(hex: 0x5A3B27)],
                                                      center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 20)))
             .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
-            .shadow(color: .black.opacity(0.4), radius: 2.5, y: 3)
+            .background(BakedShadow(corner: 14, opacity: 0.4, radius: 2.5, y: 3))
+    }
+}
+
+/// A drop shadow of a known outline (a card's rounded rectangle, a coin's circle), drawn once by Core Animation into
+/// a stretchable picture and laid behind the shape: it looks like SwiftUI's `.shadow`, which measures the outline from
+/// the drawn content in an offscreen pass on every frame (owner's iPhone 15: about 190 a frame on the table, 2026-12-21).
+/// A picture, not a UIView: one UIView per pile cost the main thread as much as it saved the GPU.
+struct BakedShadow: View {
+    var corner: CGFloat
+    var opacity: Float
+    var radius: CGFloat
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+
+    var body: some View {
+        let baked = Self.baked(corner: corner, opacity: opacity, radius: radius)
+        let inset = baked.margin + baked.corner
+        Image(uiImage: baked.image)
+            .resizable(capInsets: EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset))
+            .padding(-baked.margin)
+            .offset(x: x, y: y)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    struct Baked {
+        let image: UIImage
+        let margin: CGFloat
+        let corner: CGFloat
+    }
+
+    @MainActor private static var cache: [String: Baked] = [:]
+
+    /// The shadow of a rounded square with this corner, with room around it for the blur; its middle stretches.
+    @MainActor static func baked(corner: CGFloat, opacity: Float, radius: CGFloat) -> Baked {
+        let corner = max(0, corner.rounded(.up)), key = "\(corner)|\(opacity)|\(radius)"
+        if let hit = cache[key] { return hit }
+        // the square is wide enough that the blur from one side doesn't reach the other: its edges fade as a whole card's do
+        let margin = (radius * 3).rounded(.up), side = corner * 2 + margin * 2, canvas = side + margin * 2
+        // drawn at 3x with a pixel scale of 1, so the shadow's offset and blur (which ignore the scaling) are in pixels;
+        // the shape itself is drawn off the picture to the left and only its shadow is moved in: the picture holds the
+        // shadow alone, so a shadow set lower never shows a dark core below the card (layer.render draws no shadows)
+        let pixels: CGFloat = 3, format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: canvas * pixels, height: canvas * pixels), format: format)
+        let drawn = renderer.image { context in
+            let cg = context.cgContext, shift = canvas * pixels
+            cg.setShadow(offset: CGSize(width: shift, height: 0), blur: radius * 2 * pixels,
+                         color: UIColor.black.withAlphaComponent(CGFloat(opacity)).cgColor)
+            cg.addPath(UIBezierPath(roundedRect: CGRect(x: margin * pixels - shift, y: margin * pixels, width: side * pixels,
+                                                        height: side * pixels), cornerRadius: corner * pixels).cgPath)
+            cg.setFillColor(UIColor.black.cgColor)
+            cg.fillPath()
+        }
+        let image = drawn.cgImage.map { UIImage(cgImage: $0, scale: pixels, orientation: .up) } ?? drawn
+        let baked = Baked(image: image, margin: margin, corner: corner)
+        cache[key] = baked
+        return baked
+    }
+}
+
+/// A card's art: the picture filling the box, cut to it, drawn in one canvas. `.clipped()` on the picture made every
+/// card's art an offscreen pass on every frame; a canvas cuts it while drawing, once.
+private struct ArtCanvas: View {
+    let photo: UIImage
+    /// Landscape cards keep the top of the whole picture; others the middle of their art.
+    let top: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = max(size.width / photo.size.width, size.height / photo.size.height)
+            let drawn = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+            let origin = CGPoint(x: (size.width - drawn.width) / 2, y: top ? 0 : (size.height - drawn.height) / 2)
+            context.clip(to: Path(CGRect(origin: .zero, size: size)))
+            context.draw(Image(uiImage: photo), in: CGRect(origin: origin, size: drawn))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A blocked pile, dimmed as one card so the stack and shadow card under it do not show through; only then grouped,
+/// since a group is drawn offscreen on every frame.
+private struct Dimmed: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.compositingGroup().opacity(0.4) } else { content }
     }
 }
 

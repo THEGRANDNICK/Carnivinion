@@ -123,9 +123,10 @@ struct KingdomTable: View {
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: 8) {
-                (Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold)))
-                    .foregroundStyle(Color(hex: 0xFFF1D6))
-                    .shadow(color: Color(hex: 0x3C230F).opacity(0.8), radius: 0, y: 1)
+                let label = Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold))
+                label.foregroundStyle(Color(hex: 0xFFF1D6))
+                    // its hard shadow as a dark copy set 1 pt lower: a `.shadow` is drawn offscreen on every frame
+                    .background(label.foregroundStyle(Color(hex: 0x3C230F).opacity(0.8)).offset(y: 1).accessibilityHidden(true))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if players { PlayerStepper() }
@@ -233,7 +234,9 @@ struct TableTop: View {
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0x3C230F).opacity(0.55), lineWidth: 3))
         .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.woodMid, lineWidth: 6).padding(-6))
         .background {
-            RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid).padding(-6).shadow(color: .black.opacity(0.3), radius: 14, y: 14)
+            // the table's shadow from its known outline: as `.shadow` it blurred the whole table offscreen on every frame
+            RoundedRectangle(cornerRadius: 21).fill(Theme.woodMid)
+                .background(PathShadow(corner: 21, opacity: 0.3, radius: 14, y: 14)).padding(-6)
         }
     }
 }

@@ -85,7 +85,10 @@ struct KingdomTable: View {
             HStack(spacing: 6) {
                 // three at most; the rest behind "+n"
                 // on dark wood: the box colour, light, with a dark rim (owner)
-                ForEach(boxes.prefix(3), id: \.self) { RoofEmblem(box: $0, size: 28, wash: 0.6) }
+                ForEach(boxes.prefix(3), id: \.self) {
+                    // each emblem keeps its own soft shadow on the wood (three small passes, not the whole sign's eight)
+                    RoofEmblem(box: $0, size: 28, wash: 0.6).shadow(color: .black.opacity(0.4), radius: 2, y: 2)
+                }
                 if boxes.count > 3 { MoreBoxes(boxes: Array(boxes.dropFirst(3))) }
             }
             .padding(.horizontal, 6)

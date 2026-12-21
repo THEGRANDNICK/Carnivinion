@@ -565,7 +565,8 @@ struct BakedShadow: View {
     @MainActor static func baked(corner: CGFloat, opacity: Float, radius: CGFloat) -> Baked {
         let corner = max(0, corner.rounded(.up)), key = "\(corner)|\(opacity)|\(radius)"
         if let hit = cache[key] { return hit }
-        let margin = (radius * 3).rounded(.up), side = corner * 2 + 2, canvas = side + margin * 2
+        // the square is wide enough that the blur from one side doesn't reach the other: its edges fade as a whole card's do
+        let margin = (radius * 3).rounded(.up), side = corner * 2 + margin * 2, canvas = side + margin * 2
         // drawn at 3x with a pixel scale of 1, so the shadow's offset and blur (which ignore the scaling) are in pixels;
         // the shape itself is drawn off the picture to the left and only its shadow is moved in: the picture holds the
         // shadow alone, so a shadow set lower never shows a dark core below the card (layer.render draws no shadows)

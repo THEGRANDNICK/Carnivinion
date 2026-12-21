@@ -19,7 +19,7 @@ final class BakedShadowTests: XCTestCase {
     func testShadowIsBakedAroundTheShape() throws {
         let baked = BakedShadow.baked(corner: 6, opacity: 0.4, radius: 5)
         let size = baked.image.size
-        XCTAssertEqual(size.width, 6 * 2 + 2 + baked.margin * 2)
+        XCTAssertEqual(size.width, 6 * 2 + baked.margin * 4)
         // under the shape the shadow is dense, just outside it soft, at the picture's corner nothing
         // under the shape: the shadow's own density, no dark core (it would show below a card when set lower)
         let middle = try alpha(baked.image, size.width / 2, size.height / 2)

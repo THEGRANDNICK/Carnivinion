@@ -319,7 +319,8 @@ struct FairTabBar: View {
         .background(alignment: .top) {
             Theme.surface.overlay(alignment: .top) { Theme.wood.frame(height: 3) }.ignoresSafeArea(edges: [.bottom, .horizontal])
         }
-        .shadow(color: Color(hex: 0x23214A).opacity(0.08), radius: 9, y: -6)
+        // the bar's shadow baked from its edge: a `.shadow` here gave every icon and label its own offscreen shadow
+        .background(BakedShadow(corner: 0, opacity: 0.08, radius: 9, y: -6))
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: model.tab)
     }
 

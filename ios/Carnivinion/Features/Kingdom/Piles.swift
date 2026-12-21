@@ -118,18 +118,14 @@ struct PileCard: View {
                 .padding(.horizontal, max(3, width * 0.09))
                 .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, minHeight: height * 0.18)
-                .background(Stripes(colours: band, width: width / Double(band.count)))
+                .background(Stripes(colours: band, width: width / Double(band.count), top: 6))
             ZStack {
                 // the type shows in the name band only (#33): the art stays cream, so three small piles a row stay calm
                 if let photo = picture(card) {
                     // only the art of the player's own picture (its name and text are on the pile already),
                     // filling the art box; the box emblem small on the right; a tap shows the whole picture
                     // landscape cards keep the whole picture, kept to the top: their art sits differently
-                    Color.clear.overlay(alignment: wide ? .top : .center) {
-                        Image(uiImage: wide ? photo : Self.art(of: photo)).resizable().scaledToFill()
-                            .allowsHitTesting(false)   // its overflow, clipped away, must not take a neighbour's taps
-                    }
-                        .clipped()
+                    ArtCanvas(photo: wide ? photo : Self.art(of: photo), top: wide)
                         .overlay(alignment: .topTrailing) {
                             // a box photo has no symbol: it stays the small round emblem in the corner
                             if let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) == nil {
@@ -140,13 +136,13 @@ struct PileCard: View {
                     Emblem(box: box, size: width * 0.44, tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
+                        .frame(maxHeight: .infinity).clipped()   // a rare wide pile: kept inside its art box
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(hex: 0xE9DFC6))
             .overlay(alignment: .top) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
-            .clipped()
             // the types on one line with dashes; if that does not fit, one type a line without them (no dash starting a line)
             ViewThatFits(in: .horizontal) {
                 typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
@@ -168,13 +164,13 @@ struct PileCard: View {
                 }
         }
         .frame(width: width, height: height)
-        .background(Theme.paper)
+        // no clipping of the card: the paper is a rounded shape, the band rounds its own top corners and the picture
+        // is cut in its canvas; a clip was drawn offscreen for each part of every card on every frame (iPhone 15, 2026-12-21)
+        .background(shape.fill(Theme.paper))
         .overlay(alignment: .bottomLeading) {
             if let card { CostCoin(card: card, size: coin).padding(2) }
         }
-        .clipShape(shape)
-        // a tap counts on the card only: clipping hides a wide picture's overflow but still lets it take taps, so a
-        // neighbour's art took the taps meant for the card beside it (Bat opened Horn)
+        // a tap counts on the card only (Bat opened Horn when a neighbour's art took the taps)
         .contentShape(shape)
         .overlay(shape.strokeBorder(Theme.ink, lineWidth: 1.5))
         .overlay { if lock == .locked { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.red, lineWidth: 3).padding(-3.5) } }
@@ -586,6 +582,26 @@ struct BakedShadow: View {
         let baked = Baked(image: image, margin: margin, corner: corner)
         cache[key] = baked
         return baked
+    }
+}
+
+/// A card's art: the picture filling the box, cut to it, drawn in one canvas. `.clipped()` on the picture made every
+/// card's art an offscreen pass on every frame; a canvas cuts it while drawing, once.
+private struct ArtCanvas: View {
+    let photo: UIImage
+    /// Landscape cards keep the top of the whole picture; others the middle of their art.
+    let top: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = max(size.width / photo.size.width, size.height / photo.size.height)
+            let drawn = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+            let origin = CGPoint(x: (size.width - drawn.width) / 2, y: top ? 0 : (size.height - drawn.height) / 2)
+            context.clip(to: Path(CGRect(origin: .zero, size: size)))
+            context.draw(Image(uiImage: photo), in: CGRect(origin: origin, size: drawn))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

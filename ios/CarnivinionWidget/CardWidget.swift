@@ -105,8 +105,8 @@ struct SelectCardIntent: WidgetConfigurationIntent {
     @Parameter(title: LocalizedStringResource("wEditions")) var editions: [EditionEntity]?
 
     static var parameterSummary: some ParameterSummary {
-        When(\.$random, .equalTo, true) {
-            When(\.$source, .equalTo, .editions) {
+        When(\SelectCardIntent.$random, .equalTo, true) {
+            When(\SelectCardIntent.$source, .equalTo, CardSource.editions) {
                 Summary { \.$random; \.$source; \.$editions; \.$pace }
             } otherwise: {
                 Summary { \.$random; \.$source; \.$pace }

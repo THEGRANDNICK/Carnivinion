@@ -596,6 +596,23 @@
         }
       }
     },
+    "assetsBg": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt im Hintergrund – du kannst Carnivinion solange verlassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading in the background – you can leave Carnivinion meanwhile."
+          }
+        }
+      }
+    },
     "assetsCheck": {
       "extractionState": "manual",
       "localizations": {

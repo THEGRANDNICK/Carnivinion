@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct CarnivinionApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model: AppModel
     @State private var flow: DrawFlow
     @State private var assets = Assets()
@@ -29,6 +30,15 @@ struct CarnivinionApp: App {
                     if splash { SplashView { splash = false; model.splashDone = true } }
                 }
         }
+    }
+}
+
+/// iOS wakes the app when picture-pack downloads finished while it was away (`PackDownloads`).
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        PackDownloads.shared.finishEvents = completionHandler
+        _ = PackDownloads.shared.session   // joins the session again, so its events arrive
     }
 }
 
@@ -70,7 +80,19 @@ struct RootView: View {
             let screen = UIScreen.main.bounds.height
             keyboard = !end.isEmpty && end.maxY >= screen - 1 && end.minY < screen - 100
         }
-        .onChange(of: phase) { if phase == .active { keyboard = false } }
+        .onChange(of: phase, initial: true) {
+            guard phase == .active else { return }
+            keyboard = false
+            // picture packs that arrived while the app was away or ended; a running load imports its own
+            _ = PackDownloads.shared.session
+            if friends.progress == nil, !PackDownloads.waiting().isEmpty {
+                Task {
+                    let done = await friends.importWaiting(model, assets: assets)
+                    FairAudio.shared.fanfare()
+                    model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
+                }
+            }
+        }
         .environment(\.lowScreen, low)
         .background(GeometryReader { geo in
             Color.clear.onChange(of: geo.size, initial: true) { low = geo.size.height < 600 || geo.size.width > geo.size.height }

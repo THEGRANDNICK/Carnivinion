@@ -83,7 +83,7 @@ struct FriendsPanel: View {
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
                 ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"])
                 : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsHint"))) {
-                if working {
+                if working || sync.progress != nil {   // a load started elsewhere goes on while this tab was away
                     loading
                 } else if sync.todo?.isEmpty != true {
                     // one tap: look for new pictures and load them
@@ -343,7 +343,7 @@ struct AssetOfferSheet: View {
             Text(sync.busy ?? t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             HStack(spacing: Theme.Space.s) {
-                if working {
+                if working || sync.progress != nil {
                     ProgressView(value: sync.progress ?? 0).tint(Theme.red).frame(maxWidth: 240)
                 } else {
                     Button(t("assetsLoad")) { Task { await load() } }
@@ -353,7 +353,6 @@ struct AssetOfferSheet: View {
             .buttonStyle(StallButtonStyle())
             .frame(maxWidth: .infinity)
         }
-        .interactiveDismissDisabled(working)
     }
 
     private func load() async {

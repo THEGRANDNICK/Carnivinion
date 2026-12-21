@@ -234,6 +234,7 @@ final class Assets {
     func remove(_ key: String) {
         try? FileManager.default.removeItem(at: url(key))
         keys.remove(key)
+        pending.remove(key)   // an import running now must not list it again
         revision += 1
         if key.hasPrefix("box:") || key.hasPrefix("icon:") { emblemRevision += 1 }
         cache.removeObject(forKey: key as NSString)
@@ -283,6 +284,7 @@ final class Assets {
     /// Single files or .zip archives, like the web's "Import pictures & rules".
     func importFiles(_ urls: [URL], names: AssetNames) async -> Report {
         var report = Report()
+        shown = .now
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }

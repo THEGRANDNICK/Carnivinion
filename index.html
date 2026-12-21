@@ -1884,6 +1884,7 @@ async function photoDel(tag){
   await idb('readwrite', st => st.delete(tag));
   if(PH.urls[tag]){ thumbDrop(PH.urls[tag]); URL.revokeObjectURL(PH.urls[tag]); }
   delete PH.urls[tag]; delete PH.size[tag];
+  if(TH.db) try{ await tdb('readwrite', st => st.delete(tag)); }catch(e){}
 }
 /* Small copies (640 px, the size the pictures had before the HQ packs) for the grids and the table: since the HQ
    packs the pictures are 900 px, and a grid of hundreds of them decoded twice the pixels and stuttered (2026-12-21).
@@ -1899,9 +1900,10 @@ async function thumbsLoad(){
   try{
     TH.db = TH.db || await new Promise((res, rej) => { const r = indexedDB.open('kr-thumbs', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     TH.have = {};
-    await new Promise((res, rej) => { const tx = TH.db.transaction('t','readonly'); const cur = tx.objectStore('t').openCursor();
+    await new Promise((res, rej) => { const tx = TH.db.transaction('t','readwrite'); const cur = tx.objectStore('t').openCursor();
       cur.onsuccess = () => { const c = cur.result; if(!c) return; const k = String(c.key), v = c.value, u = PH.urls[k];
         if(u && v && v.s === PH.size[k]){ TH.have[k] = true; if(v.b && !TH.url[u]) TH.url[u] = URL.createObjectURL(v.b); }
+        else if(!u) c.delete();   // its picture was deleted (also by an older page)
         c.continue(); };
       tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
   }catch(e){ TH.db = null; }
@@ -1914,11 +1916,11 @@ const thumbsMake = () => TH.run || (TH.run = (async () => {
     if(!thumbKey(k) || TH.have[k]) continue;
     again = true; TH.have[k] = true;   // also when it fails: tried again on the next visit, not in a loop now
     try{
-      const s = PH.size[k], blob = await idb('readonly', st => st.get(k)); if(!blob || blob.size !== s) continue;
+      const s = PH.size[k], u = PH.urls[k], blob = await idb('readonly', st => st.get(k)); if(!blob || blob.size !== s) continue;
       const bmp = await createImageBitmap(blob), big = Math.max(bmp.width, bmp.height) > 700; if(bmp.close) bmp.close();
       const b = big ? await shrink(blob, 640) : null;
       await tdb('readwrite', st => st.put({s, b}, k));
-      if(b && PH.size[k] === s && PH.urls[k] && !TH.url[PH.urls[k]]) TH.url[PH.urls[k]] = URL.createObjectURL(b);
+      if(b && PH.urls[k] === u && !TH.url[u]) TH.url[u] = URL.createObjectURL(b);   // not replaced meanwhile
     }catch(e){}
     await new Promise(r => setTimeout(r, 20));   // the page stays free for taps and scrolling
   } }
@@ -1926,10 +1928,11 @@ const thumbsMake = () => TH.run || (TH.run = (async () => {
 async function shrink(file, max=900){
   let src;
   try{ src = await createImageBitmap(file, {imageOrientation:'from-image'}); }
-  catch(e){ src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  catch(e){ src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(i.src); res(i); }; i.onerror = rej; i.src = URL.createObjectURL(file); }); }
   const w = src.width, h = src.height, k = Math.min(1, max / Math.max(w, h));
   const cv = document.createElement('canvas'); cv.width = Math.round(w*k); cv.height = Math.round(h*k);
   cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  if(src.close) src.close();   // a thousand of them in the background pass: freed now, not when the browser gets to it
   return await new Promise(res => cv.toBlob(res, 'image/jpeg', .82));
 }
 const norm = s => s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');

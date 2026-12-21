@@ -50,7 +50,7 @@ extension CardData {
         for entry in custom {
             let land = entry.t.contains { CustomCard.landscapeTypes.contains($0) }
             cards[entry.key] = Card(n: [entry.n, entry.n], d: [entry.d, entry.d], x: nil, t: entry.t.isEmpty ? ["Action"] : entry.t,
-                                    k: land ? "L" : "K", c: entry.c, p: nil, dc: nil, g: nil)
+                                    k: land ? "L" : "K", c: entry.c, p: nil, dc: nil, g: nil, q: nil)
             if !keys.contains(entry.key) { keys.append(entry.key) }
         }
         let box = Box(id: "custom", n: boxName, e: ["1": keys])

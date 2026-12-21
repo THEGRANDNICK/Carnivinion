@@ -27,7 +27,7 @@ const enDe = a => (Array.isArray(a) ? [a[0] ?? null, a[1] ?? null] : a);
 const cards = {};
 for (const [key, c] of Object.entries(DATA.cards)) {
   const o = { n: enDe(c.n), d: enDe(c.d), x: enDe(c.x), t: c.t, k: c.k };
-  for (const f of ['c', 'p', 'dc', 'g']) if (c[f] !== undefined) o[f] = c[f];
+  for (const f of ['c', 'p', 'dc', 'g', 'q']) if (c[f] !== undefined) o[f] = c[f];
   cards[key] = o;
 }
 const data = {

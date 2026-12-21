@@ -28,9 +28,17 @@ final class RandomizerTests: XCTestCase {
 
     func testCardDataLoads() {
         XCTAssertGreaterThan(data.cards.count, 800)
-        XCTAssertEqual(data.boxes.count, 18)
+        XCTAssertEqual(data.boxes.count, 19)
         XCTAssertGreaterThan(data.official.count, 200)
         XCTAssertTrue(data.official.contains { $0.colony })
+    }
+
+    /// Arcana's previewed cards can be drawn: seven kingdom cards and three Projects (owner 2026-12-21).
+    func testArcanaIsInTheDraw() {
+        let keys = data.cardKeys(inBox: "arcana")
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 7)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 3)
+        XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
     }
 
     func testEveryBoxCardExists() {

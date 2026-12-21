@@ -31,6 +31,13 @@ final class ShareCodeTests: XCTestCase {
         return k
     }
 
+    /// Cards added later (Arcana) are numbered after the older ones, so a code shared before keeps its cards.
+    func testCardsAddedLaterKeepOldCodes() {
+        let old = RandomizerTests.data.cards.filter { $0.value.q == nil }.keys.sorted()
+        XCTAssertEqual(Array(code.index.prefix(old.count)), old)
+        XCTAssertTrue(code.index.suffix(from: old.count).contains("Lab Rats"))
+    }
+
     func testTheSameBinaryCodeAsTheWebsite() {
         XCTAssertEqual(code.encode(witch), "gAAAtLyUIcUNpuDUshKOZZlJAVOKABVs")
         XCTAssertEqual(code.encode(rising), "gDkAFDHBiQUKhAQYHYJQVtJ5DushFBECjV0rxXaHcGIBIA")

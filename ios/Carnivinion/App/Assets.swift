@@ -188,7 +188,8 @@ final class Assets {
         return saved
     }
 
-    /// The card pictures, 720 pixels long (sharp on a medium widget, HQ packs 2026-12-21; was 300), into the app group for the Card widget (#36); removed ones go there too.
+    /// The card pictures, 720 px long (sharp on a medium widget; 300 before the HQ packs), into the app group for the
+    /// Card widget (#36); removed ones go there too.
     /// `emblems` are the boxes' emblems as the table draws them from the player's pictures (PNG by box id), so the
     /// widget shows the same ones.
     /// The emblems the widget has are older than the box pictures.
@@ -208,11 +209,13 @@ final class Assets {
             try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
             var changed = false
             let there = Set((try? manager.contentsOfDirectory(atPath: folder.path)) ?? [])
+            // copies made at 300 px before this marker existed are made again once, at 720 px
+            let marker = "side-720", again = !there.contains(marker)
             for (key, source) in sources {
                 let file = CardWidgetDeck.pictureFile(key, in: folder)
                 let newer = (try? source.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
                 let made = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-                guard !there.contains(file.lastPathComponent) || newer > made,
+                guard again || !there.contains(file.lastPathComponent) || newer > made,
                       let data = try? Data(contentsOf: source), let small = Self.shrink(data, max: 720) else { continue }
                 changed = (try? small.write(to: file, options: .atomic)) != nil || changed
             }
@@ -221,12 +224,13 @@ final class Assets {
                 guard (try? Data(contentsOf: file)) != png else { continue }
                 changed = (try? png.write(to: file, options: .atomic)) != nil || changed
             }
-            let wanted = Set(sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent }
+            let wanted = Set([marker] + sources.keys.map { CardWidgetDeck.pictureFile($0, in: folder).lastPathComponent }
                              + emblems.keys.map { CardWidgetDeck.emblemFile($0, in: folder).lastPathComponent })
             for name in there.subtracting(wanted) where !(keepEmblems && name.hasPrefix("emblem%3A")) {
                 try? manager.removeItem(at: folder.appendingPathComponent(name))
                 changed = true
             }
+            if again { manager.createFile(atPath: folder.appendingPathComponent(marker).path, contents: nil) }
             return changed
         }.value
         if changed { WidgetCenter.shared.reloadTimelines(ofKind: "card") }

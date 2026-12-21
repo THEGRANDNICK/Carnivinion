@@ -7,10 +7,12 @@ final class BakedShadowTests: XCTestCase {
     private func alpha(_ image: UIImage, _ x: CGFloat, _ y: CGFloat) throws -> CGFloat {
         let cg = try XCTUnwrap(image.cgImage)
         var pixel: [UInt8] = [0, 0, 0, 0]
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue
         let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info))
         let scale = image.scale
-        context.draw(cg, in: CGRect(x: -x * scale, y: -(CGFloat(cg.height) - y * scale), width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        let width = CGFloat(cg.width), height = CGFloat(cg.height)
+        context.draw(cg, in: CGRect(x: -x * scale, y: -(height - y * scale), width: width, height: height))
         return CGFloat(pixel[3]) / 255
     }
 

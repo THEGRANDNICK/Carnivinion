@@ -92,8 +92,8 @@ struct CardWidgetDeckTests {
         await assets.shareWithWidget(folder, emblems: [:])
         let file = CardWidgetDeck.pictureFile("Village", in: folder)
         let shared = try #require(UIImage(contentsOfFile: file.path))
-        #expect(max(shared.size.width, shared.size.height) <= 300)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [file.lastPathComponent])
+        #expect(max(shared.size.width, shared.size.height) == 720)   // sharp on a medium widget, not the old 300
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == [file.lastPathComponent, "side-720"])
         assets.remove("Village")
         await assets.shareWithWidget(folder, emblems: [:])
         #expect(!FileManager.default.fileExists(atPath: file.path))
@@ -119,7 +119,7 @@ struct CardWidgetDeckTests {
         let file = CardWidgetDeck.emblemFile("dominion", in: folder)
         #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == Set([
             file.lastPathComponent, CardWidgetDeck.emblemFile("menagerie", in: folder).lastPathComponent,
-            CardWidgetDeck.pictureFile("Village", in: folder).lastPathComponent]))
+            CardWidgetDeck.pictureFile("Village", in: folder).lastPathComponent, "side-720"]))
         let shared = try #require(UIImage(contentsOfFile: file.path)?.cgImage)
         #expect(shared.width == 168)   // drawn at the widget's 56 points, 3×
         let revision = assets.revision

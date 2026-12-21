@@ -2497,7 +2497,7 @@ function renderBoxes(){
         return `<button class="boxtile${on?' on':''}${chosen.length && !on?' dim':''}" data-bx="${id}" aria-pressed="${on}" style="--tint:${(EMB[id]||['#7A5236'])[0]}">${emblem(id,'')}<b>${esc(boxName(id))}</b>${on?'<i class="tick" aria-hidden="true">✓</i>':''}</button>`; }).join('')}</div>
       <p style="text-align:center;margin-top:10px"><button class="btn small" data-tab="settings">${t('myBoxes')} ▸</button></p>`;
     return; }
-  v.innerHTML = `<h2 class="big">${man?t('q2m'):t('q2')}</h2><p class="lead">${man?t('q2ml'):`${n} ${t('q2l')}`}</p>${busy ? '' : modeChip()}
+  v.innerHTML = `<h2 class="big">${man?t('q2m'):t('q2')}</h2><p class="lead">${man?t('q2ml'):`${Math.max(n, chosen.length)} ${t('q2l')}`}</p>${busy ? '' : modeChip()}
     <div class="picked" id="picked">${chosen.map(id=>`<span class="pickedbox">${emblem(id,'')}${esc(boxName(id))}</span>`).join('')}</div>
     <div class="booth wide"><span class="pflag l"></span><span class="pflag r"></span><div class="roof"></div><div class="valance"></div><span class="pole l"></span><span class="pole r"></span>
     <div class="boothin"><div class="boxgrid cans ${chosen.length&&!busy&&!man?'done':''} ${man?'manual':''}" id="boxgrid">${pyramids(owned).map(p=>`<div class="pyr">${p.map(tier=>`<div class="tier">${tier.map(id=>`<button class="bx can ${chosen.includes(id)?'chosen':''}" data-bx="${id}" ${man?`aria-pressed="${chosen.includes(id)}"`:'tabindex="-1"'} aria-label="${esc(boxName(id))}"><span class="cb">${emblem(id,'')}</span></button>`).join('')}</div>`).join('')}<div class="shelf"></div></div>`).join('')}</div></div>
@@ -2507,7 +2507,9 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 async function drawBoxes(){
   if(busy) return;
   const owned = ownedBoxes(); const n = Math.min(ST.flow.n||1, owned.length);
-  const result = shuffle(owned).slice(0,n);
+  // a draw too small for ten kingdom cards (Arcana alone, a preview box) takes the next box too, as in the iOS app
+  const sh = shuffle(owned); let m = n; while(m < sh.length && poolFor(sh.slice(0,m)).K.length < 10) m++;
+  const result = sh.slice(0,m);
   SKIP = false; busy = true; ST.flow.boxes = null; renderBoxes(); renderActionbar(); renderSteps();
   const grid = document.getElementById('boxgrid'), picked = document.getElementById('picked');
   const el = id => grid.querySelector(`[data-bx="${id}"]`);

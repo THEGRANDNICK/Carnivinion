@@ -79,17 +79,22 @@ final class RandomizerTests: XCTestCase {
 
     // MARK: dealing
 
+    /// The wheel landing on 1 with Arcana (five kingdom cards) drawn alone: another box joins, so Go deals (owner 2026-12-21).
+    func testASmallBoxGetsCompany() throws {
+        for seed in 1...40 {
+            var engine = engine({ $0.owned = ["arcana", "dominion"] }, seed: UInt64(seed))
+            let boxes = engine.drawBoxes(1)
+            XCTAssertGreaterThanOrEqual(Set(engine.pool(boxes).kingdom).count, 10)
+            XCTAssertNoThrow(try engine.deal(boxes: boxes))
+        }
+    }
+
     func testEveryModeDealsValidKingdoms() throws {
         for mode in GameMode.ids {
             var engine = self.engine({ $0.mode = mode }, seed: UInt64(mode.count))
             for _ in 0..<150 {
                 let count = Int.random(in: 1...3, using: &engine.rng)
                 let boxes = engine.drawBoxes(count)
-                // Arcana alone has only five kingdom cards: that draw is refused with notEnough, not dealt
-                if Set(engine.pool(boxes).kingdom).count < 10 {
-                    XCTAssertThrowsError(try engine.deal(boxes: boxes)) { XCTAssertEqual($0 as? DealError, .notEnough) }
-                    continue
-                }
                 let (kingdom, note) = try engine.deal(boxes: boxes)
                 // two recommended kingdoms (Approaching Army) list an eleventh pile
                 XCTAssertEqual(Set(kingdom.supply).count, kingdom.supply.count, mode)

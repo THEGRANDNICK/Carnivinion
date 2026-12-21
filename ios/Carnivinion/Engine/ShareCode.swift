@@ -8,13 +8,14 @@ struct ShareCode {
     let position: [String: Int]
     let boxes: [String]
 
-    init(cards: some Collection<String>, boxes: [String]) {
-        index = cards.sorted()
+    /// `added`: a card's `q`, so cards added later come after the older ones and codes already shared keep their cards.
+    init(cards: some Collection<String>, boxes: [String], added: (String) -> Int = { _ in 0 }) {
+        index = cards.sorted { (added($0), $0) < (added($1), $1) }
         position = Dictionary(uniqueKeysWithValues: index.enumerated().map { ($1, $0) })
         self.boxes = boxes
     }
 
-    init(data: CardData) { self.init(cards: data.cards.keys, boxes: data.boxes.map(\.id)) }
+    init(data: CardData) { self.init(cards: data.cards.keys, boxes: data.boxes.map(\.id)) { data.cards[$0]?.q ?? 0 } }
 
     private static let bits = 11
 

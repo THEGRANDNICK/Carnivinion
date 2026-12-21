@@ -156,6 +156,16 @@ struct FairHeader: View {
                     .accessibilityLabel(t("toWheel"))
                     .accessibilityIdentifier("headerWheel")
             }
+            // and on the wheel the expansion grid is one tap back (owner 2026-12-21)
+            if model.tab == .kingdom, flow.stage == .wheel, !flow.busy {
+                Button { flow.startManual() } label: {
+                    stall(Image(systemName: "shippingbox.fill").font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Theme.redText).padding(.top, 3))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t("st2"))
+                .accessibilityIdentifier("headerBoxes")
+            }
             // "Selbst wählen" left the header: it is in "Mehr" already (owner 2026-12-19)
             // on the Podium: share the scores and the games played, in reach at the top (owner 2026-12-19)
             if model.tab == .podium {

@@ -11,6 +11,7 @@ struct Card: Decodable {
     let p: Int?        // potion in the cost
     let dc: Int?       // debt in the cost
     let g: String?     // group (split pile, Heirloom, Prizes …), see CardData.groups
+    let q: Int?        // added later (1, 2 …): numbered after the older cards in share codes, so old codes keep their cards
 
     var coins: Int { Int((c ?? "").prefix(while: \.isNumber)) ?? 0 }
     /// Same order as the web app: coins, then debt, then potion.

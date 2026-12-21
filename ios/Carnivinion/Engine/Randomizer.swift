@@ -90,8 +90,12 @@ struct Randomizer<G: RandomNumberGenerator> {
         return low...high
     }
 
+    /// A draw too small for ten kingdom cards (Arcana alone, a preview box) takes the next box too, so it can be dealt.
     mutating func drawBoxes(_ count: Int) -> [String] {
-        Array(ownedBoxes().shuffled(using: &rng).prefix(count))
+        let shuffled = ownedBoxes().shuffled(using: &rng)
+        var n = min(count, shuffled.count)
+        while n < shuffled.count, Set(pool(Array(shuffled.prefix(n))).kingdom).count < 10 { n += 1 }
+        return Array(shuffled.prefix(n))
     }
 
     // MARK: seen rotation

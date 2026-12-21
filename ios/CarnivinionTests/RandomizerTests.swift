@@ -28,9 +28,19 @@ final class RandomizerTests: XCTestCase {
 
     func testCardDataLoads() {
         XCTAssertGreaterThan(data.cards.count, 800)
-        XCTAssertEqual(data.boxes.count, 18)
+        XCTAssertEqual(data.boxes.count, 19)
         XCTAssertGreaterThan(data.official.count, 200)
         XCTAssertTrue(data.official.contains { $0.colony })
+    }
+
+    /// Arcana's previewed cards can be drawn: five kingdom cards, Witch's Apprentice's two starting cards
+    /// (Witch's Tower, Herb Garden – not in the supply) and three Projects (owner 2026-12-21).
+    func testArcanaIsInTheDraw() {
+        let keys = data.cardKeys(inBox: "arcana")
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 5)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 2)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 3)
+        XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
     }
 
     func testEveryBoxCardExists() {
@@ -68,6 +78,16 @@ final class RandomizerTests: XCTestCase {
     }
 
     // MARK: dealing
+
+    /// The wheel landing on 1 with Arcana (five kingdom cards) drawn alone: another box joins, so Go deals (owner 2026-12-21).
+    func testASmallBoxGetsCompany() throws {
+        for seed in 1...40 {
+            var engine = engine({ $0.owned = ["arcana", "dominion"] }, seed: UInt64(seed))
+            let boxes = engine.drawBoxes(1)
+            XCTAssertGreaterThanOrEqual(Set(engine.pool(boxes).kingdom).count, 10)
+            XCTAssertNoThrow(try engine.deal(boxes: boxes))
+        }
+    }
 
     func testEveryModeDealsValidKingdoms() throws {
         for mode in GameMode.ids {

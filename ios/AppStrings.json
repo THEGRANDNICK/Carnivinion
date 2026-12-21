@@ -1,7 +1,6 @@
 {
   "showQR": ["Show QR code", "QR-Code zeigen"],
   "themeFewN": ["Only {n} cards fit the game mode – {m} others fill the kingdom up to 10.", "Nur {n} Karten passen zum Spielmodus – {m} andere füllen das Königreich auf 10 auf."],
-  "soonBox": ["Coming in 2027 – not in the draw yet", "Erscheint 2027 – noch nicht in der Ziehung"],
   "bmScanLead": ["Hold the camera over the cards one after another.", "Halte die Kamera nacheinander über die Karten."],
   "bmTake": ["Use as Black Market deck", "Als Schwarzmarkt-Stapel nehmen"],
   "syncJoinScan": ["Is someone in your group connected already? Scan the sync QR code on their device (Options › Podium).", "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Podium)."],

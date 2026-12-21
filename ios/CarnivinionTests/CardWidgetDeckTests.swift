@@ -20,14 +20,42 @@ struct CardWidgetDeckTests {
         #expect(deck.search("").count == 4)
     }
 
-    @Test func theAppWritesTheOwnedKingdomCards() throws {
+    /// The phone's keyboard types a curly apostrophe: "Witch’s" still finds Witch's Apprentice.
+    @Test func aCurlyApostropheFindsTheCard() {
+        let deck = CardWidgetDeck(cards: [card("Witch's Apprentice", "Witch's Apprentice", "Hexenlehrling")])
+        #expect(deck.search("Witch\u{2019}s").map(\.key) == ["Witch's Apprentice"])
+    }
+
+    /// Every expansion's cards, owned or not, so the widget can show Arcana without owning it.
+    @Test func theAppWritesTheKingdomCardsOfEveryExpansion() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let model = AppModel(data: RandomizerTests.data, directory: dir)
         model.settings.owned = ["dominion"]
         let deck = model.widgetDeck
         #expect(deck.card("Village") != nil && deck.search("Dorf").contains { $0.key == "Village" })
-        #expect(deck.cards.allSatisfy { model.data.cardKeys(inBox: "dominion").contains($0.key) })
+        let arcana = model.data.cardKeys(inBox: "arcana").filter { model.data.cards[$0]?.k == "K" }
+        #expect(!arcana.isEmpty && arcana.allSatisfy { deck.card($0) != nil })
+        #expect(deck.boxes?.contains { $0.id == "arcana" } == true && deck.boxes?.contains { $0.id == "dominion" } == true)
+        #expect(deck.only(boxes: ["arcana"]).cards.allSatisfy { $0.box == "arcana" })
+    }
+
+    @Test func chosenExpansionsLimitTheRandomCard() {
+        var deck = self.deck
+        deck.cards[0].box = "arcana"
+        deck.boxes = [.init(id: "dominion", name: "Dominion"), .init(id: "arcana", name: "Arcana")]
+        let arcana = deck.only(boxes: ["arcana"])
+        #expect(arcana.cards.map(\.key) == ["Village"] && arcana.boxes?.map(\.id) == ["arcana"])
+        #expect((0..<8).allSatisfy { arcana.random(step: $0)?.key == "Village" })
+        #expect(deck.only(boxes: []).cards.count == 4)            // none chosen: every card
+        #expect(deck.only(boxes: ["seaside"]).cards.count == 4)   // no cards there: every card
+    }
+
+    /// A deck file from the app before this change has no expansions and still opens.
+    @Test func anOlderDeckFileStillReads() throws {
+        let old = #"{"cards":[{"key":"Village","name":"Dorf","names":["Village","Dorf"],"cost":"3","potion":0,"debt":0,"types":"Aktion","box":"dominion","text":""}]}"#
+        let deck = try JSONDecoder().decode(CardWidgetDeck.self, from: Data(old.utf8))
+        #expect(deck.cards.count == 1 && deck.boxes == nil)
     }
 
     @Test func theRandomCardStaysWithinAStepAndChangesAtTheNext() {

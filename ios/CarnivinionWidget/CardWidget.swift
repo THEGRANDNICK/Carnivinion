@@ -2,7 +2,8 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// One card on the home screen (#29): picked in the edit sheet, or a random one that changes at the chosen pace.
+/// One card on the home screen (#29): picked in the edit sheet, or a random one, from all cards or chosen expansions,
+/// that changes at the chosen pace.
 struct CardWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "card", intent: SelectCardIntent.self, provider: CardProvider()) { entry in
@@ -46,6 +47,40 @@ struct CardQuery: EntityStringQuery {
     func suggestedEntities() async throws -> [CardEntity] { deck.cards.map(CardEntity.init) }
 }
 
+/// An expansion to draw the random card from.
+struct EditionEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("wEditions"))
+    static let defaultQuery = EditionQuery()
+
+    var id: String
+    var name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+
+    init(_ box: CardWidgetDeck.Box) { (id, name) = (box.id, box.name) }
+}
+
+struct EditionQuery: EntityQuery {
+    private var boxes: [CardWidgetDeck.Box] { CardWidgetDeck.read()?.boxes ?? [] }
+
+    func entities(for identifiers: [String]) async throws -> [EditionEntity] {
+        identifiers.compactMap { id in boxes.first { $0.id == id } }.map(EditionEntity.init)
+    }
+
+    func suggestedEntities() async throws -> [EditionEntity] { boxes.map(EditionEntity.init) }
+}
+
+/// Where a random card comes from: every card, or only the chosen expansions.
+enum CardSource: String, AppEnum {
+    case all, editions
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("wFrom"))
+    static let caseDisplayRepresentations: [CardSource: DisplayRepresentation] = [
+        .all: DisplayRepresentation(title: LocalizedStringResource("wFromAll")),
+        .editions: DisplayRepresentation(title: LocalizedStringResource("wFromEditions")),
+    ]
+}
+
 enum CardPace: String, AppEnum {
     case hourly, threeHours, daily
 
@@ -66,10 +101,16 @@ struct SelectCardIntent: WidgetConfigurationIntent {
     @Parameter(title: LocalizedStringResource("wRandom"), default: true) var random: Bool
     @Parameter(title: LocalizedStringResource("wCard")) var card: CardEntity?
     @Parameter(title: LocalizedStringResource("wPace"), default: .daily) var pace: CardPace
+    @Parameter(title: LocalizedStringResource("wFrom"), default: .all) var source: CardSource
+    @Parameter(title: LocalizedStringResource("wEditions")) var editions: [EditionEntity]?
 
     static var parameterSummary: some ParameterSummary {
-        When(\.$random, .equalTo, true) {
-            Summary { \.$random; \.$pace }
+        When(\SelectCardIntent.$random, .equalTo, true) {
+            When(\SelectCardIntent.$source, .equalTo, CardSource.editions) {
+                Summary { \.$random; \.$source; \.$editions; \.$pace }
+            } otherwise: {
+                Summary { \.$random; \.$source; \.$pace }
+            }
         } otherwise: {
             Summary { \.$random; \.$card }
         }
@@ -101,10 +142,11 @@ struct CardProvider: AppIntentTimelineProvider {
     }
 
     private func entries(for configuration: SelectCardIntent, from date: Date, count: Int) -> [CardEntry] {
-        let deck = CardWidgetDeck.read() ?? CardWidgetDeck()
+        var deck = CardWidgetDeck.read() ?? CardWidgetDeck()
         guard configuration.random else {
             return [CardEntry(date: date, card: configuration.card.flatMap { deck.card($0.id) } ?? deck.random(step: 0))]
         }
+        if configuration.source == .editions { deck = deck.only(boxes: (configuration.editions ?? []).map(\.id)) }
         let pace = configuration.pace.pace
         var entries = [CardEntry(date: date, card: deck.random(step: CardWidgetDeck.step(at: date, pace: pace)))]
         var next = CardWidgetDeck.nextChange(after: date, pace: pace)

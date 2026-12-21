@@ -58,6 +58,7 @@ final class FriendsSync {
     }
 
     func disconnect(_ model: AppModel) {
+        PackDownloads.shared.cancel()
         Self.token = nil
         model.settings.syncRepo = ""
         model.settings.syncAssets = [:]
@@ -305,7 +306,9 @@ final class FriendsSync {
     /// Downloads and imports each file (web `assetDownload`). The downloads go on when the app is left
     /// (`PackDownloads`); what arrived is imported even when another file failed. Nil on failure.
     func load(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int)? {
-        let files = todo ?? [], all = Double(max(1, files.reduce(0) { $0 + $1.size }))
+        while importing { try? await Task.sleep(for: .milliseconds(200)) }   // what it imports is not loaded again
+        let files = (todo ?? []).filter { model.settings.syncAssets[$0.path] != $0.sha }
+        let all = Double(max(1, files.reduce(0) { $0 + $1.size }))
         let shas = Set(files.map(\.sha)), downloads = PackDownloads.shared
         progress = 0
         busy = t("assetsBg")
@@ -340,7 +343,7 @@ final class FriendsSync {
             total.new += report.new
             total.updated += report.updated
             model.settings.syncAssets["assets/" + file.lastPathComponent] = sha   // the folder `check` lists
-            try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+            try? FileManager.default.removeItem(at: file)
         }
         busy = progress == nil ? nil : t("assetsBg")
         todo = todo?.filter { model.settings.syncAssets[$0.path] != $0.sha }

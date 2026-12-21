@@ -42,6 +42,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+/// Imports picture packs that arrived without a load waiting for them (`PackDownloads`).
+@MainActor private func importArrived(_ friends: FriendsSync, _ model: AppModel, _ assets: Assets) {
+    guard friends.progress == nil, !PackDownloads.waiting().isEmpty else { return }
+    Task {
+        let done = await friends.importWaiting(model, assets: assets)
+        FairAudio.shared.fanfare()
+        model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
+    }
+}
+
 /// The places of docs/DESIGN.md section 3, framed like the web app: the fairground behind, the header on top,
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
@@ -84,14 +94,9 @@ struct RootView: View {
             guard phase == .active else { return }
             keyboard = false
             // picture packs that arrived while the app was away or ended; a running load imports its own
+            PackDownloads.shared.idle = { [friends, model, assets] in importArrived(friends, model, assets) }
             _ = PackDownloads.shared.session
-            if friends.progress == nil, !PackDownloads.waiting().isEmpty {
-                Task {
-                    let done = await friends.importWaiting(model, assets: assets)
-                    FairAudio.shared.fanfare()
-                    model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
-                }
-            }
+            importArrived(friends, model, assets)
         }
         .environment(\.lowScreen, low)
         .background(GeometryReader { geo in

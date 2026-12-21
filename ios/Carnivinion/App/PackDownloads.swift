@@ -15,6 +15,8 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     private(set) var written: [String: Int64] = [:]
     /// Called on the main queue when `written` changed.
     var changed: (@MainActor () -> Void)?
+    /// Called on the main queue when the last download ended and no `load` waits for it (one left from before).
+    var idle: (@MainActor () -> Void)?
     private var running: Set<String> = []
     private var failed = false
     private var callers: [CheckedContinuation<Bool, Never>] = []
@@ -23,6 +25,7 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         let config = URLSessionConfiguration.background(withIdentifier: Self.identifier)
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
+        config.timeoutIntervalForResource = 6 * 3600   // not the default 7 days: without a network the load ends in a failure
         return URLSession(configuration: config, delegate: self, delegateQueue: .main)
     }()
 
@@ -32,12 +35,14 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     @MainActor func load(_ files: [Item]) async -> Bool {
         let old = await session.allTasks   // downloads from before, also from before the app was ended
         running = Set(old.filter { $0.state == .running || $0.state == .suspended }.compactMap(\.taskDescription))
-        let done = Set(Self.waiting().map(\.sha))
+        let done = Set(Self.waiting().map { Self.describe($0.sha, $0.file.lastPathComponent) })
         failed = false
-        for file in files where !done.contains(file.sha) && !running.contains(Self.describe(file.sha, file.name)) {
+        for file in files {
+            let key = Self.describe(file.sha, file.name)
+            if done.contains(key) || running.contains(key) { continue }
             let task = session.downloadTask(with: file.request)
-            task.taskDescription = Self.describe(file.sha, file.name)
-            running.insert(task.taskDescription ?? "")
+            task.taskDescription = key
+            running.insert(key)
             task.resume()
         }
         if running.isEmpty { return true }
@@ -46,13 +51,20 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
 
     static func describe(_ sha: String, _ name: String) -> String { sha + "/" + name }
 
+    /// Stops every download and forgets the files waiting (sync turned off: the token must not be used any more).
+    @MainActor func cancel() {
+        session.getAllTasks { $0.forEach { $0.cancel() } }
+        try? FileManager.default.removeItem(at: Self.folder)
+    }
+
     /// The finished files waiting to be imported.
     static func waiting(in folder: URL = folder) -> [(sha: String, file: URL)] {
         let fm = FileManager.default
         let shas = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return shas.sorted { $0.lastPathComponent < $1.lastPathComponent }.compactMap { dir in
-            guard let file = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil))?.first else { return nil }
-            return (dir.lastPathComponent, file)
+        // two names with the same content share a sha, so a folder can hold more than one file
+        return shas.sorted { $0.lastPathComponent < $1.lastPathComponent }.flatMap { dir in
+            ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [])
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }.map { (dir.lastPathComponent, $0) }
         }
     }
 
@@ -62,10 +74,14 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         // the file is gone once this returns: move it now, and only a full answer
         guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200,
               let parts = downloadTask.taskDescription?.split(separator: "/", maxSplits: 1), parts.count == 2 else { return }
-        let dir = Self.folder.appending(path: String(parts[0]), directoryHint: .isDirectory)
-        try? FileManager.default.removeItem(at: dir)
+        let dir = Self.folder.appending(path: String(parts[0]), directoryHint: .isDirectory), file = dir.appending(path: String(parts[1]))
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? FileManager.default.moveItem(at: location, to: dir.appending(path: String(parts[1])))
+        var folder = Self.folder   // waiting packs are no backup's business
+        var keys = URLResourceValues()
+        keys.isExcludedFromBackup = true
+        try? folder.setResourceValues(keys)
+        try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.moveItem(at: location, to: file)
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
@@ -80,6 +96,7 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         if !arrived { failed = true }
         running.remove(task.taskDescription ?? "")
         guard running.isEmpty else { return }
+        if callers.isEmpty { MainActor.assumeIsolated { idle?() } }
         let ok = !failed
         callers.forEach { $0.resume(returning: ok) }
         callers = []

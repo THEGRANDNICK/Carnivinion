@@ -109,7 +109,8 @@ struct FriendsPanel: View {
             .sheet(isPresented: $showHistory) { SyncHistorySheet() }
             PanelRow(title: "") {
                 Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
-                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true)).disabled(working)
+                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
+                    .disabled(working || sync.progress != nil)
             }
             .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
         }

@@ -4104,25 +4104,28 @@ async function assetBgFetch(){
     return true;
   }catch(e){ return false; }
 }
+async function assetStopBg(){ try{ const reg = await navigator.serviceWorker.getRegistration(), f = reg && reg.backgroundFetch && await reg.backgroundFetch.get('packs'); if(f) await f.abort(); }catch(e){} }
 // files the Background Fetch finished, waiting in the cache "packs"
-let BGBUSY = false;
-async function assetWaiting(){
-  if(BGBUSY || !window.caches || !ST.sync || !ST.sync.bg) return;
-  BGBUSY = true; const tot = {new:0, upd:0};
+let BGRUN = null;
+const assetWaiting = () => BGRUN || (BGRUN = assetImportBg().finally(() => { BGRUN = null; }));   // one at a time, callers wait for it
+async function assetImportBg(){
+  if(!window.caches) return;
+  const tot = {new:0, upd:0}, map = (ST.sync && ST.sync.bg) || {}; let any = false;
   try{
     const c = await caches.open('packs'), keys = await c.keys(); if(!keys.length) return;
     for(const k of keys){
-      const f = ST.sync.bg[k.url], res = await c.match(k);
+      const f = map[k.url], res = await c.match(k);
       if(f && res && res.ok){
         progress(0, 0, t('assetsDl').replace('{f}', f.name));
         const r = await importFiles([new File([await res.blob()], f.name)], true); tot.new += r.new; tot.upd += r.upd;
-        ST.sync.assets = Object.assign({}, ST.sync.assets, {[f.path]: f.sha});
+        ST.sync.assets = Object.assign({}, ST.sync.assets, {[f.path]: f.sha}); any = true;
       }
-      delete ST.sync.bg[k.url]; save(); await c.delete(k);
+      delete map[k.url]; save(); await c.delete(k);   // also files nobody knows any more (sync turned off): gone
     }
-    progress(null); ASSETS = null; render(); fanfare();
+    progress(null); if(!any) return;
+    ASSETS = null; render(); fanfare();
     toast(t('assetsDone').replace('{n}', tot.new).replace('{u}', tot.upd));
-  }catch(e){ progress(null); }finally{ BGBUSY = false; }
+  }catch(e){ progress(null); }
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if(e.data === 'packsfail') NOBG = true; if(String(e.data).startsWith('packs')) assetWaiting(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) assetWaiting(); });
@@ -4130,7 +4133,8 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) asset
 const visibleAgain = () => new Promise(ok => { if(!document.hidden) return setTimeout(ok, 2000);
   document.addEventListener('visibilitychange', function h(){ if(!document.hidden){ document.removeEventListener('visibilitychange', h); ok(); } }); });
 async function assetDownload(){
-  const a = ASSETS || await assetCheck(); if(!a || !a.todo.length) return;
+  await assetWaiting();   // packs a finished Background Fetch left are not loaded again
+  const a = await assetCheck(); if(!a || !a.todo.length) return;
   if(await assetBgFetch()){ toast(t('assetsBg')); return; }
   toast(t('assetsBg'));
   const tot = {new:0, upd:0};
@@ -4431,7 +4435,7 @@ document.addEventListener('click', e => {
     case 'synchist': syncHistory(); break;
     case 'assetcheck': assetCheck().then(() => keepScroll(render)); break;
     case 'assetload': closeSheet(); assetDownload(); break;
-    case 'syncoff': if(el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = t('sure'); setTimeout(() => { if(el.isConnected){ el.dataset.armed = ''; el.textContent = t('syncOff'); } }, 3000); break; } delete ST.sync; save(); render(); break;
+    case 'syncoff': if(el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = t('sure'); setTimeout(() => { if(el.isConnected){ el.dataset.armed = ''; el.textContent = t('syncOff'); } }, 3000); break; } delete ST.sync; save(); render(); assetStopBg(); break;
     case 'sharescorefile': shareScoreFile(); break;
     case 'tablescan': openScanner(); break;
     case 'tsdone': tsFinish(); break;

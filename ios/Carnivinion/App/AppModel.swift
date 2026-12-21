@@ -486,16 +486,19 @@ final class AppModel {
     @ObservationIgnored private var deckBuiltFor: DeckInputs?
     private struct DeckInputs: Equatable { let boxes: [String]; let language: Int; let custom: [CustomCard] }
 
-    /// The "Card" widget's deck: the kingdom cards of the owned expansions, in the app's language.
+    /// The "Card" widget's deck: the kingdom cards of every expansion, owned or not, in the app's language,
+    /// so the widget can show all cards, only chosen expansions (e.g. Arcana) or one card.
     var widgetDeck: CardWidgetDeck {
-        let keys = Set(playableBoxes.flatMap { data.cardKeys(inBox: $0) })
+        let keys = Set(data.boxes.flatMap { data.cardKeys(inBox: $0.id) })
         let cards = keys.compactMap { key -> CardWidgetDeck.Card? in
             guard let card = data.cards[key], card.k == "K" else { return nil }
             return .init(key: key, name: Lang.pick(card.n), names: card.n.compactMap { $0 }, cost: card.c ?? "",
                          potion: card.p ?? 0, debt: card.dc ?? 0, types: card.t.map(typeName).joined(separator: " – "),
                          box: data.boxID(of: key) ?? "", text: Lang.plain(Lang.pick(card.d)))
         }
-        return CardWidgetDeck(cards: cards.sorted { $0.name < $1.name })
+        let shown = Set(cards.map(\.box))
+        return CardWidgetDeck(cards: cards.sorted { $0.name < $1.name },
+                              boxes: data.boxes.filter { shown.contains($0.id) }.map { .init(id: $0.id, name: Lang.pick($0.n)) })
     }
 
     /// The home-screen widgets: the podium's top three and the Card widget's deck; each is told only when it changes.

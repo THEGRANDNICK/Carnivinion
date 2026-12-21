@@ -24,7 +24,15 @@ struct CardWidgetDeck: Codable, Equatable {
         var seconds: TimeInterval { switch self { case .hourly: 3600; case .threeHours: 3 * 3600; case .daily: 86400 } }
     }
 
+    /// An expansion the widget's edit sheet offers to draw from.
+    struct Box: Codable, Equatable {
+        var id: String
+        var name: String
+    }
+
     var cards: [Card] = []
+    /// The expansions that have cards in the deck, in the app's order; nil in a deck written by an older app.
+    var boxes: [Box]?
 
     static let file = "card-widget.json"
 
@@ -38,6 +46,13 @@ struct CardWidgetDeck: Codable, Equatable {
     }
 
     func card(_ key: String) -> Card? { cards.first { $0.key == key } }
+
+    /// The deck of only these expansions' cards; the whole deck when none is chosen or none of them has cards.
+    func only(boxes ids: [String]) -> CardWidgetDeck {
+        let wanted = Set(ids)
+        let kept = cards.filter { wanted.contains($0.box) }
+        return kept.isEmpty ? self : CardWidgetDeck(cards: kept, boxes: boxes?.filter { wanted.contains($0.id) })
+    }
 
     /// The player's own card pictures, small, for the widget (#36): one file a card, named by its key.
     static var pictures: URL? {

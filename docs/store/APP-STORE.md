@@ -110,7 +110,7 @@ Carnivinion is a companion app for the physical card game Dominion: it picks whi
 
 ## Screenshots
 
-Required: 6.9" iPhone (1320 × 2868 or 1290 × 2796). The CI screenshots of the iPhone 17 simulator are 1206 × 2622 and do not fit; take them with an iPhone 17 Pro Max simulator. Suggested set, German first:
+Required: 6.9" iPhone (1320 × 2868 or 1290 × 2796). The CI screenshots of the iPhone 17 simulator are 1206 × 2622 and do not fit; take them with the "Store screenshots" workflow (`store-screens.yml`, by hand), which runs the iPhone 17 Pro Max and the 13" iPad in German and English. Suggested set, German first:
 
 1. The expansion grid with three ticked (frosted tiles)
 2. The wheel of fortune

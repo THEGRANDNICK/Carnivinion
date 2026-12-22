@@ -5,6 +5,8 @@ final class DrawUITests: XCTestCase {
     func testDrawAKingdom() {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
+        // store-screens.yml sets the language: TEST_RUNNER_SCREEN_ARGS="-AppleLanguages (de)"
+        app.launchArguments += (ProcessInfo.processInfo.environment["SCREEN_ARGS"] ?? "").split(separator: " ").map(String.init)
         app.launch()
         let settings = app.buttons["tab-settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))

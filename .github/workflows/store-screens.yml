@@ -1,0 +1,50 @@
+name: Store screenshots
+
+# The App Store sizes (6.9" iPhone, 13" iPad) in German and English, from the walk through DrawUITests.
+# Start it by hand (Actions → Store screenshots); the pictures are the run's artifacts.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/store-screens.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    name: ${{ matrix.device }} ${{ matrix.lang }}
+    runs-on: macos-26   # same image as ios.yml
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17 Pro Max", "iPad Pro 13-inch"]
+        lang: [de, en]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          (cd ios && xcodegen generate)
+      - name: Take the screenshots
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available | grep -F "${{ matrix.device }}" | grep -oE "[0-9A-F-]{36}" | head -1)
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          TEST_RUNNER_SCREEN_ARGS="-AppleLanguages (${{ matrix.lang }})" xcodebuild test \
+            -project ios/Carnivinion.xcodeproj -scheme Carnivinion -destination "id=$id" \
+            -only-testing:CarnivinionUITests/DrawUITests \
+            -resultBundlePath build/Store.xcresult CODE_SIGNING_ALLOWED=NO \
+            2>&1 | xcbeautify --renderer github-actions
+      - name: Export
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/Store.xcresult --output-path build/store
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-${{ matrix.device }}-${{ matrix.lang }}
+          path: build/store
+          if-no-files-found: ignore
+          retention-days: 14

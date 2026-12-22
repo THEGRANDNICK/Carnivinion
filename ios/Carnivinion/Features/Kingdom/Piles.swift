@@ -8,6 +8,7 @@ struct PileCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
+    @Environment(\.dynamicTypeSize) private var typeSize
     let pile: Pile
     var marks: [String] = []
     var lock = Lock.none
@@ -35,6 +36,7 @@ struct PileCard: View {
                             .font(.text(10, relativeTo: .caption2).weight(.heavy))
                             .foregroundStyle(.white)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.3)
                             .padding(.horizontal, 6)
                             .background(RoundedRectangle(cornerRadius: 2).fill(Theme.red))
                             .shadow(color: .black.opacity(0.35), radius: 1.5, y: 2)
@@ -111,7 +113,7 @@ struct PileCard: View {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
                 .lineLimit(2)
-                .minimumScaleFactor(0.55)
+                .minimumScaleFactor(0.3)
                 .multilineTextAlignment(.center)
                 .bandName(types)
                 // clear of the lock on the top corner: a long name wraps instead of running under it
@@ -133,7 +135,8 @@ struct PileCard: View {
                             }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
-                    Emblem(box: box, size: width * 0.44, tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
+                    // smaller on a low landscape card where the largest text needs the room
+                    Emblem(box: box, size: width * (wide && typeSize.isAccessibilitySize ? 0.28 : 0.44), tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
                         .frame(maxHeight: .infinity).clipped()   // a rare wide pile: kept inside its art box
@@ -143,11 +146,13 @@ struct PileCard: View {
             .background(Color(hex: 0xE9DFC6))
             .overlay(alignment: .top) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.35)).frame(height: 1) }
+            // stops growing: the card has one size, and its sheet shows the types large
             // the types on one line with dashes; if that does not fit, one type a line without them (no dash starting a line)
             ViewThatFits(in: .horizontal) {
                 typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                typeLine(types.map(model.typeName).joined(separator: "\n")).lineLimit(3)
+                typeLine(types.map(model.typeName).joined(separator: "\n")).lineLimit(min(3, max(1, types.count)))   // a long type shrinks, never breaks
             }
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
                 .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
                 .padding(.vertical, 4)
@@ -304,7 +309,7 @@ struct TokenPiece: View {
                         .font(.card(min(16, max(11.5, width * 0.12))))
                         .foregroundStyle(Theme.goldInk)
                         .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.3)
                         .padding(.horizontal, 8)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: size * 0.8, height: size * 0.8)
@@ -322,7 +327,7 @@ struct TokenPiece: View {
             // smaller rather than broken inside a word ("Schuldenmar-ker"): the first size whose longest word fits
             ViewThatFits(in: .horizontal) {
                 ForEach([13.6, 12, 10.5], id: \.self) { size in nameLine(name, size: size) }
-                nameLine(name, size: 10.5)
+                ForEach([DynamicTypeSize.accessibility2, .xxxLarge, .large], id: \.self) { nameLine(name, size: 10.5).dynamicTypeSize(...$0) }
             }
         }
         .frame(width: width)
@@ -520,6 +525,7 @@ struct PileCount: View {
         Text("\(count)")
             .font(.text(12.8, relativeTo: .caption).weight(.heavy).monospacedDigit())
             .foregroundStyle(Color(hex: 0xFFF3DF))
+            .chromeText()   // a badge on a card of one size: larger it covers the card's types
             .frame(minWidth: 28, minHeight: 28)
             .background(Circle().fill(RadialGradient(colors: [Color(hex: 0x8A5E3C), Color(hex: 0x5A3B27)],
                                                      center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 20)))

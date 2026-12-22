@@ -457,7 +457,7 @@ struct StageTitle: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.xs) {
-            Text(title)
+            WholeWords(title)
                 .font(.fair(30))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.text)
@@ -465,7 +465,7 @@ struct StageTitle: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("pageTitle")
             if !lead.isEmpty {
-                Text(lead)
+                WholeWords(lead)
                     .font(.text(16).weight(.semibold))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Theme.muted)

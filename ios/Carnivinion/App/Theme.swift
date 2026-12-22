@@ -127,6 +127,35 @@ extension Font {
     }
 }
 
+/// A text that at the largest text sizes gets smaller rather than broken inside a word ("Landschaftsfe-st"):
+/// the first size whose longest word fits the line.
+struct WholeWords: View {
+    let text: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                ForEach(DynamicTypeSize.allCases.filter { $0 >= .large && $0 <= typeSize }.reversed(), id: \.self) { size in
+                    // its ideal width is that of its longest word, so a size where a word would break does not fit
+                    ZStack(alignment: .leading) {
+                        ForEach(words, id: \.self) { Text($0).lineLimit(1).fixedSize().hidden() }
+                        Text(text).frame(idealWidth: 1)
+                    }
+                    .dynamicTypeSize(size)
+                }
+            }
+        } else {
+            Text(text)
+        }
+    }
+
+    /// A line may also break after a hyphen.
+    private var words: [String] { text.replacingOccurrences(of: "-", with: "- ").components(separatedBy: .whitespaces) }
+}
+
 extension Color {
     init(hex: Int) {
         self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)

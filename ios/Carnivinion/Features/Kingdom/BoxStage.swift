@@ -60,19 +60,20 @@ struct BoxStage: View {
 
     /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
     private var boxGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 160), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+        let tile: CGFloat = typeSize.isAccessibilitySize ? 280 : 160
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: tile), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
             ForEach(model.playableBoxes, id: \.self) { id in
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
                         Emblem(box: id, size: 40, wash: 0.25)   // light with a dark rim, a breath of the box's colour (owner)
-                        Text(model.boxName(id))
+                        WholeWords(model.boxName(id))
                             .font(.text(16).weight(.heavy))
                             .foregroundStyle(Theme.text)
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                             .multilineTextAlignment(.leading)
-                        Spacer(minLength: typeSize.isAccessibilitySize ? 24 : 0)   // the large name stays clear of the tick
+                        Spacer(minLength: typeSize.isAccessibilitySize ? 44 : 0)   // the large name stays clear of the tick
                     }
                     .padding(8)
                     .frame(maxWidth: .infinity, minHeight: 60)

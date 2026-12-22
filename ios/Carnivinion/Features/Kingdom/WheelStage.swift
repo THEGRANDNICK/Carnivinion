@@ -129,7 +129,8 @@ struct WheelView: View {
                     Text(t("spin").replacingOccurrences(of: "!", with: ""))
                         .font(.fair(21, relativeTo: .headline))
                         .foregroundStyle(Theme.paper)
-                        .minimumScaleFactor(0.5)
+                        .minimumScaleFactor(0.3)
+                        .chromeText()   // the hub has one size
                         .lineLimit(1)
                         .padding(12 * k)   // the word stays off the hub's gold ring
                         .frame(width: 92 * k, height: 92 * k)

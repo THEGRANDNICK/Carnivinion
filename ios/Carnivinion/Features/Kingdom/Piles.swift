@@ -210,6 +210,7 @@ struct PileMenu: ViewModifier {
                 // a long press opens the fair's choice sheet, not the system's context menu; a tap still opens the card
                 // simultaneous, so a slow drag still scrolls the table (#49); the pile's tap skips the release after it
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in PileMenu.held = true; open = true })
+                .sensoryFeedback(.impact, trigger: open) { _, open in open }
                 .onChange(of: open) { if !open { PileMenu.held = false } }
                 .accessibilityAction(named: t("more")) { open = true }
                 .fairMenu($open, title: model.cardName(card)) {

@@ -140,6 +140,7 @@ struct FairHeader: View {
                 let build = info?["CFBundleVersion"] as? String ?? "?"
                 model.toast = t("appVersion", ["v": version, "b": build])
             })
+            .sensoryFeedback(.impact, trigger: nameHeld) { _, held in held }
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(t("appVersionHint"))

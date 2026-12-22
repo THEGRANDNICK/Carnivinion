@@ -4452,7 +4452,8 @@ document.addEventListener('click', e => {
     case 'capskip': CAP.i++; captureSheet(); break;
     case 'capdone': CAP = null; closeSheet(); render(); break;
     case 'export': exportPhotos(); break;
-    case 'delall': if(!delArmed){ delArmed = true; renderSettings(); setTimeout(()=>{ delArmed=false; if(TAB==='settings') renderSettings(); }, 4000); }
+    case 'delall': if(!document.getElementById('pbar').hidden) break;   // not while pictures come in
+      if(!delArmed){ delArmed = true; renderSettings(); setTimeout(()=>{ delArmed=false; if(TAB==='settings') renderSettings(); }, 4000); }
       else { delArmed = false; Object.keys(PH.urls).reduce((p,tg)=>p.then(()=>photoDel(tg)), Promise.resolve()).then(()=>{ if(ST.sync && ST.sync.assets){ ST.sync.assets = Object.fromEntries(Object.entries(ST.sync.assets).filter(([p]) => /\.pdf$/i.test(p))); save(); } ASSETS = null; renderSettings(); }); } break;   // every pack is offered again (#122)
     case 'skip': SKIP = true; break;
 

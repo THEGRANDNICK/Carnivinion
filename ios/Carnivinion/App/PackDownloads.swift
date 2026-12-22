@@ -44,7 +44,6 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
             let task = session.downloadTask(with: file.request)
             task.taskDescription = key
             task.countOfBytesClientExpectsToReceive = Int64(file.size)   // kept with the task, for `pending`
-            written[key] = nil
             running.insert(key)
             task.resume()
         }
@@ -108,6 +107,7 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         let arrived = (task.response as? HTTPURLResponse)?.statusCode == 200 && error == nil
         if !arrived { failed = true }
         running.remove(task.taskDescription ?? "")
+        written[task.taskDescription ?? ""] = nil   // the same pack loaded again starts at zero
         guard running.isEmpty else { return }
         if callers.isEmpty { MainActor.assumeIsolated { idle?() } }
         let ok = !failed

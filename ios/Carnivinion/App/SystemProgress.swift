@@ -18,7 +18,9 @@ import BackgroundTasks
             }
         }
         // refused (Simulator, too many at once): the load goes on without it
-        if known { try? BGTaskScheduler.shared.submit(BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: subtitle)) }
+        let request = BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: subtitle)
+        request.strategy = .fail   // now or never: queued, it could appear after the load is over
+        if known { try? BGTaskScheduler.shared.submit(request) }
     }
 
     private func begin(_ task: BGContinuedProcessingTask) {
@@ -38,6 +40,7 @@ import BackgroundTasks
     }
 
     func end(success: Bool) {
+        if success { task?.progress.completedUnitCount = 10_000 }
         task?.setTaskCompleted(success: success)
         task = nil
     }

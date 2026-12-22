@@ -54,6 +54,17 @@ final class PackProgressTests: XCTestCase {
         XCTAssertEqual(PackProgress([]).fraction, 0)
     }
 
+    /// The bytes of a finished download are forgotten, or loading the same pack again would start at 100 %.
+    func testASecondLoadStartsAtZero() throws {
+        let downloads = PackDownloads(), url = try XCTUnwrap(URL(string: "https://example.com/seaside.zip"))
+        let task = URLSession.shared.downloadTask(with: url)   // never started
+        task.taskDescription = "a1/seaside.zip"
+        downloads.urlSession(.shared, downloadTask: task, didWriteData: 5, totalBytesWritten: 5, totalBytesExpectedToWrite: 9)
+        XCTAssertEqual(downloads.written, ["a1/seaside.zip": 5])
+        downloads.urlSession(.shared, task: task, didCompleteWithError: nil)
+        XCTAssertEqual(downloads.written, [:])
+    }
+
     func testPackNames() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

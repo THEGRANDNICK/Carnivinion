@@ -312,6 +312,7 @@ final class FriendsSync {
     /// The downloads go on when the app is left (`PackDownloads`). `files` nil loads what `check` found.
     func load(_ model: AppModel, assets: Assets, files: [File]? = nil) async {
         guard !loading else { return }
+        let tapped = files == nil   // iOS shows only what the player started, not a load picked up again
         let files = files ?? (todo ?? []).filter { model.settings.syncAssets[$0.path] != $0.sha }
         let repo = model.settings.syncRepo, downloads = PackDownloads.shared
         guard let items = try? files.map({
@@ -323,7 +324,7 @@ final class FriendsSync {
         loading = true
         packs = PackProgress(files.map { .init(id: PackDownloads.describe($0.sha, $0.name), name: model.packName($0.name), size: $0.size) })
         let watch = Task {
-            await showInSystem(model, files: files)
+            await follow(model, files: files, inSystem: tapped)
         }
         let importer = Task {
             var total = (new: 0, updated: 0)
@@ -338,7 +339,8 @@ final class FriendsSync {
         var total = await importer.value
         await importWaiting(model, assets: assets, total: &total)   // what came in last
         watch.cancel()
-        await watch.value
+        let system = await watch.value
+        if #available(iOS 26, *) { (system as? SystemProgress)?.end(success: arrived) }
         loading = false
         packs = nil
         if arrived {
@@ -365,10 +367,10 @@ final class FriendsSync {
         todo = nil
     }
 
-    /// Twice a second, until cancelled: how far each pack is, here and in what iOS shows while the app is away.
-    private func showInSystem(_ model: AppModel, files: [File]) async {
+    /// Twice a second, until cancelled: how far each pack is, here and in what iOS shows while the app is away (returned, to be ended).
+    private func follow(_ model: AppModel, files: [File], inSystem: Bool) async -> AnyObject? {
         var system: AnyObject?
-        if #available(iOS 26, *) { system = SystemProgress(title: t("assetsT"), subtitle: packs.map(Self.line) ?? "") }
+        if inSystem, #available(iOS 26, *) { system = SystemProgress(title: t("assetsT"), subtitle: packs.map(Self.line) ?? "") }
         while !Task.isCancelled {
             let waiting = Set(PackDownloads.waiting().map { PackDownloads.describe($0.sha, $0.file.lastPathComponent) })
             var now = packs
@@ -381,7 +383,7 @@ final class FriendsSync {
             if #available(iOS 26, *), let now { (system as? SystemProgress)?.update(now.fraction, subtitle: Self.line(now)) }
             try? await Task.sleep(for: .milliseconds(500))
         }
-        if #available(iOS 26, *) { (system as? SystemProgress)?.end(success: true) }
+        return system
     }
 
     /// "Seaside · 3 of 14 packs"

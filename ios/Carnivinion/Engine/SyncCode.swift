@@ -30,11 +30,17 @@ enum SyncCode {
         return repo
     }
 
+    /// A pack's file name without its ending, and the part's number: "seaside-2.zip" → "seaside", "2".
+    static func pack(_ name: String) -> (base: String, part: String) {
+        let base = name.range(of: ".", options: .backwards).map { String(name[..<$0.lowerBound]) } ?? name
+        guard let dash = base.range(of: "-\\d+$", options: .regularExpression) else { return (base, "") }
+        return (String(base[..<dash.lowerBound]), String(base[dash].dropFirst()))
+    }
+
     /// Whether a file in "assets" is for this collection: `seaside.zip`, `seaside-2.zip` only with Seaside owned,
     /// `cornucopia_guilds.zip` with either box, `promo.zip` with promos; anything else (common.zip, packs) always (web `assetWanted`).
     static func wanted(_ name: String, owned: Set<String>, boxes: Set<String>, promos: Bool) -> Bool {
-        var base = name.range(of: ".", options: .backwards).map { String(name[..<$0.lowerBound]) } ?? name
-        if let dash = base.range(of: "-\\d+$", options: .regularExpression) { base.removeSubrange(dash) }
+        let base = pack(name).base
         if base == "cornucopia_guilds" { return owned.contains("cornucopia") || owned.contains("guilds") }
         if base == "promo" { return owned.contains("promo") || promos }
         if boxes.contains(base) { return owned.contains(base) }

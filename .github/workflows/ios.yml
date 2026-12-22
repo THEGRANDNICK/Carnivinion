@@ -118,6 +118,7 @@ jobs:
           [ -d build/Tests.xcresult ] || exit 0
           mkdir -p build/screens
           xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/screens || true
+          xcrun xcresulttool export attachments --path build/Unit.xcresult --output-path build/screens/unit || true
           ls build/screens | head -50
 
       - name: Upload screenshots

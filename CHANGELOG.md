@@ -9,6 +9,8 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **Flip through a pile:** tap the picture in a card's sheet to see the next card of its pile or group: split piles, Knights, Castles, Ruins, Loot, Envious/Deluded, Miserable, the Travellers (Page → Champion), Prizes, Heirlooms and more (#83). Pictures of Loot and Ruins cards are found by their own names.
 - **Haptics:** a long press on a card and on the name at the top is felt like on the rest of the iPhone, the wheel of fortune ticks in the hand as it slows down, and switches and expansion tiles give a clear tap. On Android the website does the same for the wheel, switches and tiles. Device check: how strong the taps feel, and the wheel's ticks at full speed.
 
+- **See what is loading:** while the group's pictures load, a list shows every pack with its state and how many MB are in. On iOS 26 and later the progress also shows in the Dynamic Island and on the Lock Screen after leaving the app (#122). Device check: start a load, go to the Home Screen, lock the phone, come back.
+
 ### Changed
 - **Optionen tidied up:** explanations wait behind a small ⓘ; "More options" is gone because everything is always open; the promo cards are one pack in the collection (all or none, unfold it for single ones); all cards, recommended kingdoms, own and blocked cards and rulebooks share one box; importing pictures sits with the friends sync; the podium's settings are under Game and the player count under View. The group buttons hide while scrolling down. The website has the same.
 - **The background stands still** on every tab while scrolling; only the clouds, birds and the windmill move. Device check: switch between the tabs after scrolling, nothing jumps.
@@ -19,6 +21,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
+- After deleting all pictures every pack loads again; before, only packs changed since then did (#122). The website too. The bar no longer jumps back, and packs are saved one by one as they arrive.
 - Card texts show victory points, coins and potions again ("Wert 1 SP für je 3 Aktionskarten"): the symbols had been left out (#109).
 - Smoother with card pictures (#79): the sky (clouds, windmill, birds) moves by Core Animation, so the app does no work while idle; pictures are read in the background and ahead of time (at start and after each deal); shadows come from plain shapes; a card's box is looked up in a table built once; saving runs in the background. Measured on an iPhone 15: about 1.2 s of main-thread work in 2 minutes of use, stutters 23 ms on average. Device check: one recording showed long freezes in which the app did no work at all, likely the recorder; the owner should say if the app ever freezes for seconds.
 - Box icons show as the bare symbol, never cut off, in their box's colour (#77): small on the right of a card's type line with a dark rim and shadow, like on a printed card; the same on the roof's sign and, lighter, in the box picker; in lists in the box's colour with a darker shadow. Box photos keep their circle.

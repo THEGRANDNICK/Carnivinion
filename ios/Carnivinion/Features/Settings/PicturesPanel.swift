@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct PictureRows: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
+    @Environment(FriendsSync.self) private var sync
     @State private var importing = false
     @State private var busy = false
     @State private var report: ImportReport?
@@ -26,12 +27,14 @@ struct PictureRows: View {
                     Button(deleteArmed ? t("confirmDelete") : t("deleteAll")) {
                         if deleteArmed {
                             assets.keys.filter { !$0.hasPrefix("rule:") }.forEach(assets.remove)
+                            sync.forgetPictures(model)
                             deleteArmed = false
                         } else {
                             deleteArmed = true
                         }
                     }
                     .buttonStyle(StallButtonStyle(danger: true))
+                    .disabled(sync.loading)
                 }
             }
         }

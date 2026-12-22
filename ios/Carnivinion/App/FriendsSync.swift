@@ -16,9 +16,9 @@ final class FriendsSync {
     /// The files still to load, or nil before the first check.
     private(set) var todo: [File]?
     private(set) var anyAssets = false
-    private(set) var busy: String?
-    /// How much of the picture pack is loaded, 0 to 1, while it loads.
-    private(set) var progress: Double?
+    /// Picture packs are being loaded. Apart from `packs`, which changes twice a second and redraws whoever reads it.
+    private(set) var loading = false
+    private(set) var packs: PackProgress?
     /// "Load the group's pictures now?" right after connecting, as on the website.
     var offer = false
 
@@ -308,50 +308,96 @@ final class FriendsSync {
 
     var megabytes: Int { max(1, Int((Double((todo ?? []).reduce(0) { $0 + $1.size }) / 1_048_576).rounded())) }
 
-    /// Downloads and imports each file (web `assetDownload`). The downloads go on when the app is left
-    /// (`PackDownloads`); what arrived is imported even when another file failed. Nil on failure.
-    func load(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int)? {
-        while importing { try? await Task.sleep(for: .milliseconds(200)) }   // what it imports is not loaded again
-        let files = (todo ?? []).filter { model.settings.syncAssets[$0.path] != $0.sha }
-        let all = Double(max(1, files.reduce(0) { $0 + $1.size }))
-        let shas = Set(files.map(\.sha)), downloads = PackDownloads.shared
-        progress = 0
-        busy = t("assetsBg")
-        defer { progress = nil; busy = nil }
-        downloads.changed = { [weak self] in
-            guard let self, self.progress != nil else { return }   // late news after the end is dropped
-            self.progress = min(1, Double(downloads.written.filter { shas.contains($0.key) }.values.reduce(0, +)) / all)
-        }
-        let repo = model.settings.syncRepo
+    /// Downloads the files and imports each one as soon as it has arrived (web `assetDownload`), then says how it went.
+    /// The downloads go on when the app is left (`PackDownloads`). `files` nil loads what `check` found.
+    func load(_ model: AppModel, assets: Assets, files: [File]? = nil) async {
+        guard !loading else { return }
+        let files = files ?? (todo ?? []).filter { model.settings.syncAssets[$0.path] != $0.sha }
+        let repo = model.settings.syncRepo, downloads = PackDownloads.shared
         guard let items = try? files.map({
-            PackDownloads.Item(sha: $0.sha, name: $0.name, request: try request($0.path, repo: repo, raw: true))
-        }) else { return nil }
+            PackDownloads.Item(sha: $0.sha, name: $0.name, size: $0.size, request: try request($0.path, repo: repo, raw: true))
+        }) else {
+            model.toast = t("syncFail")
+            return
+        }
+        loading = true
+        packs = PackProgress(files.map { .init(id: PackDownloads.describe($0.sha, $0.name), name: model.packName($0.name), size: $0.size) })
+        let watch = Task {
+            await showInSystem(model, files: files)
+        }
+        let importer = Task {
+            var total = (new: 0, updated: 0)
+            while !Task.isCancelled {
+                await importWaiting(model, assets: assets, total: &total)
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            return total
+        }
         let arrived = await downloads.load(items)
-        let total = await importWaiting(model, assets: assets)
-        guard arrived else { return nil }
-        todo = []
-        return total
+        importer.cancel()
+        var total = await importer.value
+        await importWaiting(model, assets: assets, total: &total)   // what came in last
+        watch.cancel()
+        await watch.value
+        loading = false
+        packs = nil
+        if arrived {
+            FairAudio.shared.fanfare()
+            model.toast = t("assetsDone", ["n": "\(total.new)", "u": "\(total.updated)"])
+        } else {
+            model.toast = t("syncFail")
+        }
     }
 
-    private var importing = false
+    /// Packs still loading, or arrived while the app was away or ended: goes on with them, shown like any load.
+    func resume(_ model: AppModel, assets: Assets) async {
+        guard !loading else { return }
+        let files = await PackDownloads.shared.pending().map {
+            File(name: $0.name, path: "assets/" + $0.name, sha: $0.sha, size: $0.size, type: "file")
+        }
+        if !files.isEmpty { await load(model, assets: assets, files: files) }
+    }
 
-    /// Imports the files the background downloads left in `PackDownloads.folder`, also those finished while the app
-    /// was away or ended; then forgets them. Called by `load` and whenever the app comes back.
-    @discardableResult func importWaiting(_ model: AppModel, assets: Assets) async -> (new: Int, updated: Int) {
-        while importing { try? await Task.sleep(for: .milliseconds(200)) }
-        importing = true
-        defer { importing = false }
-        var total = (new: 0, updated: 0)
+    /// All pictures were deleted: every pack is offered again. Without this only packs changed since then were loaded,
+    /// and the others counted as there (#122). Rulebooks stay on the device, so theirs do too.
+    func forgetPictures(_ model: AppModel) {
+        model.settings.syncAssets = model.settings.syncAssets.filter { $0.key.lowercased().hasSuffix(".pdf") }
+        todo = nil
+    }
+
+    /// Twice a second, until cancelled: how far each pack is, here and in what iOS shows while the app is away.
+    private func showInSystem(_ model: AppModel, files: [File]) async {
+        var system: AnyObject?
+        if #available(iOS 26, *) { system = SystemProgress(title: t("assetsT"), subtitle: packs.map(Self.line) ?? "") }
+        while !Task.isCancelled {
+            let waiting = Set(PackDownloads.waiting().map { PackDownloads.describe($0.sha, $0.file.lastPathComponent) })
+            var now = packs
+            for file in files {
+                let key = PackDownloads.describe(file.sha, file.name)
+                now?.update(key, bytes: Int(PackDownloads.shared.written[key] ?? 0), arrived: waiting.contains(key),
+                            done: model.settings.syncAssets[file.path] == file.sha && !waiting.contains(key))
+            }
+            if now != packs { packs = now }
+            if #available(iOS 26, *), let now { (system as? SystemProgress)?.update(now.fraction, subtitle: Self.line(now)) }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        if #available(iOS 26, *) { (system as? SystemProgress)?.end(success: true) }
+    }
+
+    /// "Seaside · 3 of 14 packs"
+    private static func line(_ packs: PackProgress) -> String {
+        [packs.current?.name, t("packsDone", ["n": "\(packs.done)", "m": "\(packs.packs.count)"])].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Imports the files the background downloads left in `PackDownloads.folder`, then forgets them. Only `load` calls it.
+    private func importWaiting(_ model: AppModel, assets: Assets, total: inout (new: Int, updated: Int)) async {
         for (sha, file) in PackDownloads.waiting() {
-            busy = t("assetsDl", ["f": file.lastPathComponent])
             let report = await assets.importFiles([file], names: AssetNames(data: model.data))
             total.new += report.new
             total.updated += report.updated
             model.settings.syncAssets["assets/" + file.lastPathComponent] = sha   // the folder `check` lists
             try? FileManager.default.removeItem(at: file)
         }
-        busy = progress == nil ? nil : t("assetsBg")
         todo = todo?.filter { model.settings.syncAssets[$0.path] != $0.sha }
-        return total
     }
 }

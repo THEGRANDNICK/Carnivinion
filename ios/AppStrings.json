@@ -60,5 +60,10 @@
   "syncRestoredLater": ["{n} results restored here; your friends get them with the next sync", "{n} Ergebnisse hier wiederhergestellt; die Freunde bekommen sie beim nächsten Sync"],
   "btnSave": ["Save", "Speichern"],
   "btnLoad": ["Load", "Laden"],
+  "packsDone": ["{n} of {m} packs done", "{n} von {m} Paketen fertig"],
+  "packsMB": ["{n} of {m} MB", "{n} von {m} MB"],
+  "packWaits": ["waiting", "wartet"],
+  "packSaves": ["saving", "speichert"],
+  "packCommon": ["Basics", "Allgemeines"],
   "btnView": ["View", "Ansehen"]
 }

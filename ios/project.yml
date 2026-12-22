@@ -25,6 +25,7 @@ targets:
         CFBundleDisplayName: Carnivinion
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).pictures.*"]   # loading pictures, shown by iOS (SystemProgress)
         UILaunchScreen:   # the crown on the sky while the app starts; the app's own splash takes over from it
           UIColorName: LaunchBackground
           UIImageName: Logo

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Carnivinion
 
@@ -19,5 +20,70 @@ final class PackDownloadsTests: XCTestCase {
         XCTAssertEqual(found.map(\.sha), ["a1", "a1", "b2"])
         XCTAssertEqual(found.map(\.file.lastPathComponent), ["common.zip", "copy.zip", "seaside-2.zip"])
         XCTAssertEqual(PackDownloads.describe("a1", "common.zip"), "a1/common.zip")
+    }
+}
+
+/// Loading the group's picture packs again after deleting, and what the player sees meanwhile (#122).
+@MainActor
+final class PackProgressTests: XCTestCase {
+    func testDeletingAllPicturesOffersEveryPackAgain() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: .load(), directory: dir)
+        model.settings.syncAssets = ["assets/seaside.zip": "a", "assets/arcana.zip": "b", "assets/rule_seaside.pdf": "c"]
+        FriendsSync().forgetPictures(model)
+        XCTAssertEqual(model.settings.syncAssets, ["assets/rule_seaside.pdf": "c"])   // rulebooks are not deleted
+    }
+
+    func testProgressNeverGoesBack() {
+        var packs = PackProgress([.init(id: "a", name: "Seaside", size: 100), .init(id: "b", name: "Arcana", size: 300)])
+        XCTAssertEqual(packs.packs.map(\.state), [.waiting, .waiting])
+        packs.update("a", bytes: 60, arrived: false, done: false)
+        packs.update("a", bytes: 5, arrived: false, done: false)   // iOS started the download over
+        XCTAssertEqual(packs.packs[0].percent, 60)
+        XCTAssertEqual(packs.current?.name, "Seaside")
+        packs.update("a", bytes: 5, arrived: true, done: false)
+        XCTAssertEqual(packs.packs[0].state, .saving)
+        packs.update("a", bytes: 0, arrived: false, done: false)   // its file is gone a moment before it counts as done
+        XCTAssertEqual(packs.packs[0].state, .saving)
+        packs.update("a", bytes: 0, arrived: false, done: true)
+        XCTAssertEqual(packs.done, 1)
+        XCTAssertEqual(packs.fraction, 0.25, accuracy: 0.001)
+        packs.update("b", bytes: 0, arrived: false, done: true)   // also a pack never seen loading
+        XCTAssertEqual(packs.fraction, 1, accuracy: 0.001)
+        XCTAssertEqual(PackProgress([]).fraction, 0)
+    }
+
+    func testPackNames() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: .load(), directory: dir)
+        XCTAssertEqual(model.packName("seaside-2.zip"), "Seaside 2")
+        XCTAssertEqual(model.packName("cornucopia_guilds.zip"), model.boxName("cornucopia") + " + " + model.boxName("guilds"))
+        XCTAssertEqual(model.packName("fan.zip"), "Fan")
+    }
+
+    /// A picture of the list for the design check: one pack done, one saving, two loading, the rest waiting.
+    func testPackListPicture() throws {
+        let mb = 1 << 20
+        var packs = PackProgress(["Abenteuer", "Allgemeines", "Arcana", "Blütezeit", "Reiche Ernte + Die Gilden", "Seaside"].map {
+            .init(id: $0, name: $0, size: 60 * mb)
+        })
+        packs.update("Abenteuer", bytes: 0, arrived: false, done: true)
+        packs.update("Allgemeines", bytes: 0, arrived: true, done: false)
+        packs.update("Arcana", bytes: 41 * mb, arrived: false, done: false)
+        packs.update("Blütezeit", bytes: 7 * mb, arrived: false, done: false)
+        let host = UIHostingController(rootView: PackList(packs: packs).background(Theme.surface))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 361, height: 320))
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.layoutIfNeeded()
+        let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: picture)
+        attachment.name = "pack-list"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

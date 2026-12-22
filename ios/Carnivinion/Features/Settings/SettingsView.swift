@@ -55,6 +55,7 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["bottom": $0.frame(in: .global).maxY]) })
             .onPreferenceChange(GroupTops.self) { scrolled($0) }
+            .onChange(of: voiceOver) { if voiceOver { barHidden = false } }
             // over the page, not above it: hiding the bar must not resize the page and make it jump
             .safeAreaInset(edge: .top, spacing: 0) {
                 groupBar(reader)
@@ -140,7 +141,10 @@ struct SettingsView: View {
         @Bindable var model = model
         Panel {
             PanelRow(title: "") {
-                Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
+                Button(t("selectAll")) {
+                    model.settings.owned = Set(model.data.boxes.map(\.id))
+                    model.settings.promos = []   // none named: all of them
+                }
                     .buttonStyle(StallButtonStyle())
                     .accessibilityIdentifier("selectAll")
                 Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
@@ -199,7 +203,7 @@ struct SettingsView: View {
 
     /// One pack like the boxes above it: the switch takes all or none, unfolded each promo has its own.
     private var promos: some View {
-        let cards = promoCards, chosen = chosenPromos.intersection(cards).count
+        let cards = promoCards, chosen = model.settings.chosenPromos(of: cards).count
         return FoldRow(title: t("promoCards"), count: chosen > 0 && chosen < cards.count ? "\(chosen)/\(cards.count)" : "", emblem: "promo") {
             WoodSwitch(isOn: Binding(
                 get: { model.settings.owned.contains("promo") },
@@ -215,24 +219,9 @@ struct SettingsView: View {
         }
     }
 
-    /// The promos in play: none when the promo box is off, all when the list is empty (like the engine reads it).
-    private var chosenPromos: Set<String> {
-        guard model.settings.owned.contains("promo") else { return [] }
-        return model.settings.promos.isEmpty ? Set(promoCards) : model.settings.promos
-    }
-
     private func promo(_ card: String) -> Binding<Bool> {
-        Binding(get: { chosenPromos.contains(card) }, set: { on in
-            var chosen = chosenPromos
-            if on { chosen.insert(card) } else { chosen.remove(card) }
-            if chosen.isEmpty {
-                model.settings.owned.remove("promo")
-                model.settings.promos = []
-            } else {
-                model.settings.owned.insert("promo")
-                model.settings.promos = chosen.isSuperset(of: promoCards) ? [] : chosen
-            }
-        })
+        Binding(get: { model.settings.chosenPromos(of: promoCards).contains(card) },
+                set: { model.settings.setPromo(card, on: $0, of: promoCards) })
     }
 
     // MARK: Game

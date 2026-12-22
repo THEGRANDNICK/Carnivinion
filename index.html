@@ -2926,18 +2926,19 @@ let NAVAWAY = false, NAVTURN = 0, NAVJUMP = 0;
 window.addEventListener('scroll', () => {
   const nav = document.querySelector('.setnav'); if(!nav){ NAVAWAY = false; return; }
   const y = window.scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 2;
-  if(y < 120 || Date.now() - NAVJUMP < 1000){ NAVAWAY = false; NAVTURN = y; }
+  if(y < 120 || Date.now() - NAVJUMP < 1500){ NAVAWAY = false; NAVTURN = y; }
   else { NAVTURN = NAVAWAY ? Math.max(NAVTURN, y) : Math.min(NAVTURN, y); if(NAVAWAY ? NAVTURN - y > 24 && !end : y - NAVTURN > 24){ NAVAWAY = !NAVAWAY; NAVTURN = y; } }
   nav.classList.toggle('away', NAVAWAY);
 }, {passive:true});
 const FOLDS = new Set();   // the folds that are open, kept when a switch draws the page again
 document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.fold; if(k) FOLDS[e.target.open ? 'add' : 'delete'](k); }, true);
 const fold = (key, head, count, body, cls='') => `<details class="fold ${cls}" data-fold="${key}" ${FOLDS.has(key)?'open':''}><summary class="row">${head}${count === '' ? '' : `<span class="cnt">${count}</span>`}<i class="chev" aria-hidden="true"></i></summary>${body}</details>`;
-const infoTip = text => text ? `<button type="button" class="ibtn" data-info="1" aria-expanded="false" aria-label="Info">i</button><small hidden>${text}</small>` : '';
+const INFOS = new Set();   // the open explanations, kept like the folds; a label around one needs a `for`, or the ⓘ takes its taps
+const infoTip = text => { const k = esc(text.slice(0, 30)); return text ? `<button type="button" class="ibtn" data-info="${k}" aria-expanded="${INFOS.has(text.slice(0, 30))}" aria-label="Info">i</button><small ${INFOS.has(text.slice(0, 30)) ? '' : 'hidden'}>${text}</small>` : ''; };
 function renderSettings(){ renderSettings0(); tidySettings(); }
 function renderSettings0(){
   const v = document.getElementById('view'); const s = ST.s;
-  const tog = (key, on, label, hint='', attr='data-set') => `<label class="row"><span class="lbl">${label}${infoTip(hint)}</span><input type="checkbox" class="toggle" ${attr}="${key}" ${on?'checked':''}></label>`;
+  const tog = (key, on, label, hint='', attr='data-set') => `<label class="row" for="tg-${key}"><span class="lbl">${label}${infoTip(hint)}</span><input type="checkbox" id="tg-${key}" class="toggle" ${attr}="${key}" ${on?'checked':''}></label>`;
   const step = (key, val, label) => `<div class="row"><span class="lbl">${label}</span><span class="stepper"><button data-step="${key}" data-d="-1" aria-label="−">−</button><output>${val}</output><button data-step="${key}" data-d="1" aria-label="+">+</button></span></div>`;
   const segRow = (key, val, opts, label) => `<div class="row"><span class="lbl">${label}</span><span class="seg">${opts.map(([o,l])=>`<button data-seg="${key}" data-v="${o}" aria-pressed="${val===o}">${l}</button>`).join('')}</span></div>`;
   const adv = ST.ui !== 'simple';
@@ -2955,7 +2956,7 @@ function renderSettings0(){
       list.map(x => `<label class="row"><span class="lbl">${esc(nm(x))}</span><input type="checkbox" class="toggle" data-promo="${esc(x)}" ${ST.promos[x]?'checked':''}></label>`).join(''), 'sub') + '</div>'; }
   const customRows = `<div class="row"><span class="lbl">${t('customT')}</span><button class="btn small" data-act="newcustom">＋ ${t('newCard')}</button></div>${(ST.custom||[]).map(cc => `<div class="row">${emblem('custom')}<span class="lbl">${esc(cc.n)}<small>${esc((cc.t||[]).map(typeName).join(' – '))} · ${esc(cc.c)}</small></span><button class="btn small" data-editcustom="${cc.id}">${t('editCard')}</button></div>`).join('')}`;
   if(!adv) h += `<h2 class="sec">${t('basics')}</h2><div class="panel">${step('players', s.players, t('players'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row"><span class="lbl">${t('music')}</span><input type="checkbox" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}${tog('askRes', ST.askRes, t('askResT'), t('askResD'), 'data-root')}${step('playMin', playMin(), t('playMin'))}</div>`;
-  if(adv) h += `<h2 class="sec">${t('setDraw')}</h2><div class="panel">${step('players', s.players, t('players'))}${step('min', s.min, t('minBoxes'))}${step('max', s.max, t('maxBoxes'))}${tog('perBox', s.perBox, t('perBox'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row"><span class="lbl">${t('music')}${infoTip(t('musicHint'))}</span><input type="checkbox" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}</div>`;
+  if(adv) h += `<h2 class="sec">${t('setDraw')}</h2><div class="panel">${step('players', s.players, t('players'))}${step('min', s.min, t('minBoxes'))}${step('max', s.max, t('maxBoxes'))}${tog('perBox', s.perBox, t('perBox'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row" for="tg-music"><span class="lbl">${t('music')}${infoTip(t('musicHint'))}</span><input type="checkbox" id="tg-music" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}</div>`;
   const THEMES = ['Attack','Victory','Treasure','Reaction','Duration','Night','Reserve','Command','Fate','Doom','Liaison','Omen','Traveller','Looter'];
   const ownK = [...new Set(ownedBoxes().flatMap(boxTags))].filter(isK);
   const th = s.theme || [], md = s.mode || 'normal';
@@ -4357,7 +4358,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('button,[data-card]'); if(!el) return;
   const d = el.dataset;
   if(d.lang){ lang = ST.lang = d.lang; ST.langChosen = true; NAMEIDX = null; save(); closeSheet(); render(); return; }
-  if(d.info){ const open = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', open); el.nextElementSibling.hidden = !open; e.preventDefault(); return; }
+  if(d.info){ const open = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', open); el.nextElementSibling.hidden = !open; INFOS[open ? 'add' : 'delete'](d.info); e.preventDefault(); return; }
   if(d.setcat){ NAVJUMP = Date.now(); const el2 = document.getElementById('cat-' + d.setcat); if(el2) el2.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block:'start'}); return; }
   if(d.tab){ if(busy) return; if(d.tab === 'saved') SAVEDTAB = 'podium'; TAB = d.tab; closeSheet(); render(); window.scrollTo(0,0); return; }
   if(d.goto){ if(busy) return; if(d.goto==='wheel'){ wheelResult = ST.flow.manual ? null : ST.flow.n; ST.flow.manual = false; } if(d.goto==='pick' && ST.current && ST.flow.manual && ST.flow.stage==='kingdom'){ goStage('kingdom'); return; } goStage(d.goto); return; }
@@ -4394,7 +4395,7 @@ document.addEventListener('click', e => {
   if(d.mode){ ST.s.mode = d.mode; save();
     if(MODESHEET){ if(d.mode === 'custom') modeSheet(); else { closeSheet(); render(); toast(`${t('modeNowL')}: ${MODES[d.mode].n[L()]}`); } }
     else renderSettings(); return; }
-  if(d.selall!==undefined){ if(d.selall==='1') BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = Object.fromEntries(Object.keys(b.e).map(e=>['e'+e,true])); }); else BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = {}; }); save(); renderSettings(); return; }
+  if(d.selall!==undefined){ if(d.selall==='1') BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = Object.fromEntries(Object.keys(b.e).map(e=>['e'+e,true])); }); else BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = {}; }); BOX.promo.e['1'].forEach(x => ST.promos[x] = d.selall === '1'); save(); renderSettings(); return; }
   if(d.roofbox){ if(ROOFHELD){ ROOFHELD = 0; return; } boxSheet(d.roofbox); return; }
   if(d.boxinfo){ boxSheet(d.boxinfo); return; }
   if(d.rule){ openRule(d.rule); return; }

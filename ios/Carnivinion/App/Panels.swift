@@ -88,6 +88,13 @@ struct FoldRow<Trailing: View, Content: View>: View {
     @State private var open = false
 
     var body: some View {
+        VStack(spacing: 0) {   // one view, so a sheet set on the row is not set on each line of it
+            header
+            if open { content }
+        }
+    }
+
+    private var header: some View {
         HStack(spacing: Theme.Space.m) {
             if let emblem { Emblem(box: emblem, size: 36) }
             Button { withAnimation { open.toggle() } } label: {
@@ -114,7 +121,6 @@ struct FoldRow<Trailing: View, Content: View>: View {
         .padding(.vertical, Theme.Space.s)
         .frame(minHeight: 56)
         .overlay(alignment: .bottom) { DashedLine() }
-        if open { content }
     }
 }
 

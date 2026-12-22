@@ -152,6 +152,22 @@ struct Settings: Codable, Equatable {
     }
 }
 
+extension Settings {
+    /// The promos in play of `all`: none when the promo box is off, all when none is named (like the engine reads it).
+    func chosenPromos(of all: [String]) -> Set<String> {
+        guard owned.contains("promo") else { return [] }
+        return promos.isEmpty ? Set(all) : promos.intersection(all)
+    }
+
+    /// Switches one promo; with the last one off the promo box goes too.
+    mutating func setPromo(_ card: String, on: Bool, of all: [String]) {
+        var chosen = chosenPromos(of: all)
+        if on { chosen.insert(card) } else { chosen.remove(card) }
+        if chosen.isEmpty { owned.remove("promo") } else { owned.insert("promo") }
+        promos = chosen.isSuperset(of: all) ? [] : chosen
+    }
+}
+
 /// When each card was last on the table (game number), so nothing repeats until every card had its turn.
 /// Stored as seen.json. Mirrors the web app's `ST.seenAt` / `ST.seenGame`.
 struct SeenRotation: Codable, Equatable {

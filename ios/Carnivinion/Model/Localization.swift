@@ -37,6 +37,10 @@ enum Lang {
     static func plain(_ html: String) -> String {
         html.replacingOccurrences(of: "<line>|<hr>", with: "\n\n", options: .regularExpression)
             .replacingOccurrences(of: "<br>|<n>", with: "\n", options: .regularExpression)
+            // the web's symbols as words, like the "Coin" the texts write out themselves
+            .replacingOccurrences(of: "<\\*?VP\\*?>", with: t("vpShort"), options: .regularExpression)
+            .replacingOccurrences(of: "<*COIN*>", with: "Coin")
+            .replacingOccurrences(of: "<*POTION*>", with: t("potionShort"))
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
             .replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)   // "<br><line><br>": one paragraph break
     }

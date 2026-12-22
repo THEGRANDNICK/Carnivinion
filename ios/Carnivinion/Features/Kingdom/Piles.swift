@@ -36,7 +36,7 @@ struct PileCard: View {
                             .font(.text(10, relativeTo: .caption2).weight(.heavy))
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 1)
+                            .minimumScaleFactor(0.3)
                             .padding(.horizontal, 6)
                             .background(RoundedRectangle(cornerRadius: 2).fill(Theme.red))
                             .shadow(color: .black.opacity(0.35), radius: 1.5, y: 2)
@@ -100,7 +100,7 @@ struct PileCard: View {
     private func typeLine(_ text: String) -> some View {
         Text(text)
             .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
-            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.55)
+            .minimumScaleFactor(0.2)
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.ink)
     }
@@ -108,12 +108,13 @@ struct PileCard: View {
     private func face(_ card: Card?, types: [String], height: CGFloat) -> some View {
         let band = Theme.band(types)
         let coin = min(32, max(20, width * 0.24))
+        let room = card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4
         let shape = RoundedRectangle(cornerRadius: 6)
         return VStack(spacing: 0) {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
-                .lineLimit(2)
-                .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.55)
+                .lineLimit(min(2, name.lineWords.count))   // a long word shrinks, never breaks
+                .minimumScaleFactor(0.3)
                 .multilineTextAlignment(.center)
                 .bandName(types)
                 // clear of the lock on the top corner: a long name wraps instead of running under it
@@ -135,8 +136,8 @@ struct PileCard: View {
                             }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
-                    // on the pile's fixed cream; smaller on a low landscape card where the largest text needs the room
-                    Emblem(box: box, size: width * (wide && typeSize.isAccessibilitySize ? 0.28 : 0.44), tint: Theme.ink)
+                    // on the pile's fixed cream; smaller on a low landscape card where the text needs the room
+                    Emblem(box: box, size: width * (wide && (typeSize > .large || width < 200) ? 0.28 : 0.44), tint: Theme.ink)
                         .opacity(0.9)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
@@ -152,11 +153,13 @@ struct PileCard: View {
             ViewThatFits(in: .horizontal) {
                 typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 typeLine(types.map(model.typeName).joined(separator: "\n"))
-                    .lineLimit(min(3, max(1, types.count)))   // a long type shrinks, never breaks
+                    .lineLimit(max(1, types.count))   // a long type shrinks, never breaks
             }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
-                .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
+                .padding(.leading, room)
+                // a wide badge (coin and debt) leaves no middle: then up to the count and the box's symbol on the right
+                .padding(.trailing, width - 2 * room < width * 0.15 ? coin : room)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
                 .overlay(alignment: .trailing) {
@@ -311,11 +314,13 @@ struct TokenPiece: View {
                 if let photo = assets.setupImage(key) {   // web `setupPhoto`: the player's picture of the token
                     Image(uiImage: photo).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
                 } else if key.hasPrefix("adv") && key != "adv" {
-                    Text(label(key, name: name))
+                    let label = label(key, name: name)
+                    Text(label)
                         .font(.card(min(16, max(11.5, width * 0.12))))
                         .foregroundStyle(Theme.goldInk)
                         .multilineTextAlignment(.center)
-                        .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.7)
+                        .lineLimit(label.lineWords.count)
+                        .minimumScaleFactor(0.3)
                         .padding(.horizontal, 8)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: size * 0.8, height: size * 0.8)
@@ -337,11 +342,11 @@ struct TokenPiece: View {
                     ForEach([DynamicTypeSize.accessibility2, .xxxLarge, .large], id: \.self) {
                         nameLine(name, size: 10.5).dynamicTypeSize(...$0)
                     }
-                    nameText(name, size: 10.5).lineLimit(name.lineWords.count).minimumScaleFactor(0.5)
-                        .dynamicTypeSize(...DynamicTypeSize.large)
                 } else {
-                    nameLine(name, size: 10.5)
+                    nameLine(name, size: 10.5, words: name.lineWords)   // broken at its hyphen
                 }
+                nameText(name, size: 10.5).lineLimit(name.lineWords.count).minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
             }
         }
         .frame(width: width)
@@ -350,8 +355,8 @@ struct TokenPiece: View {
     }
 
     /// The name under the token; its ideal width is that of its longest word, so a size where a word would break does not fit.
-    private func nameLine(_ name: String, size: CGFloat) -> some View {
-        let longest = name.components(separatedBy: " ").max { $0.count < $1.count } ?? name
+    private func nameLine(_ name: String, size: CGFloat, words: [String]? = nil) -> some View {
+        let longest = (words ?? name.components(separatedBy: " ")).max { $0.count < $1.count } ?? name
         return ZStack {
             Text(longest).font(.card(size)).fixedSize().hidden()
             nameText(name, size: size)

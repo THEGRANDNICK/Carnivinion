@@ -152,7 +152,7 @@ struct PileCard: View {
             ViewThatFits(in: .horizontal) {
                 typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 typeLine(types.map(model.typeName).joined(separator: "\n"))
-                    .lineLimit(typeSize.isAccessibilitySize ? min(3, max(1, types.count)) : 3)   // a long type shrinks, never breaks
+                    .lineLimit(min(3, max(1, types.count)))   // a long type shrinks, never breaks
             }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it

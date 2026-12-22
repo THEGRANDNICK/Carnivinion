@@ -38,11 +38,15 @@ struct CatalogSheet: View {
     @State private var cached: (key: String, sections: CatalogSections)?
 
     var body: some View {
+        @Bindable var model = model
         let key = filter + "|" + query
         let sections = cached?.key == key ? cached!.sections : CatalogSections()   // sorted in onChange, once
         ParchmentSheet(title: t("cardsCatT")) {
             SearchField(query: $query)
-            WoodSegment(selection: $filter, options: [("owned", t("owned")), ("all", t("all"))])
+            WrapLayout(spacing: Theme.Space.m, leading: true) {   // side by side; under each other at large text sizes
+                WoodSegment(selection: $filter, options: [("owned", t("owned")), ("all", t("all"))])
+                WoodSegment(selection: $model.settings.catalogPictures, options: [(false, t("vList")), (true, t("vPics"))])
+            }
             boxChips
             if model.data.boxes.contains(where: { $0.id == filter }) {
                 Text(model.boxName(filter)).font(.fair(22)).accessibilityAddTraits(.isHeader)
@@ -83,13 +87,85 @@ struct CatalogSheet: View {
                 .font(.fair(20))
                 .padding(.top, Theme.Space.s)
                 .accessibilityAddTraits(.isHeader)
-            LazyVStack(spacing: 0) {
-                ForEach(keys, id: \.self) { key in
-                    Button { shown = CardKey(id: key, all: all) } label: { CatalogRow(key: key) }
-                        .buttonStyle(.plain)
+            if model.settings.catalogPictures {
+                grid(keys.filter { !isWide($0) }, all: all, wide: false)
+                grid(keys.filter(isWide), all: all, wide: true)
+            } else {
+                LazyVStack(spacing: 0) {
+                    ForEach(keys, id: \.self) { key in
+                        Button { shown = CardKey(id: key, all: all) } label: { CatalogRow(key: key) }
+                            .buttonStyle(.plain)
+                    }
                 }
             }
         }
+    }
+
+    /// Landscapes, and the Hexes, States and Artifacts of the non-supply, are printed sideways.
+    private func isWide(_ key: String) -> Bool {
+        guard let card = model.data.cards[key] else { return false }
+        return !["K", "X"].contains(card.k) || card.t.contains { ["Hex", "State", "Artifact"].contains($0) }
+    }
+
+    @ViewBuilder private func grid(_ keys: [String], all: [String], wide: Bool) -> some View {
+        if !keys.isEmpty {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 150 : 100), spacing: Theme.Space.s)], spacing: Theme.Space.s) {
+                ForEach(keys, id: \.self) { key in
+                    Button { shown = CardKey(id: key, all: all) } label: { CatalogPicture(key: key, wide: wide) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(model.cardName(key))
+                }
+            }
+        }
+    }
+}
+
+/// A card in the catalog's grid: its whole picture, or a pile's first one; its name, cost and box while there is none.
+private struct CatalogPicture: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
+    let key: String
+    let wide: Bool
+    @State private var image: UIImage?
+
+    var body: some View {
+        let has = { (key: String) in assets.keys.contains(key) }
+        let photo = has(key) ? key : model.data.pileMembers(key).first(where: has)
+        Color.clear
+            .aspectRatio(wide ? 1.6 : 1 / 1.6, contentMode: .fit)
+            .overlay {
+                if let picture = photo.flatMap({ image ?? assets.gridCached($0) }) {
+                    Image(uiImage: picture).resizable().scaledToFit().accessibilityHidden(true)
+                } else {
+                    drawn
+                }
+            }
+            .contentShape(Rectangle())
+            // asked again when a picture was stored or removed
+            .task(id: "\(photo ?? "")|\(assets.revision)") {
+                let read = await assets.gridPicture(photo ?? "")   // none without a picture
+                if !Task.isCancelled { image = read }
+            }
+            .onDisappear { image = nil }   // the grid keeps the state of cards scrolled away; the cache decides what stays
+    }
+
+    private var drawn: some View {
+        VStack(spacing: Theme.Space.s) {
+            Text(model.cardName(key))
+                .font(.card(15))
+                .lineLimit(3)
+                .minimumScaleFactor(0.6)
+                .multilineTextAlignment(.center)
+            HStack(spacing: Theme.Space.s) {
+                if let card = model.data.cards[key] { CostCoin(card: card, size: 24) }
+                if let box = model.boxOf(key) { Emblem(box: box, size: 26) }
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(Theme.Space.s)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.ink.opacity(0.5), lineWidth: 1))
     }
 }
 

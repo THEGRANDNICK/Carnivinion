@@ -11646,6 +11646,23 @@
         }
       }
     },
+    "vPics": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures"
+          }
+        }
+      }
+    },
     "vTable": {
       "extractionState": "manual",
       "localizations": {

@@ -5,6 +5,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 ## Unreleased
 
 ### New
+- **All cards as pictures:** a switch beside "Mine / All" shows the whole card pictures instead of the list. Device check: scroll fast through "All" with every picture pack loaded.
 - **Flip through a pile:** tap the picture in a card's sheet to see the next card of its pile or group: split piles, Knights, Castles, Ruins, Loot, Envious/Deluded, Miserable, the Travellers (Page → Champion), Prizes, Heirlooms and more (#83). Pictures of Loot and Ruins cards are found by their own names.
 
 ### Changed

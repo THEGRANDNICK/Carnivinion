@@ -36,6 +36,25 @@ final class TabsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-saved"].isSelected, "History did not close back to the Podium")
     }
 
+    /// At the largest text size the bars keep their shape, so the names in them are not cut off.
+    func testBarsStopGrowingAtTheLargestText() {
+        var heights: [CGFloat] = []
+        for size in ["L", "AccessibilityXXXL"] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-noTour", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + size]
+            app.launch()
+            let tab = app.buttons["tab-kingdom"]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            heights.append(tab.frame.height)
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "bars-" + size
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+        XCTAssertLessThan(heights[1] - heights[0], 6, "the tab bar grows with the largest text")
+    }
+
     /// The header's "DE ▾" chip beside the lute opens the fair's language sheet; a row switches the app's language.
     func testHeaderChipSwitchesTheLanguage() {
         let app = XCUIApplication()

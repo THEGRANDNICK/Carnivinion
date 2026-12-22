@@ -17,6 +17,14 @@ final class PileTypesTests: XCTestCase {
         }
     }
 
+    /// A name of two parts breaks between them only, so "Wohlhabendes" shrinks instead of breaking inside.
+    func testTwoPartNamesBreakBetweenTheParts() {
+        XCTAssertEqual("Wohlhabendes Dorf".twoLines, "Wohlhabendes\nDorf")
+        XCTAssertEqual("Encampment / Plunder".twoLines, "Encampment /\nPlunder")
+        XCTAssertNil("Dorf".twoLines)
+        XCTAssertNil("Rat der Weisen".twoLines)
+    }
+
     private func check(_ card: String, types: Int, width: CGFloat, _ size: DynamicTypeSize) throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let model = AppModel(directory: folder)
@@ -36,10 +44,16 @@ final class PileTypesTests: XCTestCase {
         renderer.scale = 8
         let image = try XCTUnwrap(renderer.cgImage)
         let width = image.width, height = image.height
-        var grey = [UInt8](repeating: 255, count: width * height)
-        let context = try XCTUnwrap(CGContext(data: &grey, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+        // the context owns its pixels: an array handed in with & is only valid during the call
+        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
                                               space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let grey = try withExtendedLifetime(context) {
+            let pixels = try XCTUnwrap(context.data).bindMemory(to: UInt8.self, capacity: width * height)
+            return Array(UnsafeBufferPointer(start: pixels, count: width * height))
+        }
         let columns = width * 36 / 100..<width * 95 / 100
         let ink = { (x: Int, y: Int) in grey[y * width + x] < 110 }
         var lines: [Range<Int>] = [], end: Int?

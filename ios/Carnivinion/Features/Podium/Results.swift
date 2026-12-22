@@ -694,6 +694,7 @@ struct FameSheet: View {
         .background(Theme.surface)
         .overlay { Confetti(trigger: celebration).allowsHitTesting(false) }
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationContentInteraction(.scrolls)
         .task {
             celebration += 1
             FairAudio.shared.fanfare()

@@ -113,9 +113,17 @@ struct PileCard: View {
         // a single word cannot wrap away from the lock, so it shrinks; the largest text sizes keep their size
         let lockRoom = lock != .none && name.lineWords.count == 1 && !typeSize.isAccessibilitySize ? lockSize * 2 / 3 : 0
         return VStack(spacing: 0) {
-            Text(name)
+            Group {
+                if let twoLines = name.twoLines {
+                    ViewThatFits(in: .horizontal) {
+                        Text(name).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                        Text(twoLines).lineLimit(2)
+                    }
+                } else {
+                    Text(name).lineLimit(min(2, name.lineWords.count))
+                }
+            }   // a long word shrinks, never breaks
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
-                .lineLimit(min(2, name.lineWords.count))   // a long word shrinks, never breaks
                 .minimumScaleFactor(0.3)
                 .multilineTextAlignment(.center)
                 .bandName(types)

@@ -160,6 +160,13 @@ extension String {
     var lineWords: [String] {
         replacingOccurrences(of: "-", with: "- ").components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
     }
+
+    /// A name of two parts with the line break set between them ("Wohlhabendes\nDorf"), so a part too long for its line
+    /// shrinks instead of breaking inside; nil for any other name.
+    var twoLines: String? {
+        if contains(" / ") { return replacingOccurrences(of: " / ", with: " /\n") }   // a split pile
+        return lineWords.count == 2 ? lineWords.joined(separator: "\n") : nil
+    }
 }
 
 extension DynamicTypeSize {

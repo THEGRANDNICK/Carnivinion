@@ -147,6 +147,16 @@ extension CardData {
         return (own.count == english.count ? own : english)[index]
     }
 
+    /// The cards of these boxes that can have a picture: a pile (Augurs, Castles, Settlers - Bustling Village …)
+    /// counts by its cards, which have the pictures (web `expandPhoto`).
+    func pictureCards(inBoxes boxes: [String]) -> Set<String> {
+        let keys = Set(boxes.flatMap { cardKeys(inBox: $0) }).filter { cards[$0]?.k != "X" }
+        return Set(keys.flatMap { key in
+            let members = pileMembers(key)
+            return members.isEmpty ? [key] : members
+        })
+    }
+
     /// The cards in a pile, cheapest first; empty for a card that is no pile (web `pileMembers`).
     func pileMembers(_ key: String) -> [String] {
         if Self.describedPiles.contains(key), case let english = Self.parts(cards[key]?.d.first ?? nil), english.count > 1 {

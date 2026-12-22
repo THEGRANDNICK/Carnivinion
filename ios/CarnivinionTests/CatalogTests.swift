@@ -6,6 +6,19 @@ import XCTest
 final class CatalogTests: XCTestCase {
     var data: CardData { RandomizerTests.data }
 
+    /// "702 von 716 Karten haben ein Bild" with every picture loaded: the 14 split and mixed piles were counted
+    /// as cards of their own, but their pictures belong to their cards (owner 2026-12-22).
+    func testPictureCountCountsPilesByTheirCards() {
+        let cards = data.pictureCards(inBoxes: data.boxes.map(\.id))
+        for pile in ["Augurs", "Castles", "Knights", "Settlers - Bustling Village", "Sauna - Avanto"] {
+            XCTAssertFalse(cards.contains(pile), pile)
+            XCTAssertFalse(data.pileMembers(pile).isEmpty, pile)
+            XCTAssertTrue(data.pileMembers(pile).allSatisfy(cards.contains), pile)
+        }
+        XCTAssertTrue(cards.contains("Village"))
+        XCTAssertFalse(cards.contains("Witch's Tower"))   // comes with Witch's Apprentice, not a card of its own here
+    }
+
     func engine(_ data: CardData? = nil, _ change: (inout Settings) -> Void = { _ in }) -> Randomizer<SeededGenerator> {
         var settings = Settings()
         change(&settings)

@@ -85,13 +85,17 @@ final class PackProgressTests: XCTestCase {
         packs.update("Arcana", bytes: 41 * mb, arrived: false, done: false)
         packs.update("Blütezeit", bytes: 7 * mb, arrived: false, done: false)
         let host = UIHostingController(rootView: PackList(packs: packs).background(Theme.surface))
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 361, height: 320))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)   // without a scene nothing is drawn
+        window.frame = CGRect(x: 0, y: 0, width: 361, height: 320)
         window.rootViewController = host
         window.isHidden = false
         host.view.layoutIfNeeded()
+        var drawn = false
         let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            drawn = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
+        XCTAssertTrue(drawn, "the picture is empty")
         let attachment = XCTAttachment(image: picture)
         attachment.name = "pack-list"
         attachment.lifetime = .keepAlways

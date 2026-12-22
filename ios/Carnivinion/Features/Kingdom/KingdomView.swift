@@ -13,6 +13,8 @@ struct KingdomView: View {
     @State private var askChoice: AskResultSheet.Choice?
     /// The question came from the "Go" in the tab bar: "no" deals the new kingdom at once.
     @State private var askDeal = false
+    /// The game the question is about: a friend may deal a new one meanwhile (SharePlay).
+    @State private var askedGame: UUID?
     @State private var askSure = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
@@ -71,6 +73,7 @@ struct KingdomView: View {
             if !flow.busy, flow.asksForResult, sure || flow.goDeals {
                 askDeal = true
                 askSure = sure
+                askedGame = model.currentGameID
                 askResult = true
             } else {
                 go(sure)
@@ -85,7 +88,8 @@ struct KingdomView: View {
         // a small parchment sheet, not a system alert (web `askResult`); the next step waits until it is gone
         .sheet(isPresented: $askResult, onDismiss: {
             switch askChoice {
-            case .result: resultFor = model.currentGameID.map { .result($0) }
+            case .result: resultFor = askedGame.map { .result($0) }
+            case .skip where model.currentGameID != askedGame: break
             case .skip: if askDeal { go(askSure) } else { flow.newRound() }
             case nil: break
             }
@@ -96,7 +100,10 @@ struct KingdomView: View {
         })
         .sheet(item: $resultFor, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             if case .result(let id) = sheet {
-                ResultSheet(gameID: id).environment(model).overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+                ResultSheet(gameID: id).environment(model)
+                    .onAppear { model.enteringResult = id }
+                    .onDisappear { model.enteringResult = nil }
+                    .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
             }
         })
         .sheet(isPresented: $sharing) {

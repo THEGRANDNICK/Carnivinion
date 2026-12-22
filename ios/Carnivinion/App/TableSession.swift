@@ -30,8 +30,11 @@ final class TableSession {
     private(set) var players = 0
     /// Someone shares a kingdom while another one lies on this table: asks first.
     var asking = false
+    /// The answer, read once the question is gone; closing it without one is a "no".
+    @ObservationIgnored var yes = false
 
     private let model: AppModel
+    private let flow: DrawFlow
     @ObservationIgnored private let me = UUID()
     @ObservationIgnored private(set) var table: SharedTable?
     /// This phone's game that is the shared one; opening an older game from the history shares nothing.
@@ -41,7 +44,10 @@ final class TableSession {
     @ObservationIgnored private var waiting: GroupSession<KingdomActivity>?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
-    init(model: AppModel) { self.model = model }
+    init(model: AppModel, flow: DrawFlow) {
+        self.model = model
+        self.flow = flow
+    }
 
     /// Without the own cards: they exist on one phone only and would shift the numbers of the others.
     private var codes: ShareCode {
@@ -128,10 +134,10 @@ final class TableSession {
         return codes.encode(game.kingdom) != start.code
     }
 
-    /// Closing the question without an answer is a "no".
-    func answer(_ yes: Bool) {
+    func answer() {
         if let waiting { if yes { join(waiting) } else { waiting.leave() } }
         waiting = nil
+        yes = false
     }
 
     private func join(_ session: GroupSession<KingdomActivity>) {
@@ -191,6 +197,7 @@ final class TableSession {
     func receive(_ message: TableMessage) {
         let round = table?.latest.round
         guard let kingdom = table?.take(message, read: read) else {
+            if let table, message.isNewer(than: table.latest) { model.toast = t("scanFail") }   // cards only a newer app knows
             if let latest = table?.answer(to: message) { send(latest) }
             return
         }
@@ -199,13 +206,15 @@ final class TableSession {
         } else {
             if model.currentGameID == shown?.id { model.dropUnplayed() }   // never a kingdom of this phone's own
             show(kingdom, in: nil)
+            // from the wheel, the toss and the boxes to the table, or this phone's draw would go over it; the card picker stays
+            if flow.stage != .kingdom { flow.showCurrent() }
             model.toast = t("spNew")
         }
     }
 
     private func show(_ kingdom: Kingdom, in id: UUID?) {
         let game = model.takeShared(kingdom, into: id)
-        shown = (game.id, game.date)
+        shown = (game.id, max(game.date, shown?.date ?? game.date))
         table?.settle(codes.encode(game.kingdom))
     }
 
@@ -219,7 +228,7 @@ final class TableSession {
         guard table != nil, let game = model.currentGame else { return }
         let new = game.id != shown?.id
         if new, game.syncID != nil || game.date <= shown?.date ?? .distantPast { return }
-        shown = (game.id, game.date)
+        shown = (game.id, max(game.date, shown?.date ?? game.date))   // never back: an old game opened later is not newer
         if let message = table?.change(to: codes.encode(game.kingdom), newRound: new) { send(message) }
     }
 }
@@ -229,7 +238,6 @@ struct SharedTableHost: ViewModifier {
     @Environment(\.scenePhase) private var phase
     let model: AppModel
     @Bindable var table: TableSession
-    @State private var yes = false
 
     func body(content: Content) -> some View {
         content
@@ -243,11 +251,8 @@ struct SharedTableHost: ViewModifier {
                 table.offerNearby()   // at the first change there may be no window yet
                 table.catchUp()
             }
-            .sheet(isPresented: $table.asking, onDismiss: {
-                table.answer(yes)
-                yes = false
-            }, content: {
-                FairMenuSheet(title: t("spAsk"), choices: [FairChoice(id: "spYes", title: t("spYes")) { yes = true },
+            .sheet(isPresented: $table.asking, onDismiss: { table.answer() }, content: {
+                FairMenuSheet(title: t("spAsk"), choices: [FairChoice(id: "spYes", title: t("spYes")) { table.yes = true },
                                                            FairChoice(id: "cancel", title: t("cancel")) {}]) { choice in
                     choice.action()
                     table.asking = false

@@ -102,10 +102,13 @@ final class AppModel {
         return false
     }
 
+    /// The game whose result is being typed: a friend's new deal (#117) does not take it away.
+    @ObservationIgnored var enteringResult: UUID?
+
     /// A re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started,
     /// and dealt less than the play time ago (an older one may have been played away from the screen).
     func dropUnplayed() {
-        if let old = currentGame, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil,
+        if let old = currentGame, old.id != enteringResult, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil,
            Date().timeIntervalSince(old.date) < Double(settings.playMin) * 60 {
             history.removeAll { $0.id == old.id }
         }

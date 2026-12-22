@@ -9,7 +9,7 @@ struct SharedTableTests {
     private var kingdom: Kingdom { Kingdom(boxes: ["dominion"], supply: supply, landscapes: []) }
     private let codes = ShareCode(data: RandomizerTests.data)
 
-    private func phone(_ kingdom: Kingdom? = nil) -> (model: AppModel, table: TableSession) {
+    private func phone(_ kingdom: Kingdom? = nil) -> (model: AppModel, table: TableSession, flow: DrawFlow) {
         let model = AppModel(data: RandomizerTests.data,
                              directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         model.settings.owned = ["dominion"]
@@ -18,7 +18,8 @@ struct SharedTableTests {
             model.history = [game]
             model.currentGameID = game.id
         }
-        return (model, TableSession(model: model))
+        let flow = DrawFlow(model: model)
+        return (model, TableSession(model: model, flow: flow), flow)
     }
 
     private func start(_ kingdom: Kingdom) -> TableMessage {
@@ -186,7 +187,7 @@ struct SharedTableTests {
     /// Joined while the boxes are being tossed: the shared kingdom is shown, and the toss deals nothing over it.
     @Test func joiningDuringATossDealsNothing() async throws {
         let a = phone()
-        let flow = DrawFlow(model: a.model)
+        let flow = a.flow
         flow.toWheel()
         flow.count = 1
         flow.stage = .boxes
@@ -200,6 +201,35 @@ struct SharedTableTests {
         #expect(flow.stage == .kingdom && !flow.busy && !flow.pending)
     }
 
+    /// A friend deals while this phone tosses its boxes: the friend's kingdom stays, here and for everyone.
+    @Test func aFriendsDealDuringATossStays() async throws {
+        let a = phone(kingdom)
+        #expect(a.table.begin(start(kingdom)) { _ in })
+        a.flow.toWheel()
+        a.flow.count = 1
+        a.flow.stage = .boxes
+        let toss = Task { await a.flow.tossBoxes() }
+        while !a.flow.busy { await Task.yield() }
+        var dealt = kingdom
+        dealt.supply[0] = "Witch"
+        a.table.receive(TableMessage(code: codes.encode(dealt), round: UUID(), version: 1, author: UUID()))
+        await toss.value
+        try await Task.sleep(for: .seconds(0.8))
+        #expect(a.model.currentGame?.kingdom.supply == dealt.supply)
+        #expect(a.flow.stage == .kingdom && !a.flow.pending)
+    }
+
+    @Test func aFriendsDealKeepsTheGameWhoseResultIsTyped() throws {
+        let a = phone(kingdom)
+        #expect(a.table.begin(start(kingdom)) { _ in })
+        let game = try #require(a.model.currentGameID)
+        a.model.enteringResult = game
+        var dealt = kingdom
+        dealt.supply[0] = "Witch"
+        a.table.receive(TableMessage(code: codes.encode(dealt), round: UUID(), version: 1, author: UUID()))
+        #expect(a.model.history.contains { $0.id == game } && a.model.currentGameID != game)
+    }
+
     /// Looking at any other game in the history changes nobody else's table, also one drawn after the shared one.
     @Test(arguments: [Date.distantPast, Date(timeIntervalSinceNow: -60)]) func openingAnOldGameSharesNothing(date: Date) {
         let a = phone(kingdom)
@@ -208,6 +238,8 @@ struct SharedTableTests {
         a.model.history.append(old)
         var sent = 0
         #expect(a.table.begin(start(kingdom)) { _ in sent += 1 })
+        a.model.toggleLock("Smithy")   // the table is told after every change, also one that is not sent
+        a.table.tableChanged()
         a.model.open(old)
         a.table.tableChanged()
         #expect(sent == 0)

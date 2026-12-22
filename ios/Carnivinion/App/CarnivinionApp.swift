@@ -17,8 +17,9 @@ struct CarnivinionApp: App {
         AppModel.live = model
         model.splashDone = ProcessInfo.processInfo.arguments.contains("-noTour")
         _model = State(initialValue: model)
-        _flow = State(initialValue: DrawFlow(model: model))
-        _table = State(initialValue: TableSession(model: model))
+        let flow = DrawFlow(model: model)
+        _flow = State(initialValue: flow)
+        _table = State(initialValue: TableSession(model: model, flow: flow))
     }
 
     var body: some Scene {

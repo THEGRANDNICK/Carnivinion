@@ -28,7 +28,7 @@ final class RandomizerTests: XCTestCase {
 
     func testCardDataLoads() {
         XCTAssertGreaterThan(data.cards.count, 800)
-        XCTAssertEqual(data.boxes.count, 19)
+        XCTAssertEqual(data.boxes.count, 20)
         XCTAssertGreaterThan(data.official.count, 200)
         XCTAssertTrue(data.official.contains { $0.colony })
     }
@@ -40,7 +40,15 @@ final class RandomizerTests: XCTestCase {
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 5)
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 2)
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 3)
-        XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
+        XCTAssertEqual(data.boxes.firstIndex { $0.id == "arcana" }, 18)   // after the others: share codes number boxes by place
+    }
+
+    func testFanCardRequiresOptIn() {
+        let base = Randomizer(data: data, settings: Settings(), rng: SeededGenerator(state: 3))
+        XCTAssertTrue(base.boxCards("fan").isEmpty)
+        XCTAssertEqual(base.catalog("fan", query: "", name: { $0 }).kingdom, ["Archivist (Fan)"])
+        XCTAssertEqual(engine { $0.owned = ["fan"] }.boxCards("fan"), ["Archivist (Fan)"])
+        XCTAssertEqual(data.boxes.last?.id, "fan")
     }
 
     func testEveryBoxCardExists() {

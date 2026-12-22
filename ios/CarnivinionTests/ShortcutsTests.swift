@@ -17,12 +17,13 @@ import Testing
                 PlayedGame(result: GameResult(p: ["Ann", "Ben"], w: $0), date: Date(), boxes: [], mode: nil)
             }, title: "", empty: "", winsWord: "")
         }
-        let clear = PodiumLeaderIntent.answer(podium([["Ben"], ["Ben"], ["Ann"]]))
+        let clear = PodiumLeaderIntent.answer(podium([["Ben"], ["Ben"], ["Ann"]]), played: true)
         let ben = try #require(clear.range(of: "Ben")), ann = try #require(clear.range(of: "Ann"))
         #expect(ben.lowerBound < ann.lowerBound && !clear.contains("{"))
-        let tie = PodiumLeaderIntent.answer(podium([["Ann", "Ben"], ["Ann", "Ben"], ["Ann", "Ben"]]))
-        #expect(tie.contains("Ann") && tie.contains("Ben"))
-        #expect(PodiumLeaderIntent.answer(podium([["Ann"]])) == t("podiumEmpty"))
+        let tie = PodiumLeaderIntent.answer(podium([["Ann", "Ben"], ["Ann", "Ben"], ["Ann", "Ben"]]), played: true)
+        #expect(tie == t("siriLeadTie", ["n": Lang.index == 0 ? "Ann and Ben" : "Ann und Ben", "p": "100"]), "nobody leads alone")
+        #expect(PodiumLeaderIntent.answer(podium([["Ann"]]), played: true) == t("podiumWaiting", ["n": "3"]))
+        #expect(PodiumLeaderIntent.answer(podium([]), played: false) == t("podiumEmpty"))
     }
 
     @Test func siriNamesAndPlaysTheKingdomOfTheDay() throws {

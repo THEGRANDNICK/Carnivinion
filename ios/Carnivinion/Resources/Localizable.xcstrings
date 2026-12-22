@@ -9623,6 +9623,23 @@
         }
       }
     },
+    "siriLeadTie": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} führen das Podium gemeinsam mit {p} Prozent an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} lead the podium together with {p} percent."
+          }
+        }
+      }
+    },
     "siriLeader": {
       "extractionState": "manual",
       "localizations": {

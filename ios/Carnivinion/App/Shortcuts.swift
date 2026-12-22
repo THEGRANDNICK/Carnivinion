@@ -26,14 +26,22 @@ struct PodiumLeaderIntent: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         // counted now: a snapshot written last season would still name its leader
-        let podium = AppModel.live?.podiumSnapshot ?? PodiumSnapshot.read() ?? PodiumSnapshot()
-        return .result(dialog: "\(Self.answer(podium))")
+        let model = AppModel.live
+        return .result(dialog: "\(Self.answer(model?.podiumSnapshot ?? PodiumSnapshot(), played: model?.playedGames.isEmpty == false))")
     }
 
-    static func answer(_ podium: PodiumSnapshot) -> String {
-        guard let first = podium.top.first else { return t("podiumEmpty") }
-        let others = podium.top.dropFirst().map(\.name).joined(separator: ", ")
-        return t("siriLead", ["n": first.name, "p": "\(first.percent)"]) + (others.isEmpty ? "" : " " + t("siriBehind", ["o": others]))
+    /// `played`: there are results, only nobody has enough games this season yet.
+    static func answer(_ podium: PodiumSnapshot, played: Bool) -> String {
+        guard let first = podium.top.first else {
+            return played ? t("podiumWaiting", ["n": "\(Podium.minGames)"]) : t("podiumEmpty")
+        }
+        let list = ListFormatter()
+        list.locale = Locale(identifier: Lang.index == 0 ? "en" : "de")
+        let leaders = podium.top.filter { $0.percent == first.percent && $0.wins == first.wins }.map(\.name)
+        let others = podium.top.map(\.name).filter { !leaders.contains($0) }
+        let lead = t(leaders.count > 1 ? "siriLeadTie" : "siriLead",
+                     ["n": list.string(from: leaders) ?? first.name, "p": "\(first.percent)"])
+        return lead + (others.isEmpty ? "" : " " + t("siriBehind", ["o": list.string(from: others) ?? ""]))
     }
 }
 

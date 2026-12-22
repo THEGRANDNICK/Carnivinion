@@ -111,7 +111,7 @@ struct CardSheet: View {
 
     /// The Dominion Strategy wiki page and, when imported, the box's rulebook (owned edition first).
     @ViewBuilder private func links(_ card: Card) -> some View {
-        let english = (card.n.first ?? nil) ?? key
+        let english = model.data.boxID(of: key) == "fan" ? "Fan_cards" : ((card.n.first ?? nil) ?? key)
         if let url = URL(string: "https://wiki.dominionstrategy.com/index.php/"
             + (english.replacingOccurrences(of: " ", with: "_").addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")) {
             Link(t("wiki"), destination: url).font(.text(15).weight(.semibold))

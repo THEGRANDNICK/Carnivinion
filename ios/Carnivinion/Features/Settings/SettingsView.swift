@@ -122,7 +122,9 @@ struct SettingsView: View {
         @Bindable var model = model
         Panel {
             PanelRow(title: "") {
-                Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
+                Button(t("selectAll")) {
+                    model.settings.owned.formUnion(model.data.boxes.map(\.id).filter { $0 != "fan" })
+                }
                     .buttonStyle(StallButtonStyle())
                     .accessibilityIdentifier("selectAll")
                 Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())

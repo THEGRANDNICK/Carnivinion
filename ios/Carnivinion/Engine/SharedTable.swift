@@ -25,7 +25,7 @@ struct SharedTable {
 
     /// The kingdom of a newer message; nil for an old one or a code that cannot be read.
     mutating func take(_ message: TableMessage, read: (String) -> Kingdom?) -> Kingdom? {
-        guard message.version < 1_000_000_000,   // a nonsense number must not block or overflow the count
+        guard 1_000_000_000 > message.version,   // a nonsense number must not block or overflow the count
               (message.version, message.author.uuidString) > (latest.version, latest.author.uuidString),
               let kingdom = read(message.code) else { return nil }
         latest = message

@@ -122,7 +122,7 @@ struct FairHeader: View {
                         .font(.fair(compact ? 22 : 27, relativeTo: .title2))
                         .foregroundStyle(Theme.redText)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.5)   // whole on a small iPhone beside the Podium's four stalls
+                        .minimumScaleFactor(0.4)   // whole on a small iPhone beside the Podium's four stalls
                         .chromeText()
                 }
             }

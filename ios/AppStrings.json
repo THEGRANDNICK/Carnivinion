@@ -51,6 +51,7 @@
   "resHintShort": ["Who played? Crown = winner.", "Wer hat mitgespielt? Krone = Sieger."],
   "scanAllShort": ["A QR code or the cards on the table.", "Ein QR-Code oder die Karten auf dem Tisch."],
   "liveHintShort": ["Move slowly over the piles.", "Langsam über die Stapel fahren."],
+  "potionShort": ["Potion", "Trank"],
   "photoMenu": ["Photo", "Foto"],
   "picturesT": ["Pictures", "Bilder"],
   "backupT": ["Backup", "Sicherung"],

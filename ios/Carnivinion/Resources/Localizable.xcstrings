@@ -7498,6 +7498,23 @@
         }
       }
     },
+    "potionShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trank"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potion"
+          }
+        }
+      }
+    },
     "prepare": {
       "extractionState": "manual",
       "localizations": {

@@ -59,7 +59,7 @@ struct PicturesPanel: View {
     }
 
     private var pictureCount: String {
-        let cards = Set(model.playableBoxes.flatMap { model.data.cardKeys(inBox: $0) }).filter { model.data.cards[$0]?.k != "X" }
+        let cards = model.data.pictureCards(inBoxes: model.playableBoxes)
         return t("imgCount", ["n": "\(cards.filter { assets.keys.contains($0) }.count)", "m": "\(cards.count)"])
     }
 }

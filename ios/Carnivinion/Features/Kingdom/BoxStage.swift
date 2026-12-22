@@ -50,7 +50,8 @@ struct BoxStage: View {
                 }
             }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in new > old }   // each box hit
+        // each box hit; by hand each tap, on and off
+        .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in flow.manual || new > old }
     }
 
     /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
@@ -91,7 +92,6 @@ struct BoxStage: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(chosen ? .isSelected : [])
-                .sensoryFeedback(.selection, trigger: chosen)
             }
         }
         .padding(.horizontal, 4)

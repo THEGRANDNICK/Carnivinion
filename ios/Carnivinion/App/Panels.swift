@@ -246,9 +246,11 @@ struct StepperRow: View {
 struct WoodSwitch: View {
     @Binding var isOn: Bool
     var label = ""
+    /// Counts the taps, so "all promos" is felt once and not once for each switch it moves.
+    @State private var taps = 0
 
     var body: some View {
-        Button { isOn.toggle(); FairAudio.shared.play(.wood(on: isOn)) } label: {
+        Button { isOn.toggle(); taps += 1; FairAudio.shared.play(.wood(on: isOn)) } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 RoundedRectangle(cornerRadius: 7)
                     .fill(LinearGradient(colors: isOn ? [Color(hex: 0x2E5A2A), Theme.green] : [Theme.woodDark, Theme.woodMid],
@@ -267,8 +269,8 @@ struct WoodSwitch: View {
             .animation(.spring(duration: 0.18, bounce: 0.4), value: isOn)
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: isOn)
-        .accessibilityRepresentation { Toggle(label, isOn: $isOn) }
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        .accessibilityRepresentation { Toggle(label, isOn: Binding(get: { isOn }, set: { isOn = $0; taps += 1 })) }
     }
 }
 

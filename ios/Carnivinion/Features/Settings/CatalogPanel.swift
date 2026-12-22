@@ -42,6 +42,7 @@ struct CatalogSheet: View {
     @State private var query = ""
     @State private var filter = "owned"
     @State private var shown: CardKey?
+    @Namespace private var zoom
     /// Sorted once per filter and search, not on every redraw: "Alle" is about a thousand cards (#79).
     @State private var cached: (key: String, sections: CatalogSections)?
 
@@ -64,7 +65,8 @@ struct CatalogSheet: View {
             part(t("nonSupply"), sections.nonSupply, all: sections.all)
             if sections.all.isEmpty { Text(verbatim: "—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
         }
-        .sheet(item: $shown) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
+        .environment(\.cardZoom, zoom)
+        .sheet(item: $shown) { CardPager(start: $0.id, keys: $0.all, zoom: zoom).environment(model).environment(assets) }
         .onChange(of: key, initial: true) { cached = (key, model.engine().catalog(filter, query: query, name: model.cardName)) }
     }
 
@@ -103,6 +105,7 @@ struct CatalogSheet: View {
                     ForEach(keys, id: \.self) { key in
                         Button { shown = CardKey(id: key, all: all) } label: { CatalogRow(key: key) }
                             .buttonStyle(.plain)
+                            .modifier(ZoomSource(key: key))
                     }
                 }
             }
@@ -122,6 +125,7 @@ struct CatalogSheet: View {
                     Button { shown = CardKey(id: key, all: all) } label: { CatalogPicture(key: key, wide: wide) }
                         .buttonStyle(.plain)
                         .accessibilityLabel(model.cardName(key))
+                        .modifier(ZoomSource(key: key))
                 }
             }
         }

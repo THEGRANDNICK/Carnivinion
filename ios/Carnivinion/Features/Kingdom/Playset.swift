@@ -14,9 +14,11 @@ struct Playset: View {
     var body: some View {
         let table = TableSetup(data: model.data, kingdom: kingdom, players: model.settings.players)
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            ForEach(order(kingdom.landscapes) + [kingdom.ally, kingdom.prophecy].compactMap { $0 }, id: \.self) { banner($0) }
+            ForEach(order(kingdom.landscapes) + [kingdom.ally, kingdom.prophecy].compactMap { $0 }, id: \.self) {
+                banner($0).modifier(ZoomSource(key: $0))
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
-                ForEach(order(kingdom.piles), id: \.self) { tile($0) }
+                ForEach(order(kingdom.piles), id: \.self) { tile($0).modifier(ZoomSource(key: $0)) }
             }
             Panel {
                 VStack(alignment: .leading, spacing: Theme.Space.s) {

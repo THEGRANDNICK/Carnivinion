@@ -106,7 +106,7 @@ One accent, one trim colour, three meanings, the rest parchment and night neutra
   - **Grenze** for card names on piles and tiles (`Font.card`).
 - Sizes: page title 30 pt, section title 20 pt, card title 16 pt, text 15 pt, secondary 13–14 pt, tags 11 pt capitals with wide spacing.
 - Changing numbers (costs, scores) use tabular figures.
-- **Text size is the user's choice** (iOS Dynamic Type): letters grow, boxes don't. Every layout holds at the largest size at 320 pt: rows may wrap, never clip or overlap.
+- **Text size is the user's choice** (iOS Dynamic Type): letters grow, boxes don't. Every layout holds at the largest size at 320 pt: rows may wrap, never clip or overlap. Only the app name, the language chip, the tab names and "Go!" stop growing at a size that fits (`chromeText()`), like Apple's bars; holding a tab or the chip then shows its name large (owner 2026-12-22).
 
 ## 7. Shape and depth
 

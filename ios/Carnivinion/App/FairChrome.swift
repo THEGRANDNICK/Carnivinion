@@ -122,7 +122,8 @@ struct FairHeader: View {
                         .font(.fair(compact ? 22 : 27, relativeTo: .title2))
                         .foregroundStyle(Theme.redText)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.5)   // whole on a small iPhone beside the Podium's four stalls
+                        .chromeText()
                 }
             }
             .buttonStyle(PressStyle())
@@ -182,9 +183,12 @@ struct FairHeader: View {
                 .accessibilityIdentifier("toHistory")
             }
             // the language in one tap beside the music, used often at a table of mixed players (web `langsel`)
-            LanguageMenu { stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text)) }
-                .buttonStyle(PressStyle())
-                .accessibilityIdentifier("headerLanguage")
+            LanguageMenu {
+                stall(Text(Lang.code.uppercased() + " ▾").font(.text(15).weight(.heavy)).foregroundStyle(Theme.text).chromeText())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityShowsLargeContentViewer { Text(Lang.code.uppercased()) }
+            .accessibilityIdentifier("headerLanguage")
             // the fair music on or off in one tap; its volume is in Optionen
             Button { model.settings.music.toggle() } label: {
                 stall(Image("lute").resizable().frame(width: 24, height: 24)
@@ -342,6 +346,8 @@ struct FairTabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .chromeText()
+        .accessibilityShowsLargeContentViewer { Label(t("more"), systemImage: "ellipsis.circle") }
         .accessibilityIdentifier("tab-more")
     }
 
@@ -370,6 +376,8 @@ struct FairTabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .chromeText()
+        .accessibilityShowsLargeContentViewer { Label(t(label), image: "tab-\(icon)") }
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityIdentifier("tab-\(icon)")
     }
@@ -401,6 +409,7 @@ struct FairTabBar: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .chromeText()
                 .padding(6)
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.red))
@@ -430,6 +439,12 @@ struct FairTabBar: View {
         model.tab = .kingdom
         flow.startManual()
     }
+}
+
+extension View {
+    /// The app name, the language chip, the tab names and "Go!" stop growing where they still fit, like Apple's own bars; a tab or
+    /// the chip held at the accessibility sizes shows its name large instead. Set on the texts, not on the bars: their sheets keep growing.
+    func chromeText() -> some View { dynamicTypeSize(...DynamicTypeSize.xLarge) }
 }
 
 /// A big centred title with a halo and its lead line (web `h2.big`, `p.lead`).

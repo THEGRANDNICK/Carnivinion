@@ -7,6 +7,7 @@ struct KingdomView: View {
     @Environment(DrawFlow.self) private var flow
     @Environment(TableSession.self) private var table
     @State private var shownCard: CardKey?
+    @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
     @State private var askChoice: AskResultSheet.Choice?
@@ -46,7 +47,8 @@ struct KingdomView: View {
             model.moreRequested = false
             moreOpen = true
         }
-        .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
+        .environment(\.cardZoom, zoom)
+        .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all, zoom: zoom, source: $0.source).environment(model).environment(assets) }
         .onChange(of: model.cardRequested, initial: true) {
             if let key = model.cardRequested, model.data.cards[key] != nil { shownCard = CardKey(id: key) }
             model.cardRequested = nil
@@ -62,6 +64,7 @@ struct KingdomView: View {
         .onChange(of: model.goDeal, initial: true) {
             guard model.goDeal else { return }
             model.goDeal = false
+            shownCard = nil   // Siri can deal while a card is open
             let sure = model.goSure
             model.goSure = false
             // asked only when this press deals: a spin or a toss on the way asks nothing, so it is asked once
@@ -75,6 +78,7 @@ struct KingdomView: View {
         }
         .onChange(of: model.openedGame, initial: true) {
             guard model.openedGame != nil else { return }
+            shownCard = nil
             flow.showCurrent()
             model.openedGame = nil
         }
@@ -131,7 +135,7 @@ struct KingdomView: View {
                     if game.kingdom.shared { PanelHint(text: t("sharedKingdom")) }
                     // the boxes sit in the roof, the mode hangs under it and the sort flags fly on it (owner 2026-12-19)
                     KingdomTable(kingdom: game.kingdom, boxes: roofBoxes(game.kingdom, held: true), width: width, order: sorted,
-                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom)) })
+                                 open: { shownCard = CardKey(id: $0, all: tableKeys(game.kingdom), source: $1) })
                 }
             }
         }
@@ -267,14 +271,20 @@ struct CardKey: Identifiable {
     let id: String
     /// The cards to swipe through; empty for one card alone.
     var all: [String] = []
+    /// The pile it zooms out of, when the card lies on the table twice (Copper in the supply and the starting deck).
+    var source: String?
 }
 
 /// The card view, swiped sideways to the next card on the table.
 struct CardPager: View {
     @State private var current: String
     let keys: [String]
+    let zoom: Namespace.ID?
+    private let start: String
+    private let source: String?
 
-    init(start: String, keys: [String]) {
+    init(start: String, keys: [String], zoom: Namespace.ID? = nil, source: String? = nil) {
+        (self.zoom, self.start, self.source) = (zoom, start, source)
         _current = State(initialValue: start)
         self.keys = keys.contains(start) ? keys : [start]
     }
@@ -287,6 +297,7 @@ struct CardPager: View {
         .presentationBackground(Theme.surface)
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .presentationDetents([.large])
+        .modifier(ZoomTarget(key: current == start ? source ?? start : current, zoom: zoom))   // back into the card swiped to
     }
 }
 

@@ -392,12 +392,17 @@ final class DrawFlow {
         let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.9), endControlPoint: UnitPoint(x: 0.3, y: 1))
         let began = Date()
         var last = Int(start / segment)
+        let haptic = UISelectionFeedbackGenerator()
+        haptic.prepare()
+        var felt = Date.distantPast
         while !skip {
             let progress = min(1, Date().timeIntervalSince(began) / duration)
             let now = Int((start + (target - start) * curve.value(at: progress)) / segment)
             if now != last {
                 last = now
                 FairAudio.shared.beep(1500, length: 0.02, volume: 0.05)
+                // the fast start passes more segments than a hand can tell apart
+                if Date().timeIntervalSince(felt) > 0.06 { felt = Date(); haptic.selectionChanged() }
             }
             if progress >= 1 { return }
             try? await Task.sleep(for: .milliseconds(16))

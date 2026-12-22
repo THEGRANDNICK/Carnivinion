@@ -177,7 +177,7 @@ Every screen is designed in all of them:
 | Offline | reading works; actions are kept and sent later, and the app says so |
 | Error | one sentence: what happened and what to do; never a code or raw server text |
 
-**Toast:** dark pill, centred, 12 px above the tab bar, one line, gone after a few seconds, never over a button. **Badges** disappear once seen. Haptics sparingly (light tick for navigation, success / error pattern for results).
+**Toast:** dark pill, centred, 12 px above the tab bar, one line, gone after a few seconds, never over a button. **Badges** disappear once seen. Haptics sparingly: medium tap for a long press, light tap for switches and expansion tiles, a tick per wheel segment, success / error pattern for results; scrolling, tabs and normal buttons stay silent.
 
 ## 13. Motion
 

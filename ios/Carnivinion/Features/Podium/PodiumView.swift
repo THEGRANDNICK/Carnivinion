@@ -28,7 +28,6 @@ struct PodiumView: View {
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
-        .fairParallax()
         .onChange(of: model.hasFameNews, initial: true) { if model.hasFameNews, sheet == nil { fame = true } }
         .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             Group {

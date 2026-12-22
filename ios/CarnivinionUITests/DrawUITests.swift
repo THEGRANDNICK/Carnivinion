@@ -21,9 +21,6 @@ final class DrawUITests: XCTestCase {
         app.buttons["group-game"].tap()
         sleep(1)
         keep("10-settings-game")
-        app.buttons["moreOpts"].tap()
-        sleep(1)
-        keep("10a-settings-more-options")
         listView(app)
     }
 

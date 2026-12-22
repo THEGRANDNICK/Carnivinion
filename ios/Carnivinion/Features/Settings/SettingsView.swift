@@ -8,58 +8,81 @@ struct SettingsView: View {
     @State private var group = "coll"
     /// The group button tapped last: at the end of the page a short group cannot reach the top, so it stays marked.
     @State private var picked: String?
-    /// The game's rarer options, folded away (DESIGN §10 "Mehr Optionen").
-    @SceneStorage("moreGame") private var moreGame = false
+    /// The group buttons step aside while the page scrolls down (owner 2026-12-22).
+    @State private var barHidden = false
+    @State private var hiding = BarHiding()
+    /// Where the bar ends on screen: the panels start under it.
+    @State private var barBottom: CGFloat = 0
+    /// A tap on a group scrolls the page by itself; that must not hide the bar.
+    @State private var jumped = Date.distantPast
+    /// Grows with the text, so large letters get one mode per row instead of broken words.
+    @ScaledMetric private var modeWidth: CGFloat = 150
     @Environment(\.lowScreen) private var low
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "podium"), ("app", "catApp")]
+    private let groups = [("coll", "catColl"), ("game", "catGame"), ("cards", "catCards"), ("friends", "catFriends"), ("app", "catApp")]
     private let themes = ["Attack", "Victory", "Treasure", "Reaction", "Duration", "Night", "Reserve", "Command", "Fate",
                           "Doom", "Liaison", "Omen", "Traveller", "Looter"]
 
     var body: some View {
         ScrollViewReader { reader in
-            VStack(spacing: 0) {
-                groupBar(reader)
-                ScrollView {
-                    VStack(spacing: 0) {
-                        section("coll") { collection; promos }
-                        section("game") { players; modes; moreOptions }
-                        section("cards") {
-                            CatalogPanel()
-                            blocked
-                            GroupTitle(title: t("picturesT"), small: true)
-                            PicturesPanel()
-                            RulebooksPanel()
-                        }
-                        section("friends") { podium; FriendsPanel() }
-                        section("app") {
-                            app
-                            GroupTitle(title: t("backupT"), small: true)
-                            BackupPanel()
-                        }
-                        Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
-                            .font(.text(13.5))
-                            .foregroundStyle(Theme.muted)
-                            .multilineTextAlignment(.center)
-                            .halo()
-                            .padding(.horizontal, Panel<EmptyView>.textInset)
-                            .padding(.top, Theme.Space.xxl)
+            ScrollView {
+                VStack(spacing: 0) {
+                    section("coll") { collection }
+                    section("game") { modes; drawing; kingdomRules; variety; podium }
+                    section("cards") { CatalogPanel() }
+                    section("friends") { FriendsPanel() }
+                    section("app") {
+                        app
+                        GroupTitle(title: t("backupT"), small: true)
+                        BackupPanel()
                     }
-                    .padding(.horizontal, Theme.Space.l)
-                    .padding(.bottom, Theme.Space.xxl)
-                    .frame(maxWidth: 720)
-                    .frame(maxWidth: .infinity)
-                    .background(GeometryReader {
-                        Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .named("panels")).maxY])
-                    })
+                    Text("© 2026 Nicolas Vogt · Carnivinion – \(t("rightsReserved"))\n\(t("credit"))")
+                        .font(.text(13.5))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .halo()
+                        .padding(.horizontal, Panel<EmptyView>.textInset)
+                        .padding(.top, Theme.Space.xxl)
                 }
-                .fairParallax()
-                .scrollDismissesKeyboard(.interactively)
-                .coordinateSpace(.named("panels"))
-                .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["height": $0.size.height]) })
-                .onPreferenceChange(GroupTops.self) { group = current($0) }
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.bottom, Theme.Space.xxl)
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity)
+                .background(GeometryReader {
+                    Color.clear.preference(key: GroupTops.self, value: ["end": $0.frame(in: .global).maxY])
+                })
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(GeometryReader { Color.clear.preference(key: GroupTops.self, value: ["bottom": $0.frame(in: .global).maxY]) })
+            .onPreferenceChange(GroupTops.self) { scrolled($0) }
+            .onChange(of: voiceOver) { if voiceOver { barHidden = false } }
+            // over the page, not above it: hiding the bar must not resize the page and make it jump
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // the hidden copy keeps the bar's place; the bar itself is taken out, so nothing invisible is left to reach
+                groupBar(reader)
+                    .hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
+                    .overlay {
+                        if !barHidden {
+                            groupBar(reader).transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -40)))
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.2), value: barHidden)
             }
         }
+    }
+
+    private func scrolled(_ tops: [String: CGFloat]) {
+        group = current(tops)
+        let depth = barBottom - (tops["coll"] ?? barBottom)
+        if voiceOver || Date().timeIntervalSince(jumped) < 1 {
+            hiding.show(at: depth)
+        } else {
+            hiding.scrolled(to: depth, atEnd: (tops["end"] ?? .infinity) <= (tops["bottom"] ?? 0) + 2)
+        }
+        barHidden = hiding.hidden
     }
 
     /// The group buttons that stay on top while the panels scroll (web `.setnav`).
@@ -69,12 +92,14 @@ struct SettingsView: View {
         ViewThatFits(in: .horizontal) {
             groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l)
             groupButtons(reader, spacing: 6, margin: Theme.Space.s)
-            ScrollView(.horizontal, showsIndicators: false) { groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l) }
+            // its own reader: the marked button stays in sight without moving the page
+            ScrollViewReader { bar in
+                ScrollView(.horizontal, showsIndicators: false) { groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l) }
+                    .onChange(of: group, initial: true) { withAnimation { bar.scrollTo(group) } }
+            }
         }
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
-        // the marked button stays in sight while the panels scroll
-        .onChange(of: group) { withAnimation { reader.scrollTo(group) } }
         .padding(.top, low ? 0 : Theme.Space.garland)
         .background(Theme.sky1)   // the page ground behind the chips, so nothing shows through
     }
@@ -85,6 +110,7 @@ struct SettingsView: View {
                 Button(t(item.1)) {
                     picked = item.0
                     group = item.0
+                    jumped = Date()
                     // the sections' own ids: the buttons here carry the group names, and the proxy takes the first match
                     withAnimation { reader.scrollTo("section-" + item.0, anchor: .top) }
                 }
@@ -102,7 +128,7 @@ struct SettingsView: View {
             content()
         }
         .background(GeometryReader { geo in
-            Color.clear.preference(key: GroupTops.self, value: [id: geo.frame(in: .named("panels")).minY])
+            Color.clear.preference(key: GroupTops.self, value: [id: geo.frame(in: .global).minY])
         })
         .id("section-" + id)
         .padding(.top, id == "coll" ? 0 : Theme.Space.xxl)   // each group starts clear of the one before; outside the id, so a jump lands on the group
@@ -110,9 +136,9 @@ struct SettingsView: View {
 
     /// The last group whose title has reached the top; at the end of the page the one tapped, if its title shows, else the last.
     private func current(_ tops: [String: CGFloat]) -> String {
-        let ids = groups.map(\.0), height = tops["height"] ?? 0
-        guard let end = tops["end"], end <= height + 2 else { return ids.last { (tops[$0] ?? .infinity) < 90 } ?? "coll" }
-        if let picked, let top = tops[picked], top > -1, top < height { return picked }
+        let ids = groups.map(\.0), bottom = tops["bottom"] ?? 0
+        guard let end = tops["end"], end <= bottom + 2 else { return ids.last { (tops[$0] ?? .infinity) < barBottom + 90 } ?? "coll" }
+        if let picked, let top = tops[picked], top > barBottom - 1, top < bottom { return picked }
         return ids.last ?? "coll"
     }
 
@@ -122,15 +148,18 @@ struct SettingsView: View {
         @Bindable var model = model
         Panel {
             PanelRow(title: "") {
-                Button(t("selectAll")) { model.settings.owned = Set(model.data.boxes.map(\.id)) }
+                Button(t("selectAll")) {
+                    model.settings.owned = Set(model.data.boxes.map(\.id))
+                    model.settings.promos = []   // none named: all of them
+                }
                     .buttonStyle(StallButtonStyle())
                     .accessibilityIdentifier("selectAll")
                 Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
             }
             ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in boxRow(box) }
+            promos
         }
         .boxSheets()
-        PanelHint(text: t("collectionHint"))
     }
 
     /// Every box the same way: name and switch on one line, the edition picker under the name where a box has editions.
@@ -179,69 +208,30 @@ struct SettingsView: View {
             .sorted { model.cardName($0).localizedCompare(model.cardName($1)) == .orderedAscending }
     }
 
-    @ViewBuilder private var promos: some View {
-        GroupTitle(title: t("promoCards"), small: true)
-        Panel {
-            SwitchRow(title: t("allPromos"), emblem: "promo", isOn: Binding(
-                get: { model.settings.owned.contains("promo") && Set(promoCards).isSubset(of: chosenPromos) },
+    /// One pack like the boxes above it: the switch takes all or none, unfolded each promo has its own.
+    private var promos: some View {
+        let cards = promoCards, chosen = model.settings.chosenPromos(of: cards).count
+        return FoldRow(title: t("promoCards"), count: chosen > 0 && chosen < cards.count ? "\(chosen)/\(cards.count)" : "", emblem: "promo") {
+            WoodSwitch(isOn: Binding(
+                get: { model.settings.owned.contains("promo") },
                 set: { on in
                     model.settings.promos = []
                     if on { model.settings.owned.insert("promo") } else { model.settings.owned.remove("promo") }
-                }))
-            ForEach(promoCards, id: \.self) { card in
-                SwitchRow(title: model.cardName(card), emblem: "promo", isOn: promo(card))
+                }), label: t("allPromos"))
+        } content: {
+            ForEach(cards, id: \.self) { card in
+                SwitchRow(title: model.cardName(card), isOn: promo(card))
+                    .padding(.leading, 36 + Theme.Space.m)   // under the name
             }
         }
-    }
-
-    /// The promos in play: none when the promo box is off, all when the list is empty (like the engine reads it).
-    private var chosenPromos: Set<String> {
-        guard model.settings.owned.contains("promo") else { return [] }
-        return model.settings.promos.isEmpty ? Set(promoCards) : model.settings.promos
     }
 
     private func promo(_ card: String) -> Binding<Bool> {
-        Binding(get: { chosenPromos.contains(card) }, set: { on in
-            var chosen = chosenPromos
-            if on { chosen.insert(card) } else { chosen.remove(card) }
-            if chosen.isEmpty {
-                model.settings.owned.remove("promo")
-                model.settings.promos = []
-            } else {
-                model.settings.owned.insert("promo")
-                model.settings.promos = chosen.isSuperset(of: promoCards) ? [] : chosen
-            }
-        })
+        Binding(get: { model.settings.chosenPromos(of: promoCards).contains(card) },
+                set: { model.settings.setPromo(card, on: $0, of: promoCards) })
     }
 
     // MARK: Game
-
-    @ViewBuilder private var players: some View {
-        @Bindable var model = model
-        Panel { StepperRow(title: t("players"), value: $model.settings.players, range: 2...6) }
-    }
-
-    /// Everything but players and mode, folded away behind a panel row like any other section;
-    /// the quick-mode and start switches are gone (their stored values stay).
-    @ViewBuilder private var moreOptions: some View {
-        Panel {
-            Button { withAnimation { moreGame.toggle() } } label: {
-                PanelRow(title: t("moreOpts")) {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.muted)
-                        .rotationEffect(.degrees(moreGame ? 180 : 0))
-                        .accessibilityHidden(true)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("moreOpts")
-            .accessibilityValue(t(moreGame ? "expanded" : "collapsed"))
-        }
-        .padding(.top, Theme.Space.xl)
-        if moreGame { drawing; kingdomRules; variety }
-    }
 
     /// What is drawn: how many expansions, and the landscapes (owner 2026-12-19: one block per question).
     @ViewBuilder private var drawing: some View {
@@ -256,25 +246,26 @@ struct SettingsView: View {
         GroupTitle(title: t("landTitle"), small: true)
         Panel {
             StepperRow(title: t("landMax"), value: $model.settings.maxLandscapes, range: 0...4)
-            SwitchRow(title: t("landMode"), hint: t("landModeHint"), isOn: $model.settings.landscapeDeck)
+            SwitchRow(title: t("landMode"), info: t("landModeHint"), isOn: $model.settings.landscapeDeck)
         }
     }
 
     /// The results: asked for after a game, and when a game counts as played; they feed the Podium.
     @ViewBuilder private var podium: some View {
         @Bindable var model = model
-        GroupTitle(title: t("podium"), small: true, first: true)
+        GroupTitle(title: t("podium"), small: true)
         Panel {
-            SwitchRow(title: t("askResT"), hint: t("askResD"), isOn: $model.settings.askRes)
+            SwitchRow(title: t("askResS"), isOn: $model.settings.askRes)
             StepperRow(title: t("playMin"), value: $model.settings.playMin, range: 1...20)
         }
     }
 
     @ViewBuilder private var modes: some View {
         @Bindable var model = model
-        GroupTitle(title: t("modeTitle"), small: true)
+        GroupTitle(title: t("modeTitle"), small: true, first: true)
+        PanelHint(text: t("themeHint"), underTitle: true)
         Panel {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: min(modeWidth, 240)), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
                 ForEach(GameMode.ids, id: \.self) { id in modeCard(id) }
             }
             .padding(Theme.Space.m)
@@ -296,7 +287,6 @@ struct SettingsView: View {
                 .padding(Theme.Space.m)
             }
         }
-        PanelHint(text: t("themeHint"))
     }
 
     private func modeCard(_ id: String) -> some View {
@@ -307,7 +297,7 @@ struct SettingsView: View {
                 Text(t("mode.\(id).d")).font(.text(13)).opacity(0.85).multilineTextAlignment(.leading)
             }
             .foregroundStyle(on ? Color.white : Theme.ink)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: .infinity, alignment: .topLeading)   // as tall as its neighbour
             .padding(Theme.Space.m)
             .background(RoundedRectangle(cornerRadius: 8).fill(on ? AnyShapeStyle(LinearGradient(
                 colors: [Color(hex: 0xB8423A), Color(hex: 0x8E2723)], startPoint: .top, endPoint: .bottom))
@@ -339,34 +329,17 @@ struct SettingsView: View {
             SwitchRow(title: t("reactPair"), isOn: $model.settings.reactionWithAttack)
             SwitchRow(title: t("bmDraw"), isOn: $model.settings.bmDraw)
             ForEach(["buy", "village", "trash", "draw", "spread"], id: \.self) { rule in
-                SwitchRow(title: t("r_\(rule)"), hint: t("r_\(rule)H"), isOn: Binding(
+                SwitchRow(title: t("r_\(rule)"), info: t("r_\(rule)H"), isOn: Binding(
                     get: { model.settings.rules.contains(rule) },
                     set: { if $0 { model.settings.rules.insert(rule) } else { model.settings.rules.remove(rule) } }))
             }
         }
-        PanelHint(text: t("reqHint"))
     }
 
     /// Cards seen lately wait until every card had its turn.
     @ViewBuilder private var variety: some View {
         GroupTitle(title: t("setVariety"), small: true)
         Panel { SeenRows() }
-    }
-
-    // MARK: Cards
-
-    @ViewBuilder private var blocked: some View {
-        GroupTitle(title: t("blocked"), small: true)
-        Panel {
-            if model.settings.blocked.isEmpty {
-                PanelRow(title: "", hint: t("noneBlocked")) { EmptyView() }
-            }
-            ForEach(model.settings.blocked, id: \.self) { card in
-                PanelRow(title: model.cardName(card), emblem: model.boxOf(card)) {
-                    Button(t("unblock")) { model.toggleBlock(card) }.buttonStyle(StallButtonStyle())
-                }
-            }
-        }
     }
 
     // MARK: App
@@ -376,6 +349,7 @@ struct SettingsView: View {
         // language and sort order are in the header, one tap away; they are not repeated here (owner 2026-12-19)
         GroupTitle(title: t("setView"), small: true, first: true)
         Panel {
+            StepperRow(title: t("players"), value: $model.settings.players, range: 2...6)
             PanelRow(title: t("theme")) {
                 WoodSegment(selection: $model.settings.appearance,
                             options: [(.auto, t("tAuto")), (.light, t("tLight")), (.dark, t("tDark"))])
@@ -383,7 +357,7 @@ struct SettingsView: View {
             PanelRow(title: t("viewMode")) {
                 WoodSegment(selection: $model.settings.listView, options: [(false, t("vTable")), (true, t("vList"))])
             }
-            SwitchRow(title: t("wake"), hint: t("wakeHint"), isOn: $model.settings.keepAwake)
+            SwitchRow(title: t("wake"), info: t("wakeHint"), isOn: $model.settings.keepAwake)
         }
         GroupTitle(title: t("setSound"), small: true)
         Panel {
@@ -399,7 +373,31 @@ struct SettingsView: View {
     }
 }
 
-/// Where each settings group starts in the scrolled panels.
+/// When the group buttons hide: scrolling down hides them, scrolling back up or reaching the top brings them back.
+/// A class, so counting along with every scroll frame redraws nothing.
+final class BarHiding {
+    private(set) var hidden = false
+    /// Where the scroll last turned round; a few points of trembling are no turn.
+    private var turn: CGFloat = 0
+    private let slack: CGFloat = 24
+
+    func scrolled(to depth: CGFloat, atEnd: Bool = false) {
+        guard depth > slack else { return show(at: depth) }
+        turn = hidden ? max(turn, depth) : min(turn, depth)
+        // the page springing back from its end is no scroll up
+        if hidden ? turn - depth > slack && !atEnd : depth - turn > slack {
+            hidden.toggle()
+            turn = depth
+        }
+    }
+
+    func show(at depth: CGFloat) {
+        hidden = false
+        turn = depth
+    }
+}
+
+/// Where each settings group starts on the screen, where the page ends and where the space for it does.
 private struct GroupTops: PreferenceKey {
     static let defaultValue: [String: CGFloat] = [:]
     static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {

@@ -16,7 +16,7 @@ final class SettingsUITests: XCTestCase {
         }
     }
 
-    /// Each group's first screen, "More options" open, and a box's sheet from its emblem.
+    /// Each group's first screen, the game's further options, and a box's sheet from its emblem.
     func testEveryGroupOnScreen() {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]
@@ -32,7 +32,6 @@ final class SettingsUITests: XCTestCase {
             keep("s-\(index + 2)-\(group)")
         }
         shownButton = show("game", in: app, after: shownButton)
-        app.buttons["moreOpts"].tap()
         app.swipeUp()
         sleep(1)
         keep("s-2a-game-more")
@@ -47,6 +46,42 @@ final class SettingsUITests: XCTestCase {
         keep("box-sheet")
     }
 
+    /// The group buttons step aside while the page scrolls down and come back on the way up.
+    func testGroupButtonsHideOnTheWayDown() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        app.buttons["tab-settings"].tap()
+        let button = app.buttons["group-game"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        app.swipeUp()
+        XCTAssertTrue(button.waitForNonExistence(timeout: 5), "the bar stays while scrolling down")
+        keep("s-1a-bar-hidden")
+        app.swipeDown()
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the bar does not come back")
+    }
+
+    /// The promo cards unfold in the collection, and an ⓘ opens its explanation in place.
+    func testPromosAndInfoOpenInPlace() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        app.buttons["tab-settings"].tap()
+        XCTAssertTrue(app.buttons["selectAll"].waitForExistence(timeout: 10))
+        let fold = app.buttons["fold-promo"]
+        for _ in 0..<5 where !fold.isHittable { app.swipeUp() }
+        fold.tap()
+        app.swipeUp()
+        sleep(1)
+        keep("s-1b-promos")
+        let info = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Info: '")).firstMatch
+        let tabBar = app.buttons["tab-settings"].frame.minY   // a row behind the tab bar counts as hittable, but the bar gets the tap
+        for _ in 0..<8 where !info.isHittable || info.frame.maxY > tabBar { app.swipeUp() }
+        info.tap()
+        XCTAssertTrue(["Expanded", "Ausgeklappt"].contains(info.value as? String ?? ""))
+        keep("s-2c-info")
+    }
+
     /// "All cards" switches from the list to the pictures and back.
     func testCatalogSwitchesToPictures() throws {
         let app = XCUIApplication()
@@ -56,7 +91,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["group-coll"].waitForExistence(timeout: 10))
         _ = show("cards", in: app, after: app.buttons["group-coll"])
         let button = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
-        let open = button(["Alle Karten ansehen", "Browse all cards"])
+        let open = app.buttons["openCatalog"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
         let pictures = button(["Bilder", "Pictures"])
@@ -93,6 +128,7 @@ final class SettingsUITests: XCTestCase {
     /// Taps a group button; the bar scrolls sideways, so the button is brought in from the side it waits on.
     private func show(_ group: String, in app: XCUIApplication, after shownButton: XCUIElement) -> XCUIElement {
         let button = app.buttons["group-\(group)"]
+        if !button.waitForExistence(timeout: 3) { app.swipeDown() }   // hidden on the way down
         XCTAssertTrue(button.waitForExistence(timeout: 10), "no button \(group)")
         if button.frame.maxX > app.frame.maxX { shownButton.swipeLeft() }
         if button.frame.minX < 0 { shownButton.swipeRight() }

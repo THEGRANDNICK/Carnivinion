@@ -1,23 +1,21 @@
 import SwiftUI
 
-/// The players' own cards with a button to add one (web settings `customT`); they are dealt as the box "My cards".
-struct CustomCardsPanel: View {
+/// A row to add an own card and the own cards under it (web settings `customT`); they are dealt as the box "My cards".
+struct CustomCardRows: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @State private var editing: CustomCard?
 
     var body: some View {
-        GroupTitle(title: t("customT"), small: true)
-        Panel {
+        VStack(spacing: 0) {
+            PanelRow(title: t("customT")) {
+                Button("＋ " + t("newCard")) { editing = CustomCard(id: "", n: "", c: "3", t: ["Action"], d: "") }
+                    .buttonStyle(StallButtonStyle())
+            }
             ForEach(model.settings.custom) { card in
                 PanelRow(title: card.n, hint: card.t.map(model.typeName).joined(separator: " – ") + " · " + card.c, emblem: "custom") {
                     Button(t("editCard")) { editing = card }.buttonStyle(StallButtonStyle())
                 }
-            }
-            PanelRow(title: "") {
-                GeneratorLink()
-                Button("＋ " + t("newCard")) { editing = CustomCard(id: "", n: "", c: "3", t: ["Action"], d: "") }
-                    .buttonStyle(StallButtonStyle())
             }
         }
         .sheet(item: $editing) { CustomCardSheet(card: $0).environment(model).environment(assets) }

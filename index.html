@@ -75,7 +75,7 @@ header.top::after{content:"";position:absolute;left:50%;width:100vw;transform:tr
   .drape.l::after{left:6px;transform:rotate(-38deg)}.drape.r::after{right:6px;transform:rotate(38deg)}
 }
 
-.scene{position:fixed;inset:0;z-index:0;pointer-events:none}
+.scene{position:fixed;inset:0;height:100lvh;z-index:0;pointer-events:none}   /* lvh: the scene keeps still when the browser bar slides away */
 .scene::after{content:"";position:absolute;inset:0;background:rgba(12,14,40,var(--scene-shade))}
 /* ambient life in the backdrop */
 .scene .cloud{animation:drift linear infinite}
@@ -362,11 +362,18 @@ header.top{position:relative!important}
 .setnav button{flex:none;border:0;border-radius:999px;padding:8px 14px;font:800 .92rem "Alegreya Sans",sans-serif;color:#2B1E14;cursor:pointer;
   background:repeating-linear-gradient(100deg,rgba(90,55,20,.1) 0 2px,transparent 2px 6px),linear-gradient(#EFD3A6,#CFA06A);box-shadow:0 2px 3px rgba(0,0,0,.3)}
 .setnav button[aria-current="true"]{color:#fff;background:repeating-linear-gradient(100deg,rgba(0,0,0,.1) 0 2px,transparent 2px 6px),linear-gradient(#B8423A,#8E2723);box-shadow:0 0 0 2px #D6A032,0 2px 4px rgba(0,0,0,.35)}
+.setnav{transition:transform .2s ease-out,opacity .2s ease-out}
+@media(max-width:899px){.setnav.away:not(:has(:focus-visible)){transform:translateY(-100%);opacity:0;pointer-events:none}}
+.ibtn{position:relative;width:20px;height:20px;margin-left:8px;padding:0;border:1.5px solid var(--muted);border-radius:50%;background:none;color:var(--muted);font:800 .8rem/1 "Alegreya Sans",sans-serif;vertical-align:1px;cursor:pointer}
+.ibtn::after{content:"";position:absolute;inset:-12px}.ibtn[aria-expanded="true"]{background:var(--muted);color:var(--surface)}
+.row .lbl small[hidden]{display:none}
+.fold>summary{list-style:none;cursor:pointer}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .cnt{color:var(--muted);font-size:.94rem}.fold>summary .chev{width:9px;height:9px;margin:-4px 4px 0;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .2s}.fold[open]>summary .chev{transform:rotate(225deg);margin-top:4px}
+.fold>.row:last-child{border-bottom:1px dashed var(--line)}.fold.sub>.row:not(summary){padding-left:62px}.fold>.row{box-sizing:border-box}.fold>summary{flex-wrap:nowrap}.fold>summary .toggle{order:1}.panel>.fold:last-child:not([open])>.row,.panel>.fold:last-child>.row:last-child{border-bottom:0}
 .setcat{scroll-margin-top:64px;margin:0 0 26px}
 .cathead{font:700 1.7rem/1.1 "Grenze Gotisch",serif;color:var(--ink);margin:10px 4px 8px;text-shadow:0 0 8px var(--halo),0 0 16px var(--halo)}
 .bmrow{width:100%;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit}.bmrow .em{width:30px;height:30px;flex:none}.bmrow .bmcost{margin-left:auto}
 .bmtick{width:22px;height:22px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 2px var(--muted);display:grid;place-items:center;font-weight:900;color:#fff}.bmrow[aria-pressed="true"] .bmtick{background:#A8322D;box-shadow:none}
-.moreopts{margin:14px 0 0}.moreopts>summary{list-style:none;display:flex;width:max-content;margin:0 auto 6px;cursor:pointer}.moreopts>summary::-webkit-details-marker{display:none}
 .subhead{font:700 1.1rem Grenze,serif;color:var(--ink);margin:14px 6px 6px;text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
 .subhead small{font:600 .8rem "Alegreya Sans",sans-serif;color:var(--muted)}
 @media(min-width:900px){
@@ -979,7 +986,7 @@ const S = {
  capHint:["Photograph the card straight on, filling the frame.","Karte gerade von oben fotografieren, möglichst formatfüllend."],
  importPhotos:["Import pictures & rules","Bilder & Regeln importieren"], importHint:["Card pictures, box icons, box covers, setup pieces and rulebook PDFs – single files or a .zip (e.g. the Dominion asset bundle). Card pictures are named after the card, e.g. “Village.jpg” or “Dorf.jpg”; icon_…, cover_…, setup_… and rule_….pdf are recognised automatically.","Kartenbilder, Box-Symbole, Box-Cover, Spielmaterial und Regelheft-PDFs – einzeln oder als .zip (z. B. das Dominion-Asset-Paket). Kartenbilder heißen wie die Karte, z. B. „Village.jpg“ oder „Dorf.jpg“; icon_…, cover_…, setup_… und rule_….pdf werden automatisch erkannt."],
  rules:["Rules","Regeln"], rulebooks:["Rulebooks","Regelhefte"], rulebook:["Rulebook","Regelheft"], openRule:["Open in new tab","In neuem Tab öffnen"], downloadRule:["Download","Herunterladen"],
- noRules:["No rulebooks yet. Import the PDFs (rule_….pdf, also inside a .zip) under Settings → Pictures & rules.","Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Optionen → Bilder & Regeln."],
+ noRules:["No rulebooks yet. Import the PDFs (rule_….pdf, also inside a .zip) under Settings › Friends.","Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Optionen › Freunde."],
  ruleViewerHint:["If the PDF doesn't show here (common on phones), open it in a new tab.","Falls das PDF hier nicht angezeigt wird (auf Handys häufig), öffne es in einem neuen Tab."],
  edLabel1:["1st edition","1. Edition"], edLabel2:["2nd edition","2. Edition"], edLabelU:["Update pack","Update-Pack"], covers:["Box covers","Box-Cover"],
  impDone:["Import finished","Import abgeschlossen"], impNew:["imported","neu importiert"], impUpd:["updated","aktualisiert"], impSkip:["skipped","übersprungen"], impFail:["failed","fehlgeschlagen"],
@@ -1057,7 +1064,7 @@ const S = {
  delGame:["Delete game","Spiel löschen"], sure:["Sure?","Sicher?"],
  pickN:["Or pick the number:","Oder Anzahl direkt wählen:"],
  delNoRes:["Delete games without result","Spiele ohne Ergebnis löschen"], delNoResDone:["games deleted","Spiele gelöscht"], clearAll:["Delete entire history","Ganzen Verlauf löschen"],
- askResT:["Who won the last game?","Wer hat das letzte Spiel gewonnen?"], askResD:["You haven't entered a result for this kingdom yet.","Für dieses Königreich ist noch kein Ergebnis eingetragen."],
+ askResT:["Who won the last game?","Wer hat das letzte Spiel gewonnen?"], askResS:["Ask who won after a game","Nach dem Spiel nach dem Sieger fragen"], askResD:["You haven't entered a result for this kingdom yet.","Für dieses Königreich ist noch kein Ergebnis eingetragen."],
  askResYes:["Enter result","Ergebnis eintragen"], askResNo:["New round without result","Neue Runde ohne Ergebnis"], askResNever:["Don't ask again","Nicht mehr fragen"],
  wake:["Keep screen on during a game","Bildschirm während des Spiels anlassen"], wakeHint:["The screen stays on while the kingdom is on the table.","Der Bildschirm bleibt an, solange das Königreich auf dem Tisch liegt."],
  tsTitle:["Scan the table","Tisch scannen"], tsTake:["Photograph the table","Tisch fotografieren"], tsBtn:["Recognise cards on the table","Karten auf dem Tisch erkennen"],
@@ -2878,10 +2885,10 @@ function renderSaved(){
   v.innerHTML = h;
 }
 const SET_CATS = [
-  ['coll', 'catColl', ['collection','promoCards','customT']],
-  ['game', 'catGame', ['players','modeTitle','setDraw','landTitle','reqTitle','rules','setVariety','blocked']],
-  ['cards', 'catCards', ['cardsCatT','photos','rulebooks','officialT']],
-  ['friends', 'catFriends', ['podium','syncT']],
+  ['coll', 'catColl', ['collection']],
+  ['game', 'catGame', ['modeTitle','setDraw','landTitle','reqTitle','rules','setVariety','podium']],
+  ['cards', 'catCards', ['catCards']],
+  ['friends', 'catFriends', ['syncT']],
   ['app', 'catApp', ['setView','setSound','setHelp']]];
 function tidySettings(){
   const v = document.getElementById('view'), kids = [...v.children], groups = {}, top = [];
@@ -2890,41 +2897,52 @@ function tidySettings(){
   kids.forEach(el => { if(el.matches('h2.sec')){ const tx = el.textContent.trim(); const key = keys.find(k => tx.startsWith(t(k))) || 'other'; cur = groups[key] = groups[key] || {title: el.innerHTML, text: tx, nodes:[]}; } else if(cur) cur.nodes.push(el); else top.push(el); });
   // view, sound and help belong to "App", each a short block
   const block = (key, sel) => { const p = document.createElement('div'); p.className = 'panel'; v.querySelectorAll(sel).forEach(x => { const r = x.closest('.row'); if(r) p.appendChild(r); }); if(p.children.length) groups[key] = {title: t(key), nodes:[p]}; };
-  block('setView', '[data-seg="theme"],[data-seg="view"],[data-root="wake"]');
+  block('setView', '[data-step="players"],[data-seg="theme"],[data-seg="view"],[data-root="wake"]');
   block('setSound', '[data-root="sound"],[data-music],[data-vol]');
   { const p = document.createElement('div'); p.className = 'panel';
     top.forEach(n => n.querySelectorAll('[data-act="tour"]').forEach(b => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<span class="lbl">${t('tutAgain')}</span>`; r.appendChild(b); b.className = 'btn small'; b.textContent = t('tutTitle'); p.appendChild(r); }));
     if(p.children.length) groups.setHelp = {title: t('setHelp'), nodes:[p]}; }
   delete groups.theme;
+  const copy = v.querySelector('.copyline');
   v.innerHTML = '';
-  const nav = document.createElement('nav'); nav.className = 'setnav'; nav.setAttribute('aria-label', t('tSettings'));
+  const nav = document.createElement('nav'); nav.className = 'setnav' + (NAVAWAY ? ' away' : ''); nav.setAttribute('aria-label', t('tSettings'));
   nav.innerHTML = SET_CATS.filter(c => c[2].some(k => groups[k])).map(c => `<button data-setcat="${c[0]}">${t(c[1])}</button>`).join('');
   const body = document.createElement('div'); body.className = 'setbody';
   SET_CATS.forEach(([id, tk, ks]) => { const present = ks.filter(k => groups[k]); if(!present.length) return;
     const sec = document.createElement('section'); sec.className = 'setcat'; sec.id = 'cat-' + id;
     sec.innerHTML = `<h2 class="cathead">${t(tk)}</h2>`;
     present.forEach(k => { const g = groups[k]; if(present.length > 1 || t(tk) !== (g.text || g.title)){ const h3 = document.createElement('h3'); h3.className = 'subhead'; h3.innerHTML = g.title; sec.appendChild(h3); } g.nodes.forEach(n => sec.appendChild(n)); });
-    // the game's finer settings wait behind "Mehr Optionen", after the players and the mode
-    if(id === 'game'){ const d = document.createElement('details'); d.className = 'moreopts'; d.open = !!MOREOPTS; d.addEventListener('toggle', () => { MOREOPTS = d.open; });
-      d.innerHTML = `<summary class="btn small">${t('moreOpts')}</summary>`; const hs = [...sec.children], i = hs.findIndex(el => el.matches('h3') && el.innerHTML === groups.setDraw?.title);
-      if(i > 0){ hs.slice(i).forEach(el => d.appendChild(el)); sec.appendChild(d); } }
     body.appendChild(sec); });
   (groups.other ? [groups.other] : []).forEach(g => g.nodes.forEach(n => body.appendChild(n)));
+  if(copy) body.appendChild(copy);
   const wrap = document.createElement('div'); wrap.className = 'setwrap'; wrap.appendChild(nav); wrap.appendChild(body); v.appendChild(wrap);
   // the bar shows where you are while you scroll
   const mark = id => nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.setcat === id ? 'true' : 'false'));
   mark(SET_CATS[0][0]);
   if(window.IntersectionObserver){ const io = new IntersectionObserver(es => { const vis = es.filter(e => e.isIntersecting).sort((a,b) => a.boundingClientRect.top - b.boundingClientRect.top); if(vis[0]) mark(vis[0].target.id.slice(4)); }, {rootMargin:'-80px 0px -60% 0px'}); body.querySelectorAll('.setcat').forEach(x => io.observe(x)); }
 }
-let MOREOPTS = false;
+// the group buttons step aside while the page scrolls down and come back on the way up (as in the iOS app)
+let NAVAWAY = false, NAVTURN = 0, NAVJUMP = 0;
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('.setnav'); if(!nav){ NAVAWAY = false; return; }
+  const y = window.scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 2;
+  if(y < 120 || Date.now() - NAVJUMP < 1500){ NAVAWAY = false; NAVTURN = y; }
+  else { NAVTURN = NAVAWAY ? Math.max(NAVTURN, y) : Math.min(NAVTURN, y); if(NAVAWAY ? NAVTURN - y > 24 && !end : y - NAVTURN > 24){ NAVAWAY = !NAVAWAY; NAVTURN = y; } }
+  nav.classList.toggle('away', NAVAWAY);
+}, {passive:true});
+const FOLDS = new Set();   // the folds that are open, kept when a switch draws the page again
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.fold; if(k) FOLDS[e.target.open ? 'add' : 'delete'](k); }, true);
+const fold = (key, head, count, body, cls='') => `<details class="fold ${cls}" data-fold="${key}" ${FOLDS.has(key)?'open':''}><summary class="row">${head}${count === '' ? '' : `<span class="cnt">${count}</span>`}<i class="chev" aria-hidden="true"></i></summary>${body}</details>`;
+const INFOS = new Set();   // the open explanations, kept like the folds; a label around one needs a `for`, or the ⓘ takes its taps
+const infoTip = text => { const k = esc(text.slice(0, 30)); return text ? `<button type="button" class="ibtn" data-info="${k}" aria-expanded="${INFOS.has(text.slice(0, 30))}" aria-label="Info">i</button><small ${INFOS.has(text.slice(0, 30)) ? '' : 'hidden'}>${text}</small>` : ''; };
 function renderSettings(){ renderSettings0(); tidySettings(); }
 function renderSettings0(){
   const v = document.getElementById('view'); const s = ST.s;
-  const tog = (key, on, label, hint='', attr='data-set') => `<label class="row"><span class="lbl">${label}${hint?`<small>${hint}</small>`:''}</span><input type="checkbox" class="toggle" ${attr}="${key}" ${on?'checked':''}></label>`;
+  const tog = (key, on, label, hint='', attr='data-set') => `<label class="row" for="tg-${key}"><span class="lbl">${label}${infoTip(hint)}</span><input type="checkbox" id="tg-${key}" class="toggle" ${attr}="${key}" ${on?'checked':''}></label>`;
   const step = (key, val, label) => `<div class="row"><span class="lbl">${label}</span><span class="stepper"><button data-step="${key}" data-d="-1" aria-label="−">−</button><output>${val}</output><button data-step="${key}" data-d="1" aria-label="+">+</button></span></div>`;
   const segRow = (key, val, opts, label) => `<div class="row"><span class="lbl">${label}</span><span class="seg">${opts.map(([o,l])=>`<button data-seg="${key}" data-v="${o}" aria-pressed="${val===o}">${l}</button>`).join('')}</span></div>`;
   const adv = ST.ui !== 'simple';
-  let h = `<div style="text-align:center;margin:12px 0 4px"><button class="modechip" data-act="tour"><b>${t('tutAgain')}</b></button></div><h2 class="sec">${t('collection')}</h2><div class="panel"><div class="row" style="justify-content:flex-end"><button class="chip" data-selall="1">${t('selectAll')}</button><button class="chip" data-selall="0">${t('selectNone')}</button></div>`;
+  let h = `<div style="text-align:center;margin:12px 0 4px"><button class="modechip" data-act="tour"><b>${t('tutAgain')}</b></button></div><h2 class="sec">${t('collection')}</h2><div class="panel"><div class="row" style="justify-content:flex-end"><span class="lbl" style="flex:1">${infoTip(t('emblemHint'))}</span><button class="chip" data-selall="1">${t('selectAll')}</button><button class="chip" data-selall="0">${t('selectNone')}</button></div>`;
   BOXES.filter(b=>b.id!=='promo').forEach(b => {
     const eds = Object.keys(b.e); const o = ST.owned[b.id]||{}; const on = !!(o.e1||o.e2);
     const cur = o.e1 && o.e2 ? 'b' : o.e1 ? '1' : '2';
@@ -2933,23 +2951,20 @@ function renderSettings0(){
       eds2 ? `<span class="edwrap"><span class="seg edseg">${[['1',t('ed1')],['2',t('ed2')],['b',t('edBoth')]].map(([v,l])=>`<button data-edsel="${b.id}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</span></span>` : ''
     }<input type="checkbox" class="toggle" data-ownt="${b.id}" ${on?'checked':''} aria-label="${esc(b.n[L()])}"></div>`;
   });
-  h += `</div><p class="hint">${t('collectionHint')} ${t('emblemHint')}</p>`;
-  if(adv) h += `<h2 class="sec">${t('customT')}</h2><div class="panel">${(ST.custom||[]).map(cc => `<div class="row">${emblem('custom')}<span class="lbl">${esc(cc.n)}<small>${esc((cc.t||[]).map(typeName).join(' – '))} · ${esc(cc.c)}</small></span><button class="btn small" data-editcustom="${cc.id}">${t('editCard')}</button></div>`).join('')}
-    <div class="row" style="justify-content:space-between"><a class="wiki" href="https://shardofhonor.github.io/dominion-card-generator/" target="_blank" rel="noopener">${t('generator')}</a><button class="btn small" data-act="newcustom">＋ ${t('newCard')}</button></div></div>`;
-  { const promoList = BOX.promo.e['1'].filter(x=>C[x].k==='K'||C[x].k==='L'); const allOn = promoList.every(x=>ST.promos[x]);
-    h += `<h2 class="sec">${t('promoCards')}</h2><div class="panel"><label class="row">${emblem('promo')}<span class="lbl"><b>${t('allPromos')}</b></span><input type="checkbox" class="toggle" data-allpromo="1" ${allOn?'checked':''}></label>`; }
-  h += `${BOX.promo.e['1'].filter(x=>C[x].k==='K'||C[x].k==='L').sort((a,b)=>nm(a).localeCompare(nm(b),lang)).map(x=>
-    `<label class="row">${emblem('promo')}<span class="lbl">${esc(nm(x))}</span><input type="checkbox" class="toggle" data-promo="${esc(x)}" ${ST.promos[x]?'checked':''}></label>`).join('')}</div>`;
+  { const list = BOX.promo.e['1'].filter(x=>C[x].k==='K'||C[x].k==='L').sort((a,b)=>nm(a).localeCompare(nm(b),lang)), n = list.filter(x=>ST.promos[x]).length;
+    h += fold('promo', `${emblem('promo')}<span class="lbl">${t('promoCards')}</span><input type="checkbox" class="toggle" data-allpromo="1" ${n?'checked':''} aria-label="${t('allPromos')}">`, n && n < list.length ? `${n}/${list.length}` : '',
+      list.map(x => `<label class="row"><span class="lbl">${esc(nm(x))}</span><input type="checkbox" class="toggle" data-promo="${esc(x)}" ${ST.promos[x]?'checked':''}></label>`).join(''), 'sub') + '</div>'; }
+  const customRows = `<div class="row"><span class="lbl">${t('customT')}</span><button class="btn small" data-act="newcustom">＋ ${t('newCard')}</button></div>${(ST.custom||[]).map(cc => `<div class="row">${emblem('custom')}<span class="lbl">${esc(cc.n)}<small>${esc((cc.t||[]).map(typeName).join(' – '))} · ${esc(cc.c)}</small></span><button class="btn small" data-editcustom="${cc.id}">${t('editCard')}</button></div>`).join('')}`;
   if(!adv) h += `<h2 class="sec">${t('basics')}</h2><div class="panel">${step('players', s.players, t('players'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row"><span class="lbl">${t('music')}</span><input type="checkbox" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}${tog('askRes', ST.askRes, t('askResT'), t('askResD'), 'data-root')}${step('playMin', playMin(), t('playMin'))}</div>`;
-  if(adv) h += `<h2 class="sec">${t('players')}</h2><div class="panel">${step('players', s.players, t('players'))}</div><h2 class="sec">${t('setDraw')}</h2><div class="panel">${step('min', s.min, t('minBoxes'))}${step('max', s.max, t('maxBoxes'))}${tog('perBox', s.perBox, t('perBox'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row"><span class="lbl">${t('music')}<small>${t('musicHint')}</small></span><input type="checkbox" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}</div>`;
+  if(adv) h += `<h2 class="sec">${t('setDraw')}</h2><div class="panel">${step('players', s.players, t('players'))}${step('min', s.min, t('minBoxes'))}${step('max', s.max, t('maxBoxes'))}${tog('perBox', s.perBox, t('perBox'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row" for="tg-music"><span class="lbl">${t('music')}${infoTip(t('musicHint'))}</span><input type="checkbox" id="tg-music" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}</div>`;
   const THEMES = ['Attack','Victory','Treasure','Reaction','Duration','Night','Reserve','Command','Fate','Doom','Liaison','Omen','Traveller','Looter'];
   const ownK = [...new Set(ownedBoxes().flatMap(boxTags))].filter(isK);
   const th = s.theme || [], md = s.mode || 'normal';
-  if(adv) h += `<h2 class="sec">${t('modeTitle')}</h2><div class="panel">${modeGrid()}
+  if(adv) h += `<h2 class="sec">${t('modeTitle')}</h2><p class="hint" style="margin:0 6px 8px">${t('themeHint')}</p><div class="panel">${modeGrid()}
     ${md==='custom'?`<div class="row" style="flex-wrap:wrap;gap:8px;border-top:1px dashed var(--line)">
       ${THEMES.map(ty=>{ const n = ownK.filter(x=>has(x,ty)).length; return n ? `<button class="chip ${th.includes(ty)?'on':''}" data-theme="${ty}" aria-pressed="${th.includes(ty)}">${esc(typeName(ty))} <small style="opacity:.7">${n}</small></button>` : ''; }).join('')}
-    </div>`:''}</div><p class="hint">${t('themeHint')}</p>`;
-  if(adv) h += `<h2 class="sec">${t('reqTitle')}</h2><div class="panel">${['buy','village','trash','draw','spread'].map(r=>tog(r, !!s.req[r], t('r_'+r), t('r_'+r+'H'), 'data-req')).join('')}</div><p class="hint">${t('reqHint')}</p>`;
+    </div>`:''}</div>`;
+  if(adv) h += `<h2 class="sec">${t('reqTitle')}</h2><div class="panel">${['buy','village','trash','draw','spread'].map(r=>tog(r, !!s.req[r], t('r_'+r), t('r_'+r+'H'), 'data-req')).join('')}</div>`;
   if(adv) h += `<h2 class="sec">${t('landTitle')}</h2><div class="panel">${step('landMax', s.landMax, t('landMax'))}${tog('landDeck', s.landDeck, t('landMode'), t('landModeHint'))}</div>`;
   if(adv) h += `<h2 class="sec">${t('rules')}</h2><div class="panel">
     ${segRow('colony', s.colony, [['rule',t('byRule')],['always',t('always')],['never',t('never')]], t('colonyS'))}
@@ -2959,24 +2974,23 @@ function renderSettings0(){
     <h2 class="sec">${t('setVariety')}</h2><div class="panel">
     ${tog('noRepeat', s.noRepeat, t('noRepeat'), (() => { const r = seenRotation(); return t('seenRot').replace('{n}', r.n).replace('{m}', r.m); })())}
     ${s.noRepeat?`<div class="row"><span class="lbl"></span><button class="btn small" data-act="resetseen">${t('resetSeen')}</button></div>`:''}</div>`;
-  if(adv) h += `<h2 class="sec">${t('blocked')}</h2><div class="panel">${ST.blocked.length ? ST.blocked.map(x=>`<div class="row">${emblem(CARDBOX[x])}<span class="lbl">${esc(nm(x))}</span><button class="btn small" data-unblock="${esc(x)}">${t('unblock')}</button></div>`).join('') : `<div class="row"><span class="lbl hint" style="margin:0">${t('noneBlocked')}</span></div>`}</div>`;
+  const blockedRows = fold('blocked', `<span class="lbl">${t('blocked')}</span>`, ST.blocked.length, ST.blocked.length ? ST.blocked.map(x=>`<div class="row">${emblem(CARDBOX[x])}<span class="lbl">${esc(nm(x))}</span><button class="btn small" data-unblock="${esc(x)}">${t('unblock')}</button></div>`).join('') : `<div class="row"><span class="lbl hint" style="margin:0">${t('noneBlocked')}</span></div>`);
+  let pictureRows = '';
   if(PH.ok){
     const allT = [...new Set(ownedBoxes().flatMap(boxTags))];
-    h += `<h2 class="sec">${t('photos')}</h2><div class="panel">
+    pictureRows = `
       <div class="row"><span class="lbl">${(() => { const all = [...new Set(ownedBoxes().flatMap(boxTags))].filter(x => C[x] && C[x].k !== 'X'); const tt = expandPhoto(all); return t('imgCount').replace('{n}', photoCount(tt)).replace('{m}', tt.length); })()}</span>${camBtn([...new Set(ownedBoxes().flatMap(boxTags))].filter(x => C[x] && C[x].k !== 'X'))}</div>
-      ${assetRow()}
-      <div class="row"><span class="lbl">${t('importPhotos')}<small>${t('importHint')}</small></span><label class="btn small">${t('importPhotos')}<input type="file" accept="image/*,.zip,.pdf,application/pdf,application/zip" multiple data-import="1"></label></div>
-      <div class="row"><span class="lbl">${t('exportPhotos')}<small>${t('exportHint')}</small></span>${(DL || !window.claude)?`<button class="btn small" data-act="export">${t('exportPhotos')}</button>`:''}</div>
-      <div class="row"><span class="lbl"></span><button class="btn small danger" data-act="delall">${delArmed?t('confirmDelete'):t('deleteAll')}</button></div>
-    </div>`;
+      <div class="row"><span class="lbl">${t('photos')}${infoTip(t('importHint'))}</span><label class="btn small">${t('importPhotos')}<input type="file" accept="image/*,.zip,.pdf,application/pdf,application/zip" multiple data-import="1"></label></div>
+      <div class="row"><span class="lbl">${t('exportPhotos')}${infoTip(t('exportHint'))}</span>${(DL || !window.claude)?`<button class="btn small" data-act="export">${t('exportPhotos')}</button>`:''}</div>
+      <div class="row"><span class="lbl"></span><button class="btn small danger" data-act="delall">${delArmed?t('confirmDelete'):t('deleteAll')}</button></div>`;
   }
-  h += `<h2 class="sec">${t('cardsCatT')}</h2><div class="panel"><div class="row"><span class="lbl">${t('searchCards')}</span><button class="btn small" data-tab="cards">${t('openCatalog')}</button></div></div>`;
   { const keys = [...RULEKEYS], byBox = BOXES.map(b => [b.id, ['1','2','u'].filter(ed => keys.includes(`rule:${b.id}:${ed}`))]).filter(x => x[1].length);
     const own = new Set(ownedBoxes()); byBox.sort((a,b) => (own.has(b[0]) - own.has(a[0])));
-    h += `<h2 class="sec">${t('rulebooks')}</h2><div class="panel">${byBox.length ? byBox.map(([id, eds]) => `<div class="row">${emblem(id)}<span class="lbl">${esc(boxName(id))}</span>${eds.map(ed => `<button class="btn small" data-rule="rule:${id}:${ed}">${eds.length>1 || ed!=='1' ? edLabel(ed) : t('rulebook')}</button>`).join('')}</div>`).join('') : `<div class="row"><span class="lbl"><small>${t('noRules')}</small></span></div>`}</div>`; }
-  h += `<h2 class="sec">${t('officialT')}</h2><div class="panel"><div class="row"><span class="lbl">${t('officialHint')}</span><button class="btn small" data-act="openofficial">${t('openOfficial')}</button></div></div>`;
-  h += `<h2 class="sec">${t('podium')}</h2><div class="panel">${tog('askRes', ST.askRes, t('askResT'), t('askResD'), 'data-root')}${step('playMin', playMin(), t('playMin'))}</div>`;
-  h += `<h2 class="sec">${t('syncT')}</h2><div class="panel">${syncPanel()}</div>`;
+    h += `<h2 class="sec">${t('catCards')}</h2><div class="panel"><div class="row"><span class="lbl">${t('cardsCatT')}</span><button class="btn small" data-tab="cards">${t('open')}</button></div>
+      <div class="row"><span class="lbl">${t('officialT')}</span><button class="btn small" data-act="openofficial">${t('open')}</button></div>${customRows}${blockedRows}
+      ${fold('rulebooks', `<span class="lbl">${t('rulebooks')}</span>`, byBox.length, byBox.length ? byBox.map(([id, eds]) => `<div class="row">${emblem(id)}<span class="lbl">${esc(boxName(id))}</span>${eds.map(ed => `<button class="btn small" data-rule="rule:${id}:${ed}">${eds.length>1 || ed!=='1' ? edLabel(ed) : t('rulebook')}</button>`).join('')}</div>`).join('') : `<div class="row"><span class="lbl"><small>${t('noRules')}</small></span></div>`)}</div>`; }
+  h += `<h2 class="sec">${t('podium')}</h2><div class="panel">${tog('askRes', ST.askRes, t('askResS'), '', 'data-root')}${step('playMin', playMin(), t('playMin'))}</div>`;
+  h += `<h2 class="sec">${t('syncT')}</h2><div class="panel">${syncPanel()}${pictureRows}</div>`;
   h += `<div class="panel" hidden>${segRow('theme', ST.theme, [['auto',t('tAuto')],['light',t('tLight')],['dark',t('tDark')]], t('theme'))}</div>`;
   h += `<p class="hint copyline" style="margin-top:22px"><b>${COPY}</b> – ${t('rightsReserved')}<br>${t('credit')}</p>`;
   v.innerHTML = h;
@@ -3027,7 +3041,7 @@ function goHome(){
   closeSheet(); TAB = 'kingdom'; render(); window.scrollTo(0,0);
 }
 // held, the name shows the version, e.g. to say which one a bug was seen in (as in the iOS app); bump WEBVER with sw.js CACHE
-const WEBVER = 39; let BRANDT = null, BRANDHELD = false;
+const WEBVER = 40; let BRANDT = null, BRANDHELD = false;
 document.addEventListener('pointerdown', e => { BRANDHELD = false; if(!(e.target.closest && e.target.closest('.brand'))) return; clearTimeout(BRANDT); BRANDT = setTimeout(() => { BRANDHELD = true; if(navigator.vibrate) navigator.vibrate(15); toast(t('appVersion').replace('{v}', 'Web').replace('{b}', WEBVER)); }, 600); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(BRANDT)));
 document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.brand')) e.preventDefault(); });
@@ -4019,8 +4033,7 @@ function syncPanel(){
     <div class="row"><span class="lbl">${esc(t('syncConnected').replace('{r}', sy.repo))}<small>${sy.last ? t('syncLast').replace('{t}', new Date(sy.last).toLocaleString({en:'en-GB',de:'de-DE',fr:'fr-FR',es:'es-ES',it:'it-IT',nl:'nl-NL',cs:'cs-CZ'}[lang]||'en-GB', {dateStyle:'short', timeStyle:'short'})) : ''}${sy.err ? ' · ' + esc(sy.err) : ''}</small></span></div>
     <div class="sheetactions" style="padding:0 12px 12px"><button class="btn small" data-act="syncnow">${t('syncNow')}</button><button class="btn small" data-act="synccode">${t('syncCode')}</button><button class="btn small" data-act="synchist">${t('syncHistT')}</button><button class="btn small danger" data-act="syncoff">${t('syncOff')}</button></div>`;
   }
-  return `<div class="row"><span class="lbl">${t('syncHint')}<small>${t('syncSteps')}</small></span></div>
-    <div class="row"><a class="wiki" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">${t('syncTokenLink')}</a></div>
+  return `<div class="row"><span class="lbl"><a class="wiki" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">${t('syncTokenLink')}</a>${infoTip(t('syncHint') + '<br><br>' + t('syncSteps'))}</span></div>
     <label class="flab" style="padding:0 12px">${t('syncRepo')}<input class="nameinput" id="syncrepo" placeholder="THEGRANDNICK/carnivinion-scores" autocomplete="off"></label>
     <label class="flab" style="padding:0 12px">${t('syncToken')}<input class="nameinput" id="synctoken" type="password" placeholder="github_pat_…" autocomplete="off"></label>
     <div class="sheetactions" style="padding:0 12px 12px"><button class="btn small" data-act="syncsave">${t('syncSave')}</button></div>`;
@@ -4345,7 +4358,8 @@ document.addEventListener('click', e => {
   const el = e.target.closest('button,[data-card]'); if(!el) return;
   const d = el.dataset;
   if(d.lang){ lang = ST.lang = d.lang; ST.langChosen = true; NAMEIDX = null; save(); closeSheet(); render(); return; }
-  if(d.setcat){ const el2 = document.getElementById('cat-' + d.setcat); if(el2) el2.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block:'start'}); return; }
+  if(d.info){ const open = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', open); el.nextElementSibling.hidden = !open; INFOS[open ? 'add' : 'delete'](d.info); e.preventDefault(); return; }
+  if(d.setcat){ NAVJUMP = Date.now(); const el2 = document.getElementById('cat-' + d.setcat); if(el2) el2.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block:'start'}); return; }
   if(d.tab){ if(busy) return; if(d.tab === 'saved') SAVEDTAB = 'podium'; TAB = d.tab; closeSheet(); render(); window.scrollTo(0,0); return; }
   if(d.goto){ if(busy) return; if(d.goto==='wheel'){ wheelResult = ST.flow.manual ? null : ST.flow.n; ST.flow.manual = false; } if(d.goto==='pick' && ST.current && ST.flow.manual && ST.flow.stage==='kingdom'){ goStage('kingdom'); return; } goStage(d.goto); return; }
   if(d.bx && ST.flow.manual && ST.flow.stage==='boxes'){ const b = ST.flow.boxes = ST.flow.boxes||[]; const i = b.indexOf(d.bx); if(i>=0){ b.splice(i,1); UNLOCKEDBOX.delete(d.bx); } else { b.push(d.bx); LOCKEDBOX.delete(d.bx); } if(navigator.vibrate) navigator.vibrate(8); uiSound('tin'); save(); renderBoxes(); renderActionbar(); renderTabs(); return; }
@@ -4381,7 +4395,7 @@ document.addEventListener('click', e => {
   if(d.mode){ ST.s.mode = d.mode; save();
     if(MODESHEET){ if(d.mode === 'custom') modeSheet(); else { closeSheet(); render(); toast(`${t('modeNowL')}: ${MODES[d.mode].n[L()]}`); } }
     else renderSettings(); return; }
-  if(d.selall!==undefined){ if(d.selall==='1') BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = Object.fromEntries(Object.keys(b.e).map(e=>['e'+e,true])); }); else BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = {}; }); save(); renderSettings(); return; }
+  if(d.selall!==undefined){ if(d.selall==='1') BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = Object.fromEntries(Object.keys(b.e).map(e=>['e'+e,true])); }); else BOXES.forEach(b => { if(b.id!=='promo') ST.owned[b.id] = {}; }); BOX.promo.e['1'].forEach(x => ST.promos[x] = d.selall === '1'); save(); renderSettings(); return; }
   if(d.roofbox){ if(ROOFHELD){ ROOFHELD = 0; return; } boxSheet(d.roofbox); return; }
   if(d.boxinfo){ boxSheet(d.boxinfo); return; }
   if(d.rule){ openRule(d.rule); return; }

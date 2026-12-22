@@ -60,7 +60,6 @@ struct RootView: View {
     @Environment(Assets.self) private var assets
     @Environment(\.scenePhase) private var phase
     @State private var actionBar: CGFloat = 0
-    @State private var depth = ScrollDepth()
     /// The tab bar steps aside while the keyboard is up, instead of riding on top of it.
     @State private var keyboard = false
     /// The window is under 600 points high or wider than tall (iPad across): the header, roof and titles shrink (see `lowScreen`).
@@ -70,7 +69,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            FairBackground(scroll: depth)
+            FairBackground()
             switch model.tab {
             case .kingdom: KingdomView()
             case .podium: PodiumView()
@@ -79,7 +78,6 @@ struct RootView: View {
             }
         }
         .onPreferenceChange(ActionBarHeight.self) { actionBar = $0 }
-        .environment(\.scrollDepth) { [depth] in depth.value = $0 }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, model.tab == .kingdom ? actionBar : 0) }
         .safeAreaInset(edge: .top, spacing: 0) { FairHeader() }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboard { FairTabBar() } }

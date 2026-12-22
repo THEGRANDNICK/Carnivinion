@@ -528,6 +528,23 @@
         }
       }
     },
+    "askResS": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Spiel nach dem Sieger fragen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask who won after a game"
+          }
+        }
+      }
+    },
     "askResT": {
       "extractionState": "manual",
       "localizations": {
@@ -5957,13 +5974,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Optionen → Bilder & Regeln."
+            "value": "Noch keine Regelhefte. Importiere die PDFs (rule_….pdf, auch in einer .zip) unter Optionen › Freunde."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No rulebooks yet. Import the PDFs (rule_….pdf, also inside a .zip) under Settings → Pictures & rules."
+            "value": "No rulebooks yet. Import the PDFs (rule_….pdf, also inside a .zip) under Settings › Friends."
           }
         }
       }
@@ -10173,13 +10190,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Podium)."
+            "value": "Ist jemand aus eurer Runde schon verbunden? Scanne den Sync-QR-Code auf dem anderen Gerät (Optionen › Freunde)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Options › Podium)."
+            "value": "Is someone in your group connected already? Scan the sync QR code on their device (Settings › Friends)."
           }
         }
       }

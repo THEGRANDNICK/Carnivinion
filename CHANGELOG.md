@@ -10,6 +10,8 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **Haptics:** a long press on a card and on the name at the top is felt like on the rest of the iPhone, the wheel of fortune ticks in the hand as it slows down, and switches and expansion tiles give a clear tap. On Android the website does the same for the wheel, switches and tiles. Device check: how strong the taps feel, and the wheel's ticks at full speed.
 
 ### Changed
+- **Optionen tidied up:** explanations wait behind a small ⓘ; "More options" is gone because everything is always open; the promo cards are one pack in the collection (all or none, unfold it for single ones); all cards, recommended kingdoms, own and blocked cards and rulebooks share one box; importing pictures sits with the friends sync; the podium's settings are under Game and the player count under View. The group buttons hide while scrolling down. The website has the same.
+- **The background stands still** on every tab while scrolling; only the clouds, birds and the windmill move. Device check: switch between the tabs after scrolling, nothing jumps.
 - **Box picker:** Go deals at once without asking who won; a tap on an emblem ticks the box; the question and its hint are gone and the game mode sign sits top right, so the boxes start high up. A ticked tile stays see-through.
 - **Sort button:** the cost order shows a gold coin instead of a dollar sign.
 - **Still background:** the fairground no longer moves when the phone is tilted.

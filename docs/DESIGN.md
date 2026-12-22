@@ -25,7 +25,7 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 - **Where the fairground shows:**
   - everywhere, quietly: parchment / night-navy grounds, gold trim lines, the gothic title type, the red accent, wooden texture only on the primary button;
   - loudly, only in **moments**: the fortune wheel, the can throw, confetti when the kingdom is ready, the podium celebration and the first-run tour. Moments are full-screen overlays (layer 3) and end back in the calm screen.
-- **The fairground is the background,** like on the website: sky, hills, windmill, castle, tents and garlands behind every screen, with drifting clouds and birds (still with Reduce Motion).
+- **The fairground is the background,** like on the website: sky, hills, windmill, castle, tents and garlands behind every screen, with drifting clouds and birds (still with Reduce Motion). The scene itself never moves, not with the scroll and not between tabs (owner 2026-12-22).
 - **No mascot.** Empty states use a simple outline icon instead.
 - **Confident, not chatty.** Short labels. A screen that needs a paragraph of explanation gets simplified instead.
 
@@ -38,7 +38,7 @@ Dominion players at the table: one phone lies between the cards and is passed ar
 | **Königreich** (Kingdom) | What do we play tonight? The last boxes are tapped already → the Go medallion → the kingdom on the table. "Mehr" holds picking the cards, the wheel and **Scannen** (a sheet: a shared kingdom by QR, or the cards lying on the table); on the table it leads back to the boxes and the wheel. |
 | **Podium** | Who won, who leads? The standings, players and their titles; "Verlauf ▸" below them opens History. |
 | **Los!** (Go) | Not a place: the round red medallion in the centre of the bar deals a new kingdom from wherever you are (owner decision 2026-12-17, like DominGen). It is the one floating button the app has. |
-| **Optionen** (Options) | My boxes, players and mode (the rest under "Mehr Optionen"), cards, pictures and rules, friends, app. |
+| **Optionen** (Options) | My boxes, the game (mode, drawing, rules, podium), cards, friends and pictures, app. Its group buttons hide while scrolling down (owner 2026-12-22). |
 
 Order in the bar: Königreich · Podium · Go · Mehr · Optionen (owner decision 2026-12-18): five equal slots, the Go exactly in the middle. "Mehr" is no page: it opens the Kingdom's choice sheet for the step on screen (scan, wheel, boxes, share, history). At most **five** tabs.
 
@@ -72,7 +72,7 @@ A sheet may open one more sheet or an overlay. Needing a fourth level means it i
   - 16 (`l`) the side margin of every page and sheet;
   - 24 (`xl`) above a section heading; 32 (`xxl`) above a group title and at the end of a page;
   - every tab's content starts under the garland (`garland`, 64).
-- **A section is heading → panel → optional hint,** nothing floating between panels. The panel's wooden frame sits on the page margin; headings and hints start where the text in the panel starts. Panel rows are at least 56 pt high.
+- **A section is heading → panel,** nothing floating between panels. What everyone must know is one line under the heading; any other explanation waits behind a small ⓘ in its row (`PanelRow(info:)`), or is left out (owner 2026-12-22). The panel's wooden frame sits on the page margin; headings start where the text in the panel starts. Panel rows are at least 56 pt high.
 
 ## 5. Colour
 
@@ -142,7 +142,7 @@ Use what exists. A new component needs a reason none of these fits.
 | On / off | **Switch** | iPhone style, green when on, label + one help line left |
 | Fact about a card | **Tag** | tiny capitals on soft fill, max two per card |
 | Something unread | **Badge** | small red pill with a number |
-| Section not always needed | **Fold** | title row with chevron, opens in place |
+| Section not always needed | **Fold** | title row with chevron, opens in place (`FoldRow`) |
 | Detail or form | **Sheet** | section 11 |
 | Short confirmation | **Toast** | section 12 |
 | A person | **Avatar** | round picture or initial on a colour |

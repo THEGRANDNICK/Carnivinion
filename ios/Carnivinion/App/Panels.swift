@@ -279,12 +279,13 @@ struct StallButtonStyle: ButtonStyle {
     var current = false
     /// Red text for deleting (web `.btn.danger`).
     var danger = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 4)
         configuration.label
             .font(.text(15, relativeTo: .subheadline).weight(.bold))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)   // the largest text wraps
             .foregroundStyle(current ? Color.white : danger ? Theme.redText : Theme.text)
             .padding(.horizontal, 14)
             .padding(.top, 12)

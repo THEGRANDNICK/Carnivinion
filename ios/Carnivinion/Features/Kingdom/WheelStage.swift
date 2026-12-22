@@ -235,11 +235,13 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var open = false
 
     var body: some View {
         Button { open = true } label: {
-            HStack(spacing: 8) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 Text(t("modeNowL")).font(.text(12, relativeTo: .caption).weight(.bold)).opacity(0.85)
                 Text(t("mode.\(model.settings.mode).n")).font(.card(18.5)).foregroundStyle(.white)
                 Text("▾").font(.text(13))

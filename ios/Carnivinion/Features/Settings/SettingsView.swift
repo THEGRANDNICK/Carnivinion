@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var jumped = Date.distantPast
     /// Grows with the text, so large letters get one mode per row instead of broken words.
     @ScaledMetric private var modeWidth: CGFloat = 150
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.lowScreen) private var low
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -148,13 +149,17 @@ struct SettingsView: View {
         @Bindable var model = model
         Panel {
             PanelRow(title: "") {
-                Button(t("selectAll")) {
-                    model.settings.owned = Set(model.data.boxes.map(\.id))
-                    model.settings.promos = []   // none named: all of them
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.m))
+                    : AnyLayout(HStackLayout(spacing: Theme.Space.s))
+                layout {
+                    Button(t("selectAll")) {
+                        model.settings.owned = Set(model.data.boxes.map(\.id))
+                        model.settings.promos = []   // none named: all of them
+                    }
+                        .buttonStyle(StallButtonStyle())
+                        .accessibilityIdentifier("selectAll")
+                    Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
                 }
-                    .buttonStyle(StallButtonStyle())
-                    .accessibilityIdentifier("selectAll")
-                Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
             }
             ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in boxRow(box) }
             promos

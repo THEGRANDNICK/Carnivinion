@@ -619,36 +619,42 @@ struct WoodSegment<Value: Hashable>: View {
     let options: [(Value, String)]
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(options.indices, id: \.self) { index in
-                let (value, label) = options[index]
-                let on = value == selection
-                Button { if !on { FairAudio.shared.play(.wood(on: true)) }; selection = value } label: {
-                    Text(label)
-                        .font(.text(14.5, relativeTo: .subheadline).weight(.heavy))
-                        .foregroundStyle(on ? Theme.ink : Color(hex: 0xE9D6B4))
-                        .lineLimit(1)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .background {
-                            if on {
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(LinearGradient(colors: [Color(hex: 0xE6BD86), Color(hex: 0xBE8A55)], startPoint: .top,
-                                        endPoint: .bottom))
-                                    .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
-                            }
-                        }
-                        .contentShape(HitArea(dy: 10))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        // side by side, or one under the other where the largest text needs it
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { segments }
+            VStack(spacing: 0) { segments }
         }
         .padding(3)
         .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Theme.woodDark, Theme.woodMid], startPoint: .top,
             endPoint: .bottom)))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.black.opacity(0.35), lineWidth: 1))
         .animation(.spring(duration: 0.2), value: selection)
+    }
+
+    private var segments: some View {
+        ForEach(options.indices, id: \.self) { index in
+            let (value, label) = options[index]
+            let on = value == selection
+            Button { if !on { FairAudio.shared.play(.wood(on: true)) }; selection = value } label: {
+                Text(label)
+                    .font(.text(14.5, relativeTo: .subheadline).weight(.heavy))
+                    .foregroundStyle(on ? Theme.ink : Color(hex: 0xE9D6B4))
+                    .lineLimit(1)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background {
+                        if on {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(LinearGradient(colors: [Color(hex: 0xE6BD86), Color(hex: 0xBE8A55)], startPoint: .top,
+                                    endPoint: .bottom))
+                                .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
+                        }
+                    }
+                    .contentShape(HitArea(dy: 10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
     }
 }
 

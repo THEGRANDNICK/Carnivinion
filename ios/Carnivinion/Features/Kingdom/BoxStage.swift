@@ -6,6 +6,7 @@ struct BoxStage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     let flow: DrawFlow
     /// A hit can's emblem flies into the row of drawn boxes (#20).
     @Namespace private var flight
@@ -20,9 +21,12 @@ struct BoxStage: View {
                 VStack(spacing: 8) {
                     // no question and no lead: the tiles say it; the game mode hangs on the right under the music
                     // button, so the boxes start high up (owner 2026-12-19); the kingdom of the day on its left (#88)
-                    HStack(alignment: .top, spacing: 10) {
+                    // at the largest text sizes one under the other, so neither is squeezed
+                    let signs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                    signs {
                         DailySign()
-                        Spacer(minLength: 0)
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                         ModeMenu().layoutPriority(1)
                     }
                     .padding(.leading, 6)
@@ -56,7 +60,7 @@ struct BoxStage: View {
 
     /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
     private var boxGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 160), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
             ForEach(model.playableBoxes, id: \.self) { id in
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
@@ -68,7 +72,7 @@ struct BoxStage: View {
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                             .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
+                        Spacer(minLength: typeSize.isAccessibilitySize ? 24 : 0)   // the large name stays clear of the tick
                     }
                     .padding(8)
                     .frame(maxWidth: .infinity, minHeight: 60)
@@ -98,7 +102,7 @@ struct BoxStage: View {
         .padding(.top, 8)
         .padding(.bottom, Theme.Space.s)
         // as wide as the tiles need (about 200 each), so one or two boxes stand in the middle under the centred heading
-        .frame(maxWidth: min(760, CGFloat(model.playableBoxes.count) * 200))
+        .frame(maxWidth: min(760, CGFloat(model.playableBoxes.count) * (typeSize.isAccessibilitySize ? 380 : 200)))
         .frame(maxWidth: .infinity)
     }
 

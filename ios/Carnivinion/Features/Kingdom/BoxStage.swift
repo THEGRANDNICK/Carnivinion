@@ -44,6 +44,8 @@ struct BoxStage: View {
                 // a phone sideways (#22): the question and the drawn boxes beside the cans, which stand without their booth
                 HStack(spacing: 20) {
                     VStack(spacing: 8) { title; picked }.frame(width: 240)
+                        // the largest text would run behind the tab bar while the cans fall
+                        .dynamicTypeSize(...(typeSize.isAccessibilitySize ? .xLarge : .xxxLarge))
                     cans
                 }
             } else {
@@ -128,21 +130,29 @@ struct BoxStage: View {
 
     /// The drawn boxes so far (web `.pickedbox`).
     private var picked: some View {
-        FlowRow(items: flow.hit) { id in
-            HStack(spacing: 8) {
-                Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
-                Text(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
+        Group {
+            if typeSize.isAccessibilitySize {   // a long name wraps instead of running off the screen
+                VStack(spacing: 6) { ForEach(flow.hit, id: \.self) { pickedBox($0) } }
+            } else {
+                FlowRow(items: flow.hit) { pickedBox($0) }
             }
-            .padding(.leading, 5)
-            .padding(.trailing, 14)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(Theme.surface))
-            .shadow(color: Theme.woodDark.opacity(0.15), radius: 6, y: 4)
-            .transition(flies ? .identity : .scale.combined(with: .opacity))   // the emblem flies, the rest stands there
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 12)
         .boxSheets()
+    }
+
+    private func pickedBox(_ id: String) -> some View {
+        HStack(spacing: 8) {
+            Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
+            WholeWords(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
+        }
+        .padding(.leading, 5)
+        .padding(.trailing, 14)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(Theme.surface))
+        .shadow(color: Theme.woodDark.opacity(0.15), radius: 6, y: 4)
+        .transition(flies ? .identity : .scale.combined(with: .opacity))   // the emblem flies, the rest stands there
     }
 
     /// Groups of six owned boxes as top, middle and bottom tier (web `pyramids`).

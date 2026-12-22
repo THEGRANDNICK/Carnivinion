@@ -100,7 +100,7 @@ struct PileCard: View {
     private func typeLine(_ text: String) -> some View {
         Text(text)
             .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
-            .minimumScaleFactor(0.55)
+            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.55)
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.ink)
     }
@@ -154,7 +154,7 @@ struct PileCard: View {
                 typeLine(types.map(model.typeName).joined(separator: "\n"))
                     .lineLimit(typeSize.isAccessibilitySize ? min(3, max(1, types.count)) : 3)   // a long type shrinks, never breaks
             }
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
                 .padding(.horizontal, card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4)
                 .padding(.vertical, 4)
@@ -175,7 +175,8 @@ struct PileCard: View {
         // is cut in its canvas; a clip was drawn offscreen for each part of every card on every frame (iPhone 15, 2026-12-21)
         .background(shape.fill(Theme.paper))
         .overlay(alignment: .bottomLeading) {
-            if let card { CostCoin(card: card, size: coin).padding(2) }
+            // the coin has one size
+            if let card { CostCoin(card: card, size: coin).dynamicTypeSize(...DynamicTypeSize.xxxLarge).padding(2) }
         }
         // a tap counts on the card only (Bat opened Horn when a neighbour's art took the taps)
         .contentShape(shape)
@@ -259,6 +260,7 @@ func tilt(_ tag: String) -> Double {
 /// A mat as a green felt board with a gold edge (web `.matpiece`).
 struct MatPiece: View {
     @Environment(Assets.self) private var assets
+    @Environment(\.dynamicTypeSize) private var typeSize
     let pile: Pile
     let width: CGFloat
 
@@ -266,7 +268,7 @@ struct MatPiece: View {
         let name = t(pile.name ?? pile.card)
         let photo = assets.setupImage(String(pile.card.dropFirst(5)))   // web `setupPhoto`: the player's picture of the mat
         VStack(spacing: 6) {
-            Text(photo == nil ? name : "")
+            WholeWords(photo == nil ? name : "")
                 .font(.fair(min(20.8, max(15.2, width * 0.075))))
                 .foregroundStyle(Theme.paleGold)
                 .multilineTextAlignment(.center)
@@ -283,8 +285,9 @@ struct MatPiece: View {
                 .overlay(alignment: .bottomTrailing) {
                     if pile.count > 1 { PileCount(count: pile.count).offset(x: 6, y: 10) }
                 }
-            Text(name).font(.card(13.6)).foregroundStyle(Color(hex: 0xFFF1D6)).shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
+            WholeWords(name).font(.card(13.6)).foregroundStyle(Color(hex: 0xFFF1D6)).shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
                 .multilineTextAlignment(.center)
+                .frame(width: typeSize.isAccessibilitySize ? width : nil)   // wraps under its mat
         }
         .rotationEffect(.degrees(tilt(pile.card)))
         .accessibilityElement(children: .ignore)
@@ -330,8 +333,14 @@ struct TokenPiece: View {
             // smaller rather than broken inside a word ("Schuldenmar-ker"): the first size whose longest word fits
             ViewThatFits(in: .horizontal) {
                 ForEach([13.6, 12, 10.5], id: \.self) { size in nameLine(name, size: size) }
-                ForEach([DynamicTypeSize.accessibility2, .xxxLarge, .large], id: \.self) {
-                    nameLine(name, size: 10.5).dynamicTypeSize(...$0)
+                if typeSize.isAccessibilitySize {
+                    ForEach([DynamicTypeSize.accessibility2, .xxxLarge, .large], id: \.self) {
+                        nameLine(name, size: 10.5).dynamicTypeSize(...$0)
+                    }
+                    nameText(name, size: 10.5).lineLimit(name.lineWords.count).minimumScaleFactor(0.5)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                } else {
+                    nameLine(name, size: 10.5)
                 }
             }
         }
@@ -345,11 +354,15 @@ struct TokenPiece: View {
         let longest = name.components(separatedBy: " ").max { $0.count < $1.count } ?? name
         return ZStack {
             Text(longest).font(.card(size)).fixedSize().hidden()
-            Text(name).font(.card(size)).foregroundStyle(Color(hex: 0xFFF1D6)).shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
-                .multilineTextAlignment(.center)
+            nameText(name, size: size)
                 .frame(width: width)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func nameText(_ name: String, size: CGFloat) -> some View {
+        Text(name).font(.card(size)).foregroundStyle(Color(hex: 0xFFF1D6)).shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
+            .multilineTextAlignment(.center)
     }
 
     /// The word on an Adventures token: the web's short names, or the name without "Marker"/"token".
@@ -530,7 +543,7 @@ struct PileCount: View {
         Text("\(count)")
             .font(.text(12.8, relativeTo: .caption).weight(.heavy).monospacedDigit())
             .foregroundStyle(Color(hex: 0xFFF3DF))
-            .chromeText()   // a badge on a card of one size: larger it covers the card's types
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // a badge on a card of one size: larger it covers the card's types
             .frame(minWidth: 28, minHeight: 28)
             .background(Circle().fill(RadialGradient(colors: [Color(hex: 0x8A5E3C), Color(hex: 0x5A3B27)],
                                                      center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 20)))

@@ -131,7 +131,7 @@ struct WheelView: View {
                         .font(.fair(21, relativeTo: .headline))
                         .foregroundStyle(Theme.paper)
                         .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.5)
-                        .chromeText()   // the hub has one size
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // the hub has one size
                         .lineLimit(1)
                         .padding(12 * k)   // the word stays off the hub's gold ring
                         .frame(width: 92 * k, height: 92 * k)
@@ -245,7 +245,7 @@ struct ModeMenu: View {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 Text(t("modeNowL")).font(.text(12, relativeTo: .caption).weight(.bold)).opacity(0.85)
-                Text(t("mode.\(model.settings.mode).n")).font(.card(18.5)).foregroundStyle(.white)
+                WholeWords(t("mode.\(model.settings.mode).n")).font(.card(18.5)).foregroundStyle(.white)
                 Text("▾").font(.text(13))
             }
             .foregroundStyle(Theme.paleGold)

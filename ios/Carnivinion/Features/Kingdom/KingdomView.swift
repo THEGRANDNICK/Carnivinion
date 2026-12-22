@@ -319,6 +319,7 @@ struct ToastView: View {
 /// "Who won the last game?" before a new round: enter the result, or go on without one (web `askResult`).
 struct AskResultSheet: View {
     enum Choice { case result, skip }
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     let choose: (Choice) -> Void
 
@@ -332,7 +333,8 @@ struct AskResultSheet: View {
         .padding(Theme.Space.l)
         .frame(maxWidth: .infinity)
         .foregroundStyle(Theme.text)
-        .presentationDetents([.medium])
+        .modifier(LargeTextScroll())
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium])
         .presentationBackground(Theme.surface)
     }
 

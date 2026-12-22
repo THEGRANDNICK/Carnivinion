@@ -57,7 +57,8 @@ struct KingdomTable: View {
             section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck) }
         }
         .padding(.horizontal, 12)
-        .padding(.top, 14)   // the mode sign hangs beside the "Kingdom" heading
+        // the mode sign hangs beside the "Kingdom" heading; at the largest text sizes on an upright phone above it
+        .padding(.top, hasMode && typeSize.isAccessibilitySize && width < 500 ? 88 : 14)
         .padding(.bottom, 84)
         .background(TableTop())
         .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }

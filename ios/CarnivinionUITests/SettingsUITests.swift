@@ -48,7 +48,7 @@ final class SettingsUITests: XCTestCase {
     }
 
     /// "All cards" switches from the list to the pictures and back.
-    func testCatalogSwitchesToPictures() {
+    func testCatalogSwitchesToPictures() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]
         app.launch()
@@ -59,20 +59,15 @@ final class SettingsUITests: XCTestCase {
         let open = button(["Alle Karten ansehen", "Browse all cards"])
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
-        let list = button(["Liste", "List"]), pictures = button(["Bilder", "Pictures"])
+        let pictures = button(["Bilder", "Pictures"])
         XCTAssertTrue(pictures.waitForExistence(timeout: 5))
         pictures.tap()
         XCTAssertTrue(pictures.isSelected)
         sleep(1)
         keep("catalog-pictures")
-        app.swipeUp()
-        app.swipeUp()
-        sleep(1)
-        keep("catalog-pictures-end")
-        app.swipeDown()
-        app.swipeDown()
-        XCTAssertTrue(list.waitForExistence(timeout: 5))
-        list.tap()   // the setting is remembered: back to the default for the other tests
+        // Optionen behind the sheet has a "List" button too (the kingdom's view): the one in front is meant
+        let lists = app.buttons.matching(NSPredicate(format: "label IN %@", ["Liste", "List"])).allElementsBoundByIndex
+        try XCTUnwrap(lists.first { $0.isHittable }).tap()   // remembered: back to the default for the other tests
         XCTAssertFalse(pictures.isSelected)
         keep("catalog-list")
     }

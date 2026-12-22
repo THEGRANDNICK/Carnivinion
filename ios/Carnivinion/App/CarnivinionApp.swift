@@ -5,6 +5,7 @@ struct CarnivinionApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model: AppModel
     @State private var flow: DrawFlow
+    @State private var table: TableSession
     @State private var assets = Assets()
     @State private var friends = FriendsSync()
     /// The splash at start; UI tests skip it with the tour (`-noTour`), so nothing covers the tabs.
@@ -17,13 +18,16 @@ struct CarnivinionApp: App {
         model.splashDone = ProcessInfo.processInfo.arguments.contains("-noTour")
         _model = State(initialValue: model)
         _flow = State(initialValue: DrawFlow(model: model))
+        _table = State(initialValue: TableSession(model: model))
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .modifier(SharedTableHost(model: model, table: table))
                 .environment(model)
                 .environment(flow)
+                .environment(table)
                 .environment(assets)
                 .environment(friends)
                 .overlay {

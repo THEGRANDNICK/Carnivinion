@@ -60,5 +60,13 @@
   "syncRestoredLater": ["{n} results restored here; your friends get them with the next sync", "{n} Ergebnisse hier wiederhergestellt; die Freunde bekommen sie beim nächsten Sync"],
   "btnSave": ["Save", "Speichern"],
   "btnLoad": ["Load", "Laden"],
-  "btnView": ["View", "Ansehen"]
+  "btnView": ["View", "Ansehen"],
+  "spStart": ["Share live (SharePlay)", "Gemeinsam ansehen (SharePlay)"],
+  "spStartD": ["Every iPhone with the app shows the same table. Or hold two iPhones together.", "Jedes iPhone mit der App zeigt denselben Tisch. Oder haltet zwei iPhones aneinander."],
+  "spLeave": ["Leave SharePlay", "SharePlay verlassen"],
+  "spCount": ["{n} iPhones share this table.", "{n} iPhones teilen diesen Tisch."],
+  "spAsk": ["Show the shared kingdom? Yours stays in the history.", "Das gemeinsame Königreich zeigen? Deins bleibt im Verlauf."],
+  "spYes": ["Show it", "Zeigen"],
+  "spNew": ["New kingdom for everyone", "Neues Königreich für alle"],
+  "spFail": ["SharePlay is not available right now.", "SharePlay ist gerade nicht verfügbar."]
 }

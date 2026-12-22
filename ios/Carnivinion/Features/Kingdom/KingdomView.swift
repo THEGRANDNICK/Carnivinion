@@ -5,6 +5,7 @@ struct KingdomView: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
+    @Environment(TableSession.self) private var table
     @State private var shownCard: CardKey?
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
@@ -203,6 +204,11 @@ struct KingdomView: View {
             case .kingdom:
                 choices = [
                     FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { shareKingdom() },
+                    table.players > 0
+                        ? FairChoice(id: "sharePlay", title: t("spLeave"), detail: t("spCount", ["n": "\(table.players)"])) { table.leave() }
+                        : FairChoice(id: "sharePlay", title: t("spStart"), detail: t("spStartD"), enabled: model.currentGame != nil) {
+                            Task { await table.start() }
+                        },
                     FairChoice(id: "toBoxes", title: t("st2")) { flow.startManual() },
                     FairChoice(id: "toWheel", title: t("toWheel")) { flow.toWheel() }
                 ]

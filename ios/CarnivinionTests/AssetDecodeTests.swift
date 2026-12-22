@@ -100,6 +100,53 @@ final class AssetDecodeTests: XCTestCase {
         XCTAssertNil(assets.sharp("Moat"))
     }
 
+    /// The catalog's grid gets a small picture with round corners, and never an old one after a replace or removal.
+    @MainActor func testTheGridPictureIsSmallAndNeverStale() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let photo = { (size: CGSize) in
+            UIGraphicsImageRenderer(size: size, format: format).image { context in
+                UIColor.green.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+            }.jpegData(compressionQuality: 0.5)
+        }
+        let assets = Assets(directory: dir)
+        let none = await assets.gridPicture("Moat")
+        XCTAssertNil(none)
+
+        var saved = await assets.putPicture(try XCTUnwrap(photo(CGSize(width: 1000, height: 1600))), for: "Moat")
+        XCTAssertTrue(saved)
+        let first = await assets.gridPicture("Moat")
+        XCTAssertEqual(first?.cgImage?.height, 560)
+        XCTAssertNotEqual(first?.cgImage?.alphaInfo, CGImageAlphaInfo.none, "see-through round corners")
+        XCTAssertTrue(assets.gridCached("Moat") === first)
+
+        saved = await assets.putPicture(try XCTUnwrap(photo(CGSize(width: 1600, height: 1000))), for: "Moat")
+        XCTAssertTrue(saved)
+        XCTAssertNil(assets.gridCached("Moat"), "the replaced picture is gone")
+        let second = await assets.gridPicture("Moat")
+        XCTAssertEqual(second?.cgImage?.width, 560)
+
+        assets.remove("Moat")
+        XCTAssertNil(assets.gridCached("Moat"))
+    }
+
+    /// A card scrolled away before its turn is not read at all.
+    @MainActor func testACancelledGridPictureIsNotRead() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 50, height: 80)).image { _ in }
+        let assets = Assets(directory: dir)
+        _ = await assets.putPicture(try XCTUnwrap(photo.jpegData(compressionQuality: 0.5)), for: "Moat")
+        let task = Task { await assets.gridPicture("Moat") }
+        task.cancel()
+        let picture = await task.value
+        XCTAssertNil(picture)
+        XCTAssertNil(assets.gridCached("Moat"))
+    }
+
     /// The sky's parts stand where the clock has them, so a rebuild (turning the phone) does not make them jump (#79).
     func testTheSkyFollowsTheClock() {
         XCTAssertEqual(SkyMotionView.phase(duration: 16, delay: 0, at: 40), 0.5, accuracy: 1e-9)

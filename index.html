@@ -495,6 +495,10 @@ button.row.achrow .badge{width:40px;height:40px;flex:none}
 .mark{background:var(--ink);color:var(--surface);font-size:.72rem;font-weight:800;border-radius:6px;padding:1px 7px;line-height:1.55}
 .tile.blocked{opacity:.4}
 .grid{grid-auto-rows:1fr}
+.grid.pics{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;grid-auto-rows:auto}
+.grid.wide.pics{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cardpic{border:0;padding:0;background:none;aspect-ratio:1/1.6;content-visibility:auto}.wide .cardpic{aspect-ratio:1.6}
+.cardpic img{width:100%;height:100%;object-fit:contain;display:block}
 .tw{position:relative;display:flex}
 .tw>.tile{flex:1}
 .lockbtn{position:absolute;top:6px;right:6px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(251,246,233,.92);color:var(--muted);box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -995,7 +999,7 @@ const S = {
  r_buyH:["at least one card with +Buy","mindestens eine Karte mit +Kauf"], r_villageH:["at least one village","mindestens ein Dorf"], r_trashH:["at least one card that trashes from hand","mindestens eine Karte, die aus der Hand entsorgt"], r_drawH:["at least one card with +2 Cards or more","mindestens eine Karte mit +2 Karten oder mehr"], r_spreadH:["cheap and expensive cards, no more than 4 at one cost","günstige und teure Karten, höchstens 4 mit gleichen Kosten"],
  rulesUnmet:["Couldn't meet:","Nicht erfüllbar:"],
  music:["Fair music","Jahrmarktsmusik"], musicHint:["An original tune on pipe, drone and frame drum.","Eine eigene Melodie mit Flöte, Bordun und Rahmentrommel."],
- vTable:["Table","Tisch"], vList:["List","Liste"],
+ vTable:["Table","Tisch"], vList:["List","Liste"], vPics:["Pictures","Bilder"],
  supplyT:["Supply","Vorrat"], kingdomT:["Kingdom","Königreich"], asideT:["Set aside & extras","Beiseite & Zusatzkarten"], alsoT:["Also put out","Außerdem bereitlegen"],
  boonsDeck:["Boons","Gaben"], hexesDeck:["Hexes","Plagen"],
  startDeck:["Each player starts with 7 Copper and 3 Estates.","Jeder startet mit 7 Kupfer und 3 Anwesen."],
@@ -2826,11 +2830,15 @@ function renderCards(){
   let h = `<input class="search" type="search" id="cardsearch" placeholder="${t('searchCards')}" value="${esc(CARDQ)}" style="margin-top:14px">
     <div class="filters"><button class="chip ${CARDFILTER==='owned'?'on':''}" data-filter="owned">${t('owned')}</button><button class="chip ${CARDFILTER==='all'?'on':''}" data-filter="all">${t('all')}</button>
     ${BOXES.map(b=>`<button class="emchip ${CARDFILTER===b.id?'on':''}" data-filter="${b.id}" title="${esc(b.n[L()])}">${emblem(b.id,'')}</button>`).join('')}</div>`;
+  h += `<div class="seg" role="group" style="margin-top:10px">${[['',t('vList')],['1',t('vPics')]].map(([v,l])=>`<button data-seg="cardpics" data-v="${v}" aria-pressed="${!!ST.cardPics===!!v}">${l}</button>`).join('')}</div>`;
   if(BOX[CARDFILTER]) h += `<h2 class="sec">${esc(boxName(CARDFILTER))}</h2>`;
+  // the whole card pictures, or the tiles (also for a card without a picture)
+  const gr = (tags, wide='') => `<div class="grid${wide}${ST.cardPics?' pics':''}">${srt(tags).map(x => { const u = ST.cardPics && photoFor(x);
+    return u ? `<button class="cardpic" data-card="${esc(x)}"><img src="${u}" alt="${esc(nm(x))}" loading="lazy" decoding="async"></button>` : tileHTML(x); }).join('')}</div>`;
   if(!q) h += photoBar(tags);
-  if(byKind.K.length) h += `<h2 class="sec">${t('kingdomCards')} <small>${byKind.K.length}</small></h2><div class="grid">${srt(byKind.K).map(x=>tileHTML(x)).join('')}</div>`;
-  if(byKind.L.length) h += `<h2 class="sec">${t('landscapes')} <small>${byKind.L.length}</small></h2><div class="grid wide">${srt(byKind.L).map(x=>tileHTML(x)).join('')}</div>`;
-  if(byKind.X.length) h += `<h2 class="sec">${t('nonSupply')} <small>${byKind.X.length}</small></h2><div class="grid">${srt(byKind.X).map(x=>tileHTML(x)).join('')}</div>`;
+  if(byKind.K.length) h += `<h2 class="sec">${t('kingdomCards')} <small>${byKind.K.length}</small></h2>${gr(byKind.K)}`;
+  if(byKind.L.length) h += `<h2 class="sec">${t('landscapes')} <small>${byKind.L.length}</small></h2>${gr(byKind.L, ' wide')}`;
+  if(byKind.X.length) h += `<h2 class="sec">${t('nonSupply')} <small>${byKind.X.length}</small></h2>${gr(byKind.X)}`;
   if(!tags.length) h += `<p class="empty">—</p>`;
   h = `<p style="margin:0 0 6px"><button class="btn small" data-tab="settings">‹ ${t('backSettings')}</button></p>` + h;
   v.innerHTML = h;
@@ -4360,7 +4368,7 @@ document.addEventListener('click', e => {
     if(s.min>s.max){ if(d.step==='min') s.max=s.min; else s.min=s.max; }
     if(d.step==='players' && ST.current){ ST.current.players = s.players; const h0 = ST.history.find(x => x.k.ts === ST.current.ts); if(h0) h0.k.players = s.players; }
     save(); keepScroll(render); return; }
-  if(d.seg){ if(d.seg==='theme') ST.theme=d.v; else if(d.seg==='view') ST.view=d.v; else if(d.seg==='ui'){ ST.ui=d.v; if(ST.flow.stage!=='kingdom') ST.flow = {stage: d.v==='simple' ? 'simple' : 'wheel', n:null, boxes:null}; } else ST.s[d.seg]=d.v; save(); keepScroll(render); return; }
+  if(d.seg){ if(d.seg==='theme') ST.theme=d.v; else if(d.seg==='view') ST.view=d.v; else if(d.seg==='cardpics') ST.cardPics=!!d.v; else if(d.seg==='ui'){ ST.ui=d.v; if(ST.flow.stage!=='kingdom') ST.flow = {stage: d.v==='simple' ? 'simple' : 'wheel', n:null, boxes:null}; } else ST.s[d.seg]=d.v; save(); keepScroll(render); return; }
   if(busy && e.target.closest('#wheelwrap,#boxgrid')){ SKIP = true; return; }
   if(d.edsel){ const v = d.v; ST.owned[d.edsel] = {e1: v!=='2', e2: v!=='1'}; save(); if(TAB==='settings') renderSettings(); else render(); return; }
   if(d.theme!==undefined && el.classList.contains('chip')){

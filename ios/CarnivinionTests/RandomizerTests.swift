@@ -33,13 +33,13 @@ final class RandomizerTests: XCTestCase {
         XCTAssertTrue(data.official.contains { $0.colony })
     }
 
-    /// Arcana's previewed cards can be drawn: five kingdom cards, Witch's Apprentice's two starting cards
-    /// (Witch's Tower, Herb Garden – not in the supply) and three Projects (owner 2026-12-21).
+    /// Arcana's previewed cards can be drawn: eight kingdom cards; Witch's Apprentice's two starting cards and the three
+    /// Learning cards' Studies, which come with their card (not in the supply); and five Projects (owner 2026-12-21, 2026-12-22).
     func testArcanaIsInTheDraw() {
         let keys = data.cardKeys(inBox: "arcana")
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 5)
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 2)
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 3)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 8)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 5)   // Witch's Tower, Herb Garden and the three Studies
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 5)
         XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
     }
 

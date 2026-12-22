@@ -38,7 +38,7 @@ final class TabsUITests: XCTestCase {
 
     /// At the largest text size the bars keep their shape, so the names in them are not cut off.
     func testBarsStopGrowingAtTheLargestText() {
-        var heights: [CGFloat] = []
+        var heights: [CGFloat] = [], more: [CGFloat] = [], titles: [CGFloat] = []
         for size in ["L", "AccessibilityXXXL"] {
             let app = XCUIApplication()
             app.launchArguments += ["-noTour", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + size]
@@ -46,13 +46,20 @@ final class TabsUITests: XCTestCase {
             let tab = app.buttons["tab-kingdom"]
             XCTAssertTrue(tab.waitForExistence(timeout: 10))
             heights.append(tab.frame.height)
+            more.append(app.buttons["tab-more"].frame.height)
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = "bars-" + size
             shot.lifetime = .keepAlways
             add(shot)
+            app.buttons["tab-saved"].tap()
+            let title = app.staticTexts["pageTitle"]
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            titles.append(title.frame.height)
             app.terminate()
         }
         XCTAssertLessThan(heights[1] - heights[0], 6, "the tab bar grows with the largest text")
+        XCTAssertLessThan(more[1] - more[0], 6, "\"Mehr\" grows with the largest text")
+        XCTAssertGreaterThan(titles[1], titles[0] + 6, "the page's own text no longer grows")
     }
 
     /// The header's "DE ▾" chip beside the lute opens the fair's language sheet; a row switches the app's language.

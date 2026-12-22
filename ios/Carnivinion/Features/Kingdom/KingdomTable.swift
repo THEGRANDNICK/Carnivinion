@@ -39,6 +39,7 @@ struct KingdomTable: View {
                     ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
                         PileCard(pile: pile, marks: pileMarks(pile.card, in: kingdom, name: model.cardName), lock: lockState(pile.card),
                                  width: kingdomWidth) { open(pile.card) }
+                            .modifier(ZoomSource(key: pile.card))
                     }
                 }
                 .padding(.trailing, 8)
@@ -153,16 +154,14 @@ struct KingdomTable: View {
                     }
                 } else {
                     let isWide = wide(pile)
+                    let opens = model.data.cards[pile.card] != nil ? pile.card : model.data.pileMembers(pile.card).first
                     PileCard(pile: pile, marks: pile.label.map { [t($0)] } ?? [],
                              lock: isWide ? lockState(pile.card) : .none,
                              width: isWide ? min(270, (inner - gap) / 2 * 1.45) : smallWidth, wide: isWide) {
                         if pile.card == "@mat:blackmarket" { blackMarket = true }
-                        if model.data.cards[pile.card] != nil {
-                            open(pile.card)
-                        } else if let first = model.data.pileMembers(pile.card).first {
-                            open(first)   // the Boons or Hexes deck: its first card, the sheet flips through the rest
-                        }
+                        if let opens { open(opens) }   // the Boons or Hexes deck: its first card, the sheet flips through the rest
                     }
+                    .modifier(ZoomSource(key: opens ?? pile.card))
                 }
             }
         }

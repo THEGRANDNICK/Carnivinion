@@ -19,10 +19,108 @@ struct NewKingdomIntent: AppIntent {
     }
 }
 
+/// "Who leads the podium?": Siri answers without opening the app (#116).
+struct PodiumLeaderIntent: AppIntent {
+    static let title = LocalizedStringResource("siriLeader")
+    static let description = IntentDescription(LocalizedStringResource("siriLeaderDesc"))
+
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        // counted now: a snapshot written last season would still name its leader
+        let podium = AppModel.live?.podiumSnapshot ?? PodiumSnapshot.read() ?? PodiumSnapshot()
+        return .result(dialog: "\(Self.answer(podium))")
+    }
+
+    static func answer(_ podium: PodiumSnapshot) -> String {
+        guard let first = podium.top.first else { return t("podiumEmpty") }
+        let others = podium.top.dropFirst().map(\.name).joined(separator: ", ")
+        return t("siriLead", ["n": first.name, "p": "\(first.percent)"]) + (others.isEmpty ? "" : " " + t("siriBehind", ["o": others]))
+    }
+}
+
+/// Siri names the kingdom of the day and its cards.
+struct DailyKingdomIntent: AppIntent {
+    static let title = LocalizedStringResource("dailyT")
+    static let description = IntentDescription(LocalizedStringResource("siriDailyDesc"))
+
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        .result(dialog: "\(AppModel.live.map { Self.answer($0) } ?? "")")
+    }
+
+    @MainActor static func answer(_ model: AppModel) -> String {
+        guard let kingdom = model.dailyKingdom() else { return t("noOfficial") }
+        return t("siriToday", ["n": kingdom.n, "c": (kingdom.s + kingdom.l).map(model.cardName).joined(separator: ", ")])
+    }
+}
+
+/// Puts the kingdom of the day on the table, like "Play this" on its sign.
+struct PlayDailyIntent: AppIntent {
+    static let title = LocalizedStringResource("siriPlayDaily")
+    static let description = IntentDescription(LocalizedStringResource("siriPlayDailyDesc"))
+    static let openAppWhenRun = true
+
+    @MainActor func perform() async throws -> some IntentResult {
+        if let model = AppModel.live { Self.run(on: model) }
+        return .result()
+    }
+
+    @MainActor static func run(on model: AppModel) {
+        guard let kingdom = model.dailyKingdom() else { return }
+        model.playRecommended(kingdom)
+    }
+}
+
+/// "What does Village do?": Siri reads the card's text, hands on the cards.
+struct ReadCardIntent: AppIntent {
+    static let title = LocalizedStringResource("siriRead")
+    static let description = IntentDescription(LocalizedStringResource("siriReadDesc"))
+
+    @Parameter(title: LocalizedStringResource("wCard")) var card: CardEntity
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        .result(dialog: "\(card.name): \(CardWidgetDeck.read()?.card(card.id)?.text ?? "")")
+    }
+}
+
+/// Opens a card's view, like a tap on the Card widget.
+struct OpenCardIntent: AppIntent {
+    static let title = LocalizedStringResource("siriOpen")
+    static let description = IntentDescription(LocalizedStringResource("siriOpenDesc"))
+    static let openAppWhenRun = true
+
+    @Parameter(title: LocalizedStringResource("wCard")) var card: CardEntity
+
+    @MainActor func perform() async throws -> some IntentResult {
+        if let model = AppModel.live { Self.run(card.id, on: model) }
+        return .result()
+    }
+
+    @MainActor static func run(_ key: String, on model: AppModel) {
+        model.tab = .kingdom
+        model.cardRequested = key
+    }
+}
+
+/// The German phrases are in AppShortcuts.xcstrings. Only one phrase names a card: each card counts as its own phrase,
+/// an app has 1000 and there are about 500 cards. Opening a card asks which one.
 struct CarnivinionShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: NewKingdomIntent(),
                     phrases: ["New kingdom in \(.applicationName)", "Deal a kingdom with \(.applicationName)"],
                     shortTitle: LocalizedStringResource("siriNew"), systemImageName: "crown")
+        AppShortcut(intent: PodiumLeaderIntent(),
+                    phrases: ["Who leads in \(.applicationName)", "Who is winning in \(.applicationName)"],
+                    shortTitle: LocalizedStringResource("siriLeader"), systemImageName: "trophy")
+        AppShortcut(intent: DailyKingdomIntent(),
+                    phrases: ["Kingdom of the day in \(.applicationName)", "What is today's kingdom in \(.applicationName)"],
+                    shortTitle: LocalizedStringResource("dailyT"), systemImageName: "calendar")
+        AppShortcut(intent: PlayDailyIntent(),
+                    phrases: ["Play the kingdom of the day in \(.applicationName)"],
+                    shortTitle: LocalizedStringResource("siriPlayDaily"), systemImageName: "play")
+        AppShortcut(intent: ReadCardIntent(),
+                    phrases: ["What does \(\.$card) do in \(.applicationName)", "Read a card in \(.applicationName)"],
+                    shortTitle: LocalizedStringResource("siriRead"), systemImageName: "text.bubble")
+        AppShortcut(intent: OpenCardIntent(),
+                    phrases: ["Open a card in \(.applicationName)", "Show a card in \(.applicationName)"],
+                    shortTitle: LocalizedStringResource("siriOpen"), systemImageName: "rectangle.portrait")
     }
 }

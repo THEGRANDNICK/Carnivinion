@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import Observation
 import WidgetKit
@@ -501,10 +502,14 @@ final class AppModel {
                               boxes: data.boxes.filter { shown.contains($0.id) }.map { .init(id: $0.id, name: Lang.pick($0.n)) })
     }
 
+    var podiumSnapshot: PodiumSnapshot {
+        PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
+    }
+
     /// The home-screen widgets: the podium's top three and the Card widget's deck; each is told only when it changes.
     /// Also at start, so a fresh install fills them before anything was saved.
     func updateWidget() {
-        let now = PodiumSnapshot(games: playedGames, title: t("podium"), empty: t("podiumEmpty"), winsWord: t("wins"))
+        let now = podiumSnapshot
         // the deck is hundreds of cards with their texts: built again only when the boxes, the language or own cards change (#79)
         let deckFor = DeckInputs(boxes: playableBoxes, language: Lang.index, custom: settings.custom)
         if deckFor != deckBuiltFor, let url = CardWidgetDeck.url {
@@ -515,6 +520,7 @@ final class AppModel {
                 deckShown = deck
                 deckBuiltFor = deckFor   // only once written: a failed write is tried again at the next save
                 WidgetCenter.shared.reloadTimelines(ofKind: "card")
+                CarnivinionShortcuts.updateAppShortcutParameters()   // Siri learns the card names
             }
         }
         guard now != widgetShown, let url = PodiumSnapshot.url else { return }

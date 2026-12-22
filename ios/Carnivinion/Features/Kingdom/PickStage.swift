@@ -66,6 +66,7 @@ struct PickStage: View {
         return PileCard(pile: Pile(card: key), marks: on ? ["✓"] : [], width: width, wide: landscape) {
             flow.togglePick(key, landscape: landscape)
         }
+        .modifier(ZoomSource(key: key))
         .opacity(on ? 1 : 0.8)
         .shadow(color: on ? Theme.gold : .clear, radius: 8)
         .scaleEffect(on ? 1.04 : 1)

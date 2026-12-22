@@ -6,6 +6,7 @@ struct KingdomView: View {
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
     @State private var shownCard: CardKey?
+    @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
     @State private var askResult = false
     @State private var askChoice: AskResultSheet.Choice?
@@ -45,7 +46,8 @@ struct KingdomView: View {
             model.moreRequested = false
             moreOpen = true
         }
-        .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
+        .environment(\.cardZoom, zoom)
+        .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all, zoom: zoom).environment(model).environment(assets) }
         .onChange(of: model.cardRequested, initial: true) {
             if let key = model.cardRequested, model.data.cards[key] != nil { shownCard = CardKey(id: key) }
             model.cardRequested = nil
@@ -265,8 +267,10 @@ struct CardKey: Identifiable {
 struct CardPager: View {
     @State private var current: String
     let keys: [String]
+    let zoom: Namespace.ID?
 
-    init(start: String, keys: [String]) {
+    init(start: String, keys: [String], zoom: Namespace.ID? = nil) {
+        self.zoom = zoom
         _current = State(initialValue: start)
         self.keys = keys.contains(start) ? keys : [start]
     }
@@ -279,6 +283,7 @@ struct CardPager: View {
         .presentationBackground(Theme.surface)
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .presentationDetents([.large])
+        .modifier(ZoomTarget(key: current, zoom: zoom))   // back into the card swiped to
     }
 }
 

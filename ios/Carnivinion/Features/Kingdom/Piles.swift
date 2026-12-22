@@ -110,6 +110,8 @@ struct PileCard: View {
         let coin = min(32, max(20, width * 0.24))
         let room = card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4
         let shape = RoundedRectangle(cornerRadius: 6)
+        // a single word cannot wrap away from the lock, so it shrinks; the largest text sizes keep their size
+        let lockRoom = lock != .none && name.lineWords.count == 1 && !typeSize.isAccessibilitySize ? lockSize * 2 / 3 : 0
         return VStack(spacing: 0) {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
@@ -118,7 +120,7 @@ struct PileCard: View {
                 .multilineTextAlignment(.center)
                 .bandName(types)
                 // clear of the lock on the top corner: a long name wraps instead of running under it
-                .padding(.horizontal, max(3, width * 0.09))
+                .padding(.horizontal, max(3, width * 0.09, lockRoom))
                 .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, minHeight: height * 0.18)
                 .background(Stripes(colours: band, width: width / Double(band.count), top: 6))

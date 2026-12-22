@@ -42,8 +42,12 @@ struct BoxStage: View {
                 }
             } else if sizeClass == .compact {
                 // a phone sideways (#22): the question and the drawn boxes beside the cans, which stand without their booth
-                HStack(spacing: 20) {
-                    VStack(spacing: 8) { title; picked }.frame(width: 240)
+                // the drawn boxes take the question's place at the top: together they would run behind the tab bar
+                HStack(alignment: flow.hit.isEmpty ? .center : .top, spacing: 20) {
+                    Group {
+                        if flow.hit.isEmpty { title.lineLimit(2).minimumScaleFactor(0.5) } else { picked.padding(.top, StageTitle.top) }
+                    }
+                    .frame(width: 240)
                         // the largest text would run behind the tab bar while the cans fall
                         .dynamicTypeSize(...(typeSize.isAccessibilitySize ? .xLarge : .xxxLarge))
                     cans

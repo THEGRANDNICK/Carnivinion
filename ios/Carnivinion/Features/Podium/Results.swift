@@ -291,8 +291,9 @@ struct PodiumStandings: View {
                         .accessibilityLabel(t("podiumHow"))
                         .accessibilityIdentifier("podiumHow")
                         .popover(isPresented: $rule) {
-                            Text(t("podiumRule") + "\n\n" + t("seasonRule")).font(.text(15)).foregroundStyle(Theme.text)
+                            WholeWords(t("podiumRule") + "\n\n" + t("seasonRule")).font(.text(15)).foregroundStyle(Theme.text)
                                 .fixedSize(horizontal: false, vertical: true).padding(16).frame(width: 300)
+                                .modifier(LargeTextScroll())
                                 .presentationCompactAdaptation(.popover)
                                 .presentationBackground(Theme.surface)
                         }
@@ -346,7 +347,7 @@ struct PodiumStandings: View {
                 .minimumScaleFactor(large ? 0.3 : 1)
             Text("\(place)")
                 .font(.fair(19))
-                .chromeText()
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)
                 .frame(height: [46, 36, 28][place - 1])
@@ -378,7 +379,7 @@ struct PodiumStandings: View {
             }
             Text("\(place)")
                 .font(.fair(30))
-                .chromeText()   // the stand has one size
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // the stand has one size
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)
                 .frame(height: [110, 80, 60][place - 1])
@@ -431,6 +432,7 @@ struct PlayerSheet: View {
     @Environment(\.dismiss) private var dismiss
     let name: String
     let show: (PodiumSheet) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var newName = ""
     @State private var deleteArmed = false
 
@@ -479,7 +481,8 @@ struct PlayerSheet: View {
             }
             heading(t("renameP"))
             Text(t("renameHint")).font(.text(14)).foregroundStyle(Theme.muted)
-            HStack {
+            let entry = typeSize.row(spacing: Theme.Space.s)
+            entry {
                 TextField(name, text: $newName).fairField().submitLabel(.done).onSubmit(rename)
                 Button(t("renameDo"), action: rename).buttonStyle(StallButtonStyle())
             }
@@ -647,20 +650,20 @@ struct FameSheet: View {
         VStack(spacing: Theme.Space.m) {
             if let leader {
                 Image(systemName: "crown.fill").font(.system(size: 54)).foregroundStyle(Theme.gold)
-                Text(t("newLeadT")).font(.fair(30))
+                WholeWords(t("newLeadT")).font(.fair(30)).multilineTextAlignment(.center)
                 Text(leader.old.map { t("newLead").replacingOccurrences(of: "{a}", with: leader.new)
                     .replacingOccurrences(of: "{b}", with: $0) }
                      ?? t("firstLead").replacingOccurrences(of: "{a}", with: leader.new))
                     .font(.text(18).weight(.semibold)).multilineTextAlignment(.center)
             } else {
-                Text(t("newBadge")).font(.fair(30))
+                WholeWords(t("newBadge")).font(.fair(30)).multilineTextAlignment(.center)
             }
             ForEach(Array(gained.enumerated()), id: \.offset) { _, item in
                 HStack(spacing: 12) {
                     Medal(id: item.id, size: 46)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(item.name).font(.fair(18))
-                        Text(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.redText)
+                        WholeWords(item.name).font(.fair(18))
+                        WholeWords(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.redText)
                         Text(t("b_\(item.id)D")).font(.text(13.5)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -674,6 +677,7 @@ struct FameSheet: View {
         }
         .foregroundStyle(Theme.text)
         .padding(Theme.Space.l)
+        .modifier(LargeTextScroll())
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.surface)
         .overlay { Confetti(trigger: celebration).allowsHitTesting(false) }

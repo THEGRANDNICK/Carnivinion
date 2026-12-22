@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Optionen › Karten: the card catalog, the players' own cards and the rulebooks' kingdoms (web settings `cardsCatT`,
-/// `customT`, `officialT`).
+/// Optionen › Karten, all in one box: the card catalog, the rulebooks' kingdoms, the players' own cards, the blocked cards
+/// and the rulebooks (web settings `catCards`).
 struct CatalogPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
@@ -9,21 +9,29 @@ struct CatalogPanel: View {
     @State private var official = false
 
     var body: some View {
-        GroupTitle(title: t("cardsCatT"), small: true, first: true)
+        GroupTitle(title: t("catCards"), small: true, first: true)
         Panel {
-            PanelRow(title: t("searchCards")) {
-                Button(t("openCatalog")) { catalog = true }.buttonStyle(StallButtonStyle())
+            LinkRow(title: t("cardsCatT")) { catalog = true }
+                .accessibilityIdentifier("openCatalog")
+                .sheet(isPresented: $catalog) { CatalogSheet().environment(model).environment(assets) }
+            LinkRow(title: t("officialT")) { official = true }
+                .sheet(isPresented: $official) { OfficialSheet().environment(model).environment(assets) }
+            CustomCardRows()
+            blocked
+            RulebookRows()
+        }
+    }
+
+    private var blocked: some View {
+        let cards = model.settings.blocked
+        return FoldRow(title: t("blocked"), count: "\(cards.count)") {} content: {
+            if cards.isEmpty { PanelRow(title: "", hint: t("noneBlocked")) { EmptyView() } }
+            ForEach(cards, id: \.self) { card in
+                PanelRow(title: model.cardName(card), emblem: model.boxOf(card)) {
+                    Button(t("unblock")) { model.toggleBlock(card) }.buttonStyle(StallButtonStyle())
+                }
             }
         }
-        .sheet(isPresented: $catalog) { CatalogSheet().environment(model).environment(assets) }
-        CustomCardsPanel()
-        GroupTitle(title: t("officialT"), small: true)
-        Panel {
-            PanelRow(title: "", hint: t("officialHint")) {
-                Button(t("openOfficial")) { official = true }.buttonStyle(StallButtonStyle())
-            }
-        }
-        .sheet(isPresented: $official) { OfficialSheet().environment(model).environment(assets) }
     }
 }
 

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Optionen → Freunde (web `syncPanel`): connect to the group's GitHub repository with a token or the website's sync link,
-/// then share results with the friends, see the devices in the sync and load the shared picture pack.
+/// then share results with the friends, see the devices in the sync and load the shared picture pack; the import of own
+/// pictures is in the same box, so everything that comes in from outside is in one spot (owner 2026-12-22).
 struct FriendsPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
@@ -18,9 +19,10 @@ struct FriendsPanel: View {
     private enum Field { case repo, token, name }
 
     var body: some View {
-        GroupTitle(title: t("syncT"), small: true)
+        GroupTitle(title: t("syncT"), small: true, first: true)
         Panel {
             if model.settings.syncRepo.isEmpty { connect } else { connected }
+            PictureRows()
         }
     }
 
@@ -32,7 +34,14 @@ struct FriendsPanel: View {
                     .buttonStyle(StallButtonStyle(current: true))
                     .accessibilityIdentifier("friendsScan")
             }
-            PanelRow(title: t("syncOwn"), hint: t("syncHint") + "\n\n" + t("syncSteps")) { EmptyView() }
+            FoldRow(title: t("syncOwn")) {} content: { setUp }
+        }
+    }
+
+    /// Setting the sync up yourself, with its steps: only one player of a group needs it.
+    private var setUp: some View {
+        Group {
+            PanelRow(title: "", hint: t("syncHint") + "\n\n" + t("syncSteps")) { EmptyView() }
             if let url = URL(string: "https://github.com/settings/personal-access-tokens/new") {
                 PanelRow(title: "") {   // red like every link (the generator's under own cards)
                     Link(t("syncTokenLink"), destination: url).font(.text(15).weight(.semibold)).foregroundStyle(Theme.redText)
@@ -54,6 +63,7 @@ struct FriendsPanel: View {
             }
             .foregroundStyle(Theme.text)
             .padding(Theme.Space.m)
+            .overlay(alignment: .bottom) { DashedLine() }
         }
     }
 
@@ -77,12 +87,21 @@ struct FriendsPanel: View {
             .onAppear { name = model.settings.sync.name }
             let devices = model.settings.sync.shownDevices
             if !devices.isEmpty {
-                PanelRow(title: "\(t("syncDevices")) · \(devices.count)") { EmptyView() }
-                ForEach(devices, id: \.id) { entry in device(entry.id, entry.device) }
+                FoldRow(title: t("syncDevices"), count: "\(devices.count)") {} content: {
+                    ForEach(devices, id: \.id) { entry in device(entry.id, entry.device) }
+                }
             }
+            LinkRow(title: t("syncHistT")) { showHistory = true }
+                .sheet(isPresented: $showHistory) { SyncHistorySheet() }
+            PanelRow(title: "") {
+                Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
+                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
+                    .disabled(working || sync.progress != nil)
+            }
+            .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
                 ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"])
-                : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : t("assetsHint"))) {
+                : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : ""), info: t("assetsHint")) {
                 if working || sync.progress != nil {   // a load started elsewhere goes on while this tab was away
                     loading
                 } else if sync.todo?.isEmpty != true {
@@ -99,20 +118,6 @@ struct FriendsPanel: View {
                     Text(t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
                 }
             }
-            Button { showHistory = true } label: {
-                PanelRow(title: t("syncHistT")) {
-                    Image(systemName: "chevron.right").foregroundStyle(Theme.muted).accessibilityHidden(true)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .sheet(isPresented: $showHistory) { SyncHistorySheet() }
-            PanelRow(title: "") {
-                Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
-                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
-                    .disabled(working || sync.progress != nil)
-            }
-            .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
         }
         .task(id: armed) {
             // a newer arm cancels this wait and must stay armed

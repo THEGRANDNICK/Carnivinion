@@ -2,9 +2,9 @@ import PDFKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Optionen → Bilder & Regeln (web settings `photos`): how many cards have a picture, and the import of pictures,
+/// The last rows of Optionen › Freunde (web settings `photos`): how many cards have a picture, and the import of pictures,
 /// covers and rulebook PDFs, single files or a .zip.
-struct PicturesPanel: View {
+struct PictureRows: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @State private var importing = false
@@ -13,13 +13,12 @@ struct PicturesPanel: View {
     @State private var deleteArmed = false
 
     var body: some View {
-        Panel {
-            PanelRow(title: pictureCount) { EmptyView() }
-            PanelRow(title: t("importPhotos"), hint: t("importHint")) {
+        VStack(spacing: 0) {
+            PanelRow(title: t("photos"), hint: pictureCount, info: t("importHint")) {
                 if busy {
                     ProgressView().tint(Theme.red)
                 } else {
-                    Button(t("importPhotos")) { importing = true }.buttonStyle(StallButtonStyle())
+                    Button(t("btnLoad")) { importing = true }.buttonStyle(StallButtonStyle())
                 }
             }
             if assets.keys.contains(where: { !$0.hasPrefix("rule:") }) {
@@ -64,16 +63,15 @@ struct PicturesPanel: View {
     }
 }
 
-/// Optionen → Karten → Regelhefte (web `rulebooks`): the imported rulebooks by box.
-struct RulebooksPanel: View {
+/// Optionen › Karten › Regelhefte (web `rulebooks`): the imported rulebooks by box.
+struct RulebookRows: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @State private var rulebook: RulebookKey?
 
     var body: some View {
-        GroupTitle(title: t("rulebooks"), small: true)
-        Panel {
-            let boxes = model.data.boxes.map(\.id).filter { !assets.rulebooks(box: $0).isEmpty }
+        let boxes = model.data.boxes.map(\.id).filter { !assets.rulebooks(box: $0).isEmpty }
+        FoldRow(title: t("rulebooks"), count: "\(boxes.count)") {} content: {
             if boxes.isEmpty {
                 PanelRow(title: "", hint: t("noRules")) { EmptyView() }
             }

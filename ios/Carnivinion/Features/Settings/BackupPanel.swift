@@ -13,7 +13,7 @@ struct BackupPanel: View {
 
     var body: some View {
         Panel {
-            PanelRow(title: t("exportPhotos"), hint: t("backupHint")) {
+            PanelRow(title: t("exportPhotos"), info: t("backupHint")) {
                 if busy {
                     ProgressView().tint(Theme.red)
                 } else {
@@ -59,7 +59,7 @@ struct SeenRows: View {
     var body: some View {
         @Bindable var model = model
         let count = model.engine().seenCount()
-        SwitchRow(title: t("noRepeat"), hint: t("seenRot", ["n": "\(count.n)", "m": "\(count.m)"]), isOn: $model.settings.noRepeat)
+        SwitchRow(title: t("noRepeat"), info: t("seenRot", ["n": "\(count.n)", "m": "\(count.m)"]), isOn: $model.settings.noRepeat)
         if model.settings.noRepeat {
             PanelRow(title: "") {
                 Button(armed ? t("sure") : t("resetSeen")) {

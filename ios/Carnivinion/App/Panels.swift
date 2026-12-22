@@ -26,11 +26,14 @@ struct Panel<Content: View>: View {
 }
 
 /// One line of a panel (web `.row`): optional emblem, label with a small hint, the control on the right.
+/// `hint` is what the player needs to see (a state, a date); an explanation is `info`, folded behind a small ⓘ.
 struct PanelRow<Trailing: View>: View {
     var title: String
     var hint = ""
+    var info = ""
     var emblem: String?
     @ViewBuilder var trailing: Trailing
+    @State private var infoOpen = false
 
     var body: some View {
         // one line when it fits, else the controls wrap under the label (web `.row{flex-wrap:wrap}`)
@@ -51,11 +54,83 @@ private extension PanelRow {
         if let emblem { Emblem(box: emblem, size: 36) }
         if !title.isEmpty || !hint.isEmpty {
             VStack(alignment: .leading, spacing: 1) {
-                if !title.isEmpty { Text(title).font(.text(16.5).weight(.semibold)) }
+                HStack(spacing: Theme.Space.s) {
+                    if !title.isEmpty { Text(title).font(.text(16.5).weight(.semibold)) }
+                    if !info.isEmpty { infoButton }
+                }
+                if infoOpen { Text(info).font(.text(14)).foregroundStyle(Theme.muted) }
                 if !hint.isEmpty { Text(hint).font(.text(14)).foregroundStyle(Theme.muted) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    var infoButton: some View {
+        Button { withAnimation { infoOpen.toggle() } } label: {
+            Image(systemName: infoOpen ? "info.circle.fill" : "info.circle")
+                .font(.system(size: 16))
+                .foregroundStyle(Theme.muted)
+                .contentShape(HitArea(dx: 14, dy: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Info: \(title)")
+        .accessibilityValue(t(infoOpen ? "expanded" : "collapsed"))
+    }
+}
+
+/// A panel row that opens in place (DESIGN §9 "Fold"): name, an optional count and a chevron; a control beside it stays its own.
+struct FoldRow<Trailing: View, Content: View>: View {
+    let title: String
+    var count = ""
+    var emblem: String?
+    @ViewBuilder let trailing: Trailing
+    @ViewBuilder let content: Content
+    @State private var open = false
+
+    var body: some View {
+        HStack(spacing: Theme.Space.m) {
+            if let emblem { Emblem(box: emblem, size: 36) }
+            Button { withAnimation { open.toggle() } } label: {
+                HStack(spacing: Theme.Space.s) {
+                    Text(title).font(.text(16.5).weight(.semibold)).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    if !count.isEmpty { Text(count).font(.text(15)).foregroundStyle(Theme.muted) }
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(t(open ? "expanded" : "collapsed"))
+            .accessibilityIdentifier("fold-" + (emblem ?? title))
+            trailing
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.s)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { DashedLine() }
+        if open { content }
+    }
+}
+
+/// A panel row that opens a sheet: the whole row is the button.
+struct LinkRow: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            PanelRow(title: title) {
+                Image(systemName: "chevron.right").foregroundStyle(Theme.muted).accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -114,12 +189,11 @@ struct DashedLine: View {
 /// A panel row with the wooden switch.
 struct SwitchRow: View {
     let title: String
-    var hint = ""
-    var emblem: String?
+    var info = ""
     @Binding var isOn: Bool
 
     var body: some View {
-        PanelRow(title: title, hint: hint, emblem: emblem) { WoodSwitch(isOn: $isOn, label: title) }
+        PanelRow(title: title, info: info) { WoodSwitch(isOn: $isOn, label: title) }
     }
 }
 
@@ -250,9 +324,10 @@ struct GroupTitle: View {
     }
 }
 
-/// A muted note under a panel (web `.hint`), its text in line with the panel's.
+/// A muted note under a panel (web `.hint`), or between its title and the panel, its text in line with the panel's.
 struct PanelHint: View {
     let text: String
+    var underTitle = false
 
     var body: some View {
         Text(text)
@@ -261,7 +336,7 @@ struct PanelHint: View {
             .halo()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Panel<EmptyView>.textInset)
-            .padding(.top, Theme.Space.s)
+            .padding(underTitle ? .bottom : .top, Theme.Space.s)
     }
 }
 

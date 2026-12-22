@@ -3,16 +3,10 @@ import SwiftUI
 /// The sky and the fairground behind every screen (web `body` gradient and `buildScene`): hills, windmill, castle,
 /// tents and garlands from `Art.xcassets`, with drifting clouds, birds and turning sails drawn here.
 struct FairBackground: View {
-    /// How far the page in front is scrolled: the scene rises at a seventh of that, at most 40 points (#20).
-    /// Read here, not in the root, so scrolling redraws only the background.
-    var scroll: ScrollDepth?
-    private var depth: CGFloat { scroll?.value ?? 0 }
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Low Power Mode the sky stands still.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-
-    private var rise: CGFloat { reduceMotion || lowPower ? 0 : min(40, max(0, depth / 7)) }
 
     var body: some View {
         ZStack {
@@ -29,13 +23,12 @@ struct FairBackground: View {
                     SkyMotion(part: .sails, moving: moving)
                 }
                 .frame(width: size.width, height: size.height)
-                // the scene stands still when the phone is tilted: the tilt's depth was distracting (owner 2026-12-19)
-                .offset(x: (geo.size.width - size.width) / 2, y: geo.size.height - size.height - rise)
+                // the scene stands still on every tab, tilted (owner 2026-12-19) or scrolled (owner 2026-12-22)
+                .offset(x: (geo.size.width - size.width) / 2, y: geo.size.height - size.height)
             }
             if scheme == .dark { Color(hex: 0x0C0E28).opacity(0.46) }
         }
         .ignoresSafeArea()
-        .animation(.easeOut(duration: 0.12), value: rise)
         .accessibilityHidden(true)
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -642,11 +635,6 @@ struct WoodSegment<Value: Hashable>: View {
     }
 }
 
-/// How far the page in front is scrolled, kept apart from the root view so a scroll frame does not redraw every tab.
-@Observable final class ScrollDepth {
-    var value: CGFloat = 0
-}
-
 /// The window is low (under about 600 points, or across: the iPhone Duo closed, an iPad in landscape): chrome shrinks.
 private struct LowScreenKey: EnvironmentKey {
     static let defaultValue = false
@@ -657,42 +645,6 @@ extension EnvironmentValues {
         get { self[LowScreenKey.self] }
         set { self[LowScreenKey.self] = newValue }
     }
-}
-
-/// How far the page in front is scrolled, for the background's depth (#20).
-private struct ScrollDepthKey: EnvironmentKey {
-    static let defaultValue: (CGFloat) -> Void = { _ in }
-}
-
-extension EnvironmentValues {
-    var scrollDepth: (CGFloat) -> Void {
-        get { self[ScrollDepthKey.self] }
-        set { self[ScrollDepthKey.self] = newValue }
-    }
-}
-
-private struct FairParallax: ViewModifier {
-    @Environment(\.scrollDepth) private var report
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18, *) {
-            content
-                // only the first 280 points move the scene (its rise stops at 40): further down nothing is reported
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    min(280, max(0, geometry.contentOffset.y + geometry.contentInsets.top).rounded())
-                } action: { _, depth in
-                    report(depth)
-                }
-                .onDisappear { report(0) }
-        } else {
-            content
-        }
-    }
-}
-
-extension View {
-    /// The fairground behind moves a little with this scroll view (iOS 18 and later).
-    func fairParallax() -> some View { modifier(FairParallax()) }
 }
 
 /// A small wheel of fortune for the header: red and cream wedges in a gold rim.

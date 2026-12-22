@@ -48,7 +48,6 @@ struct ScanView: View {
             .padding(.top, Theme.Space.xxl)   // in its sheet: the title below the ✕
             .padding(.bottom, Theme.Space.xxl)
         }
-        .fairParallax()
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             openFile(url)

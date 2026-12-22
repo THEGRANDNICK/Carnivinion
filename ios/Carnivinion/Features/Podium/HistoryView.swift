@@ -35,7 +35,6 @@ struct HistoryView: View {
                 .padding(.horizontal, Theme.Space.l)
                 .padding(.bottom, Theme.Space.xxl)
         }
-        .fairParallax()
         .sensoryFeedback(.warning, trigger: armed) { _, new in new != nil }
         .sheet(item: $sheet, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             if case .result(let id) = sheet {

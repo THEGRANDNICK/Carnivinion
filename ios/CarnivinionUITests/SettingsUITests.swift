@@ -73,6 +73,7 @@ final class SettingsUITests: XCTestCase {
         app.swipeDown()
         XCTAssertTrue(list.waitForExistence(timeout: 5))
         list.tap()   // the setting is remembered: back to the default for the other tests
+        XCTAssertFalse(pictures.isSelected)
         keep("catalog-list")
     }
 

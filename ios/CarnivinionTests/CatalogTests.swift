@@ -106,8 +106,10 @@ final class CatalogTests: XCTestCase {
         model.saveSoon()
         try await Task.sleep(for: .milliseconds(100))
         model.settings.players = 2
+        model.settings.catalogPictures = true
         model.save()
         XCTAssertEqual(AppModel(data: data, directory: dir).settings.players, 2)
+        XCTAssertTrue(AppModel(data: data, directory: dir).settings.catalogPictures)
     }
 
     /// The playable boxes are worked out once, and again after each change of the collection (#79).

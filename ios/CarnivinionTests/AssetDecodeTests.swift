@@ -120,7 +120,8 @@ final class AssetDecodeTests: XCTestCase {
         XCTAssertTrue(saved)
         let first = await assets.gridPicture("Moat")
         XCTAssertEqual(first?.cgImage?.height, 560)
-        XCTAssertNotEqual(first?.cgImage?.alphaInfo, CGImageAlphaInfo.none, "see-through round corners")
+        let alpha = try XCTUnwrap(first?.cgImage?.alphaInfo)
+        XCTAssertTrue([.premultipliedFirst, .premultipliedLast].contains(alpha), "see-through round corners")
         XCTAssertTrue(assets.gridCached("Moat") === first)
 
         saved = await assets.putPicture(try XCTUnwrap(photo(CGSize(width: 1600, height: 1000))), for: "Moat")
@@ -130,6 +131,21 @@ final class AssetDecodeTests: XCTestCase {
         XCTAssertEqual(second?.cgImage?.width, 560)
 
         assets.remove("Moat")
+        XCTAssertNil(assets.gridCached("Moat"))
+    }
+
+    /// A picture removed while the grid reads it does not come back from that reading.
+    @MainActor func testARemovedPictureDoesNotComeBackToTheGrid() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 875, height: 1400)).image { _ in }
+        let assets = Assets(directory: dir)
+        _ = await assets.putPicture(try XCTUnwrap(photo.jpegData(compressionQuality: 0.5)), for: "Moat")
+        let task = Task { await assets.gridPicture("Moat") }
+        await Task.yield()   // the reading has begun
+        assets.remove("Moat")
+        let picture = await task.value
+        XCTAssertNil(picture)
         XCTAssertNil(assets.gridCached("Moat"))
     }
 

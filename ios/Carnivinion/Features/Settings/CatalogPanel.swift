@@ -52,7 +52,7 @@ struct CatalogSheet: View {
                 Text(model.boxName(filter)).font(.fair(22)).accessibilityAddTraits(.isHeader)
             }
             part(t("kingdomCards"), sections.kingdom, all: sections.all)
-            part(t("landscapes"), sections.landscapes, all: sections.all, wide: true)
+            part(t("landscapes"), sections.landscapes, all: sections.all)
             part(t("nonSupply"), sections.nonSupply, all: sections.all)
             if sections.all.isEmpty { Text(verbatim: "—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
         }
@@ -81,26 +81,39 @@ struct CatalogSheet: View {
         }
     }
 
-    @ViewBuilder private func part(_ title: String, _ keys: [String], all: [String], wide: Bool = false) -> some View {
+    @ViewBuilder private func part(_ title: String, _ keys: [String], all: [String]) -> some View {
         if !keys.isEmpty {
             (Text(title + " ") + Text("\(keys.count)").font(.text(15)).foregroundStyle(Theme.muted))
                 .font(.fair(20))
                 .padding(.top, Theme.Space.s)
                 .accessibilityAddTraits(.isHeader)
             if model.settings.catalogPictures {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 150 : 100), spacing: Theme.Space.s)], spacing: Theme.Space.s) {
-                    ForEach(keys, id: \.self) { key in
-                        Button { shown = CardKey(id: key, all: all) } label: { CatalogPicture(key: key, wide: wide) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(model.cardName(key))
-                    }
-                }
+                grid(keys.filter { !isWide($0) }, all: all, wide: false)
+                grid(keys.filter(isWide), all: all, wide: true)
             } else {
                 LazyVStack(spacing: 0) {
                     ForEach(keys, id: \.self) { key in
                         Button { shown = CardKey(id: key, all: all) } label: { CatalogRow(key: key) }
                             .buttonStyle(.plain)
                     }
+                }
+            }
+        }
+    }
+
+    /// Landscapes, and the Hexes, States and Artifacts of the non-supply, are printed sideways.
+    private func isWide(_ key: String) -> Bool {
+        guard let card = model.data.cards[key] else { return false }
+        return !["K", "X"].contains(card.k) || card.t.contains { ["Hex", "State", "Artifact"].contains($0) }
+    }
+
+    @ViewBuilder private func grid(_ keys: [String], all: [String], wide: Bool) -> some View {
+        if !keys.isEmpty {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 150 : 100), spacing: Theme.Space.s)], spacing: Theme.Space.s) {
+                ForEach(keys, id: \.self) { key in
+                    Button { shown = CardKey(id: key, all: all) } label: { CatalogPicture(key: key, wide: wide) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(model.cardName(key))
                 }
             }
         }
@@ -116,7 +129,7 @@ private struct CatalogPicture: View {
     @State private var image: UIImage?
 
     var body: some View {
-        let has = assets.keys.contains
+        let has = { (key: String) in assets.keys.contains(key) }
         let photo = has(key) ? key : model.data.pileMembers(key).first(where: has)
         Color.clear
             .aspectRatio(wide ? 1.6 : 1 / 1.6, contentMode: .fit)

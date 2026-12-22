@@ -169,12 +169,14 @@ extension DynamicTypeSize {
     }
 }
 
-/// Scrolls at the largest text sizes, where a small sheet's or popover's text is higher than the screen.
+/// Scrolls at the largest text sizes, and at the others if need be, where a small sheet's or popover's text is higher than the screen.
 struct LargeTextScroll: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
-        if typeSize.isAccessibilitySize { ScrollView { content } } else { content }
+        if typeSize.isAccessibilitySize { ScrollView { content } } else {
+            ViewThatFits(in: .vertical) { content; ScrollView { content } }
+        }
     }
 }
 

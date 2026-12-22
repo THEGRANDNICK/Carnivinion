@@ -399,9 +399,21 @@ struct PodiumStandings: View {
         return layout {
             HStack(spacing: 6) {
                 Text(cells[0]).frame(width: 22, alignment: .leading)
-                HStack(spacing: 3) {
-                    Text(cells[1]).lineLimit(large ? 2 : 1)
-                    ForEach(titles, id: \.self) { Medal(id: $0, size: 16) }
+                let medals = ForEach(titles, id: \.self) { Medal(id: $0, size: 16) }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) {
+                        ZStack(alignment: .leading) {
+                            // it fits if the name does at its smallest here
+                            if !large { Text(cells[1]).font(.text(10.5)).fixedSize().hidden() }
+                            Text(cells[1]).lineLimit(large ? 2 : 1).frame(idealWidth: 1)
+                        }
+                        medals
+                    }
+                    // a long name has the line to itself, its medals under it
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(cells[1]).minimumScaleFactor(0.3)
+                        HStack(spacing: 3) { medals }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

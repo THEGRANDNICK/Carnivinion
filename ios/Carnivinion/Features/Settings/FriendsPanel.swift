@@ -15,6 +15,7 @@ struct FriendsPanel: View {
     @State private var showCode = false
     @State private var showHistory = false
     @FocusState private var field: Field?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum Field { case repo, token, name }
 
@@ -94,9 +95,12 @@ struct FriendsPanel: View {
             LinkRow(title: t("syncHistT")) { showHistory = true }
                 .sheet(isPresented: $showHistory) { SyncHistorySheet() }
             PanelRow(title: "") {
-                Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
-                Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
-                    .disabled(working || sync.progress != nil)
+                let buttons = typeSize.row(spacing: Theme.Space.s)
+                buttons {
+                    Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
+                    Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
+                        .disabled(working || sync.progress != nil)
+                }
             }
             .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
             PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false

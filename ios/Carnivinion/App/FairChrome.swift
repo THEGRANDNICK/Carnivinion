@@ -621,8 +621,8 @@ struct WoodSegment<Value: Hashable>: View {
     var body: some View {
         // side by side, or one under the other where the largest text needs it
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) { segments }
-            VStack(spacing: 0) { segments }
+            HStack(spacing: 0) { segments(reach: 10) }
+            VStack(spacing: 0) { segments(reach: 0) }   // reaching over, the lower one would take taps on the upper
         }
         .padding(3)
         .background(RoundedRectangle(cornerRadius: 9).fill(LinearGradient(colors: [Theme.woodDark, Theme.woodMid], startPoint: .top,
@@ -631,7 +631,8 @@ struct WoodSegment<Value: Hashable>: View {
         .animation(.spring(duration: 0.2), value: selection)
     }
 
-    private var segments: some View {
+    /// `reach`: how far a tap may miss above and below.
+    private func segments(reach: CGFloat) -> some View {
         ForEach(options.indices, id: \.self) { index in
             let (value, label) = options[index]
             let on = value == selection
@@ -650,7 +651,7 @@ struct WoodSegment<Value: Hashable>: View {
                                 .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
                         }
                     }
-                    .contentShape(HitArea(dy: 10))
+                    .contentShape(HitArea(dy: reach))
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? .isSelected : [])

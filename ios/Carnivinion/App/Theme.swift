@@ -152,8 +152,30 @@ struct WholeWords: View {
         }
     }
 
-    /// A line may also break after a hyphen.
-    private var words: [String] { text.replacingOccurrences(of: "-", with: "- ").components(separatedBy: .whitespaces) }
+    private var words: [String] { Set(text.lineWords).sorted() }
+}
+
+extension String {
+    /// The parts a line can break between: words, and the halves of a hyphenated one.
+    var lineWords: [String] {
+        replacingOccurrences(of: "-", with: "- ").components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+    }
+}
+
+extension DynamicTypeSize {
+    /// Neighbours in a row; at the largest text sizes one under the other, so none is squeezed.
+    func row(spacing: CGFloat) -> AnyLayout {
+        isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing)) : AnyLayout(HStackLayout(spacing: spacing))
+    }
+}
+
+/// Scrolls at the largest text sizes, where a small sheet's or popover's text is higher than the screen.
+struct LargeTextScroll: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        if typeSize.isAccessibilitySize { ScrollView { content } } else { content }
+    }
 }
 
 extension Color {

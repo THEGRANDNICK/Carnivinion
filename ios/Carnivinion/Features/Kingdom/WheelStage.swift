@@ -106,6 +106,7 @@ struct WheelStage: View {
 /// The wheel of the web's `wheelSVG` (viewBox −165 −165 330 410): stand, studded rim and the turning face,
 /// with the red pointer on top and the wooden hub button.
 struct WheelView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let segments: [Int]
     let rotation: Double
     let spin: () -> Void
@@ -129,7 +130,7 @@ struct WheelView: View {
                     Text(t("spin").replacingOccurrences(of: "!", with: ""))
                         .font(.fair(21, relativeTo: .headline))
                         .foregroundStyle(Theme.paper)
-                        .minimumScaleFactor(0.3)
+                        .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.5)
                         .chromeText()   // the hub has one size
                         .lineLimit(1)
                         .padding(12 * k)   // the word stays off the hub's gold ring

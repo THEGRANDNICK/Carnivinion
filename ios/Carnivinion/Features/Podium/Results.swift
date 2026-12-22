@@ -317,7 +317,8 @@ struct PodiumStandings: View {
         if !past.isEmpty {
             Text(t("pastSeasons")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.text).halo()
                 .padding(.top, Theme.Space.m)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: large ? 1 : 2), spacing: Theme.Space.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: large ? 1 : 2),
+                      spacing: Theme.Space.s) {
                 ForEach(past, id: \.season) { entry in
                     Panel {
                         VStack(spacing: 6) {
@@ -370,10 +371,10 @@ struct PodiumStandings: View {
                 if place == 1 {
                     Image(systemName: "crown.fill").foregroundStyle(Theme.gold).font(.system(size: 26)).accessibilityHidden(true)
                 }
-                Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(0.3)
+                Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.6)
                 HStack(spacing: 2) { ForEach(shown(s.name, titles), id: \.self) { Medal(id: $0, size: 20) } }
                 Text("\(percent(s.score)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
-                    .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.3)
+                    .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.7)
             }
             Text("\(place)")
                 .font(.fair(30))
@@ -416,7 +417,7 @@ struct PodiumStandings: View {
         .font(header ? .text(12.5).weight(.bold) : .text(15))
         .foregroundStyle(header ? Theme.muted : Theme.text)
         .lineLimit(1)
-        .minimumScaleFactor(0.3)
+        .minimumScaleFactor(large ? 0.3 : 0.7)
         .padding(.horizontal, 12)
         .padding(.vertical, header ? 6 : 10)
         .contentShape(Rectangle())
@@ -524,7 +525,8 @@ struct TitleGrid: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 100), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 100), spacing: Theme.Space.m)],
+                  spacing: Theme.Space.m) {
             ForEach(ids, id: \.self) { id in
                 Button { open(id) } label: {
                     VStack(spacing: 4) {

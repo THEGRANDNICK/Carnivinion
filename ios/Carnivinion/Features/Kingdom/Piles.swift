@@ -36,7 +36,7 @@ struct PileCard: View {
                             .font(.text(10, relativeTo: .caption2).weight(.heavy))
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.3)
+                            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 1)
                             .padding(.horizontal, 6)
                             .background(RoundedRectangle(cornerRadius: 2).fill(Theme.red))
                             .shadow(color: .black.opacity(0.35), radius: 1.5, y: 2)
@@ -113,7 +113,7 @@ struct PileCard: View {
             Text(name)
                 .font(.card(min(16.8, max(9.9, width * 0.125))))
                 .lineLimit(2)
-                .minimumScaleFactor(0.3)
+                .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.55)
                 .multilineTextAlignment(.center)
                 .bandName(types)
                 // clear of the lock on the top corner: a long name wraps instead of running under it
@@ -135,8 +135,9 @@ struct PileCard: View {
                             }
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
-                    // smaller on a low landscape card where the largest text needs the room
-                    Emblem(box: box, size: width * (wide && typeSize.isAccessibilitySize ? 0.28 : 0.44), tint: Theme.ink).opacity(0.9)   // on the pile's fixed cream
+                    // on the pile's fixed cream; smaller on a low landscape card where the largest text needs the room
+                    Emblem(box: box, size: width * (wide && typeSize.isAccessibilitySize ? 0.28 : 0.44), tint: Theme.ink)
+                        .opacity(0.9)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
                         .frame(maxHeight: .infinity).clipped()   // a rare wide pile: kept inside its art box
@@ -150,7 +151,8 @@ struct PileCard: View {
             // the types on one line with dashes; if that does not fit, one type a line without them (no dash starting a line)
             ViewThatFits(in: .horizontal) {
                 typeLine(types.map(model.typeName).joined(separator: " – ")).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                typeLine(types.map(model.typeName).joined(separator: "\n")).lineLimit(min(3, max(1, types.count)))   // a long type shrinks, never breaks
+                typeLine(types.map(model.typeName).joined(separator: "\n"))
+                    .lineLimit(typeSize.isAccessibilitySize ? min(3, max(1, types.count)) : 3)   // a long type shrinks, never breaks
             }
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
@@ -292,6 +294,7 @@ struct MatPiece: View {
 
 /// Tokens as a stack of gold coins (web `.tokpiece`).
 struct TokenPiece: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(Assets.self) private var assets
     let pile: Pile
     let width: CGFloat
@@ -309,7 +312,7 @@ struct TokenPiece: View {
                         .font(.card(min(16, max(11.5, width * 0.12))))
                         .foregroundStyle(Theme.goldInk)
                         .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.3)
+                        .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.7)
                         .padding(.horizontal, 8)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: size * 0.8, height: size * 0.8)
@@ -327,7 +330,9 @@ struct TokenPiece: View {
             // smaller rather than broken inside a word ("Schuldenmar-ker"): the first size whose longest word fits
             ViewThatFits(in: .horizontal) {
                 ForEach([13.6, 12, 10.5], id: \.self) { size in nameLine(name, size: size) }
-                ForEach([DynamicTypeSize.accessibility2, .xxxLarge, .large], id: \.self) { nameLine(name, size: 10.5).dynamicTypeSize(...$0) }
+                ForEach([DynamicTypeSize.accessibility2, .xxxLarge, .large], id: \.self) {
+                    nameLine(name, size: 10.5).dynamicTypeSize(...$0)
+                }
             }
         }
         .frame(width: width)

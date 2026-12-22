@@ -47,6 +47,31 @@ final class SettingsUITests: XCTestCase {
         keep("box-sheet")
     }
 
+    /// "All cards" switches from the list to the pictures and back.
+    func testCatalogSwitchesToPictures() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        app.buttons["tab-settings"].tap()
+        XCTAssertTrue(app.buttons["group-coll"].waitForExistence(timeout: 10))
+        _ = show("cards", in: app, after: app.buttons["group-coll"])
+        let button = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
+        let open = button(["Alle Karten ansehen", "Browse all cards"])
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let pictures = button(["Bilder", "Pictures"])
+        XCTAssertTrue(pictures.waitForExistence(timeout: 5))
+        pictures.tap()
+        XCTAssertTrue(pictures.isSelected)
+        sleep(1)
+        keep("catalog-pictures")
+        // Optionen behind the sheet has a "List" button too (the kingdom's view): the one in front is meant
+        let lists = app.buttons.matching(NSPredicate(format: "label IN %@", ["Liste", "List"])).allElementsBoundByIndex
+        try XCTUnwrap(lists.first { $0.isHittable }).tap()   // remembered: back to the default for the other tests
+        XCTAssertFalse(pictures.isSelected)
+        keep("catalog-list")
+    }
+
     /// The tour: on the very first start it is there already, else it opens from Optionen › App.
     func testTour() {
         let app = XCUIApplication()

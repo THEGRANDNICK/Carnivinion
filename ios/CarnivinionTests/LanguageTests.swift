@@ -22,6 +22,21 @@ final class LanguageTests: XCTestCase {
         XCTAssertTrue(pasture.contains("\n\nWorth 1") && !pasture.contains("\n\n\n"), pasture)
     }
 
+    /// The symbols were stripped with the other tags: "Worth 1  for every 3 Action cards" (#109).
+    func testCardTextKeepsItsSymbols() {
+        let cards = RandomizerTests.data.cards
+        let text = { (key: String) in Lang.plain(Lang.pick(cards[key]?.d ?? [])) }
+        Lang.chosen = "de"
+        XCTAssertTrue(text("Vineyard").hasPrefix("Wert 1 SP für je 3 Aktionskarten"), text("Vineyard"))
+        XCTAssertEqual(text("Copper"), "+1 Coin")
+        XCTAssertEqual(text("Potion"), "1 Trank")
+        XCTAssertTrue(text("Basilica").contains("2 SP-Marker"), text("Basilica"))
+        Lang.chosen = "en"
+        XCTAssertTrue(text("Vineyard").hasPrefix("Worth 1 VP for every 3 Action cards"), text("Vineyard"))
+        XCTAssertEqual(text("Province"), "6 VP")
+        XCTAssertEqual(text("Potion"), "1 Potion")
+    }
+
     func testGameDatesReadNaturally() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))

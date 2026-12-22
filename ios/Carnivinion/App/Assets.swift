@@ -73,6 +73,41 @@ final class Assets {
         return nil
     }
 
+    /// The catalog's picture grid, apart from the table's pictures: a thousand cards scrolled by must not push those out.
+    private let grid: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 80 << 20   // about a hundred cards
+        return cache
+    }()
+
+    /// The grid's picture if it was read lately.
+    func gridCached(_ key: String) -> UIImage? { grid.object(forKey: key as NSString) }
+
+    /// A card for the grid, read in the background. Each cell asks for its own and is cancelled when it scrolls away,
+    /// so a fast scroll reads only the cards it stops at (`thumb` waits for its whole batch and redraws every asker).
+    func gridPicture(_ key: String) async -> UIImage? {
+        if let image = gridCached(key) { return image }
+        guard keys.contains(key) else { return nil }
+        let generation = generations[key, default: 0]
+        guard let image = await Self.gridDecoded(url(key)), generations[key, default: 0] == generation else { return nil }
+        grid.setObject(image, forKey: key as NSString, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+        return image
+    }
+
+    /// At most 560 pixels long (a third of a phone's width), the round corners drawn in: a clip on the view would be
+    /// drawn offscreen for every card on every frame.
+    private nonisolated static func gridDecoded(_ file: URL) async -> UIImage? {
+        guard !Task.isCancelled, let image = decoded(file, side: 560) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        let rect = CGRect(origin: .zero, size: image.size)
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            UIBezierPath(roundedRect: rect, cornerRadius: min(rect.width, rect.height) * 0.05).addClip()
+            image.draw(in: rect)
+        }
+    }
+
     /// Starts reading the table pictures of these cards, so they are there before the table is scrolled to them.
     func prefetch(_ keys: [String]) {
         for key in keys { _ = thumb(key) }
@@ -244,6 +279,7 @@ final class Assets {
         if key.hasPrefix("box:") || key.hasPrefix("icon:") { emblemRevision += 1 }
         cache.removeObject(forKey: key as NSString)
         thumbs.removeObject(forKey: key as NSString)
+        grid.removeObject(forKey: key as NSString)
         decoding.remove(key)
         decoding.remove("s:" + key)
         unreadable.remove(key)
@@ -266,6 +302,7 @@ final class Assets {
         for key in stored {
             cache.removeObject(forKey: key as NSString)
             thumbs.removeObject(forKey: key as NSString)
+            grid.removeObject(forKey: key as NSString)
             decoding.remove(key)
             decoding.remove("s:" + key)
             unreadable.remove(key)

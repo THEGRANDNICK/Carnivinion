@@ -65,6 +65,7 @@ targets:
       - Carnivinion/Engine/PodiumSnapshot.swift
       - Carnivinion/Engine/Podium.swift
       - Carnivinion/Engine/CardWidgetDeck.swift   # the "Card" widget's deck, written by the app
+      - Carnivinion/App/CardEntity.swift   # a card in the edit sheet, the same as for Siri
       - path: Carnivinion/Resources/Localizable.xcstrings   # the edit sheet's words
         buildPhase: resources
       - path: Carnivinion/Resources/Emblems.xcassets

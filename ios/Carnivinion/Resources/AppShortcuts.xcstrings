@@ -6,9 +6,54 @@
         "de" : { "stringSet" : { "state" : "translated", "values" : [ "Königreich ziehen mit ${applicationName}", "Ziehe ein Königreich mit ${applicationName}" ] } }
       }
     },
+    "Kingdom of the day in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Königreich des Tages in ${applicationName}", "Königreich des Tages von ${applicationName}" ] } }
+      }
+    },
     "New kingdom in ${applicationName}" : {
       "localizations" : {
         "de" : { "stringSet" : { "state" : "translated", "values" : [ "Neues Königreich in ${applicationName}", "Neues Königreich mit ${applicationName}" ] } }
+      }
+    },
+    "Open a card in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Öffne eine Karte in ${applicationName}", "Karte öffnen in ${applicationName}" ] } }
+      }
+    },
+    "Play the kingdom of the day in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Spiele das Königreich des Tages in ${applicationName}", "Königreich des Tages spielen in ${applicationName}" ] } }
+      }
+    },
+    "Read a card in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Lies eine Karte vor in ${applicationName}", "Karte vorlesen in ${applicationName}" ] } }
+      }
+    },
+    "Show a card in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Zeige eine Karte in ${applicationName}", "Zeig eine Karte in ${applicationName}" ] } }
+      }
+    },
+    "What does ${card} do in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Was macht ${card} in ${applicationName}" ] } }
+      }
+    },
+    "What is today's kingdom in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Was ist das Königreich des Tages in ${applicationName}" ] } }
+      }
+    },
+    "Who is winning in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Wer gewinnt in ${applicationName}", "Wer ist Erster in ${applicationName}" ] } }
+      }
+    },
+    "Who leads in ${applicationName}" : {
+      "localizations" : {
+        "de" : { "stringSet" : { "state" : "translated", "values" : [ "Wer führt in ${applicationName}", "Wer führt bei ${applicationName}" ] } }
       }
     }
   },

@@ -41,6 +41,9 @@ struct SharedTableTests {
         bad.version = .max
         #expect(table.take(bad, read: read) == nil)
         #expect(table.latest == second)
+        // an older one shows that its sender missed something
+        #expect(table.answer(to: first!) == second)
+        #expect(table.answer(to: second!) == nil)
     }
 
     /// Two phones change at the same moment: both end with the same kingdom.
@@ -102,10 +105,106 @@ struct SharedTableTests {
         #expect(late.model.history.contains { $0.kingdom == own }, "the kingdom that lay there is gone")
     }
 
-    /// Looking at an old game in the history changes nobody else's table.
-    @Test func openingAnOldGameSharesNothing() {
+    /// One phone was locked and missed a change: after its next one both show the same again.
+    @Test func aMissedChangeIsRepaired() {
+        for _ in 0..<8 {   // the random ids decide which phone wins
+            let a = phone(kingdom), b = phone(kingdom)
+            let begin = start(kingdom)
+            var locked = true
+            #expect(a.table.begin(begin) { if !locked { b.table.receive($0) } })
+            #expect(b.table.begin(begin) { a.table.receive($0) })
+            a.model.replace("Village")
+            a.table.tableChanged()
+            #expect(b.model.currentGame?.kingdom.supply == supply)
+            locked = false
+            b.model.replace("Moat")
+            b.table.tableChanged()
+            #expect(a.model.currentGame?.kingdom.supply == b.model.currentGame?.kingdom.supply)
+        }
+    }
+
+    @Test func comingBackCatchesUp() {
+        let a = phone(kingdom), b = phone(kingdom)
+        let begin = start(kingdom)
+        #expect(a.table.begin(begin) { b.table.receive($0) })
+        #expect(b.table.begin(begin) { _ in })
+        b.model.replace("Village")   // this one did not get out
+        b.table.tableChanged()
+        a.table.catchUp()
+        #expect(a.model.currentGame?.kingdom.supply == supply)
+        #expect(b.table.begin(b.table.table!.latest) { a.table.receive($0) })
+        a.table.catchUp()
+        #expect(a.model.currentGame?.kingdom.supply == b.model.currentGame?.kingdom.supply)
+    }
+
+    @Test func asksOnlyBeforeAnotherUnfinishedKingdom() {
+        let begin = start(kingdom)
+        #expect(!phone().table.asks(before: begin))
+        #expect(!phone(kingdom).table.asks(before: begin))
+        let other = phone(Kingdom(boxes: ["dominion"], supply: supply.reversed(), landscapes: []))
+        #expect(other.table.asks(before: begin))
+        other.model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: other.model.currentGameID!)
+        #expect(!other.table.asks(before: begin))
+    }
+
+    /// The kingdom that lay there stays, also when a new one is dealt right after it was opened again.
+    @Test func aNewDealNeverDeletesTheOwnKingdom() throws {
+        let own = Kingdom(boxes: ["dominion"], supply: supply.reversed(), landscapes: [])
+        let b = phone(own)
+        let ownGame = try #require(b.model.currentGame)
+        #expect(b.table.begin(start(kingdom)) { _ in })
+        b.model.open(ownGame)
+        var dealt = kingdom
+        dealt.supply[0] = "Witch"
+        b.table.receive(TableMessage(code: codes.encode(dealt), round: UUID(), version: 1, author: UUID()))
+        #expect(b.model.currentGame?.kingdom.supply == dealt.supply)
+        #expect(b.model.history.contains { $0.id == ownGame.id })
+    }
+
+    @Test func aFinishedGameKeepsItsCardsAndOwnCardsStay() throws {
+        let begin = start(kingdom)
+        var changed = kingdom
+        changed.supply[0] = "Witch"
+        let message = TableMessage(code: codes.encode(changed), round: begin.round, version: 1, author: UUID())
         let a = phone(kingdom)
-        let old = Game(date: .distantPast, kingdom: Kingdom(boxes: ["dominion"], supply: supply.reversed(), landscapes: []))
+        #expect(a.table.begin(begin) { _ in })
+        let played = try #require(a.model.currentGameID)
+        a.model.saveResult(GameResult(p: ["Ann", "Ben"], w: ["Ann"]), for: played)
+        a.table.receive(message)
+        #expect(a.model.history.first { $0.id == played }?.kingdom.supply == supply)
+        #expect(a.model.currentGame?.kingdom.supply == changed.supply)
+
+        var withOwn = kingdom
+        withOwn.supply.append("custom:1")
+        let b = phone(withOwn)
+        b.model.saveCustom(CustomCard(id: "1", n: "Mine", c: "3", t: ["Action"], d: ""))
+        #expect(b.table.begin(begin) { _ in })
+        b.table.receive(message)
+        #expect(b.model.currentGame?.kingdom.supply == changed.supply + ["custom:1"])
+    }
+
+    /// Joined while the boxes are being tossed: the shared kingdom is shown, and the toss deals nothing over it.
+    @Test func joiningDuringATossDealsNothing() async throws {
+        let a = phone()
+        let flow = DrawFlow(model: a.model)
+        flow.toWheel()
+        flow.count = 1
+        flow.stage = .boxes
+        let toss = Task { await flow.tossBoxes() }
+        while !flow.busy { await Task.yield() }
+        #expect(a.table.begin(start(kingdom)) { _ in })
+        flow.showCurrent()
+        await toss.value
+        try await Task.sleep(for: .seconds(0.8))
+        #expect(a.model.currentGame?.kingdom.supply == supply)
+        #expect(flow.stage == .kingdom && !flow.busy && !flow.pending)
+    }
+
+    /// Looking at any other game in the history changes nobody else's table, also one drawn after the shared one.
+    @Test(arguments: [Date.distantPast, Date(timeIntervalSinceNow: -60)]) func openingAnOldGameSharesNothing(date: Date) {
+        let a = phone(kingdom)
+        a.model.history[0].date = Date(timeIntervalSinceNow: -3600)
+        let old = Game(date: date, kingdom: Kingdom(boxes: ["dominion"], supply: supply.reversed(), landscapes: []))
         a.model.history.append(old)
         var sent = 0
         #expect(a.table.begin(start(kingdom)) { _ in sent += 1 })

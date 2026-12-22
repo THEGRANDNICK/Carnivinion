@@ -205,7 +205,9 @@ struct KingdomView: View {
                 choices = [
                     FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { shareKingdom() },
                     table.players > 0
-                        ? FairChoice(id: "sharePlay", title: t("spLeave"), detail: t("spCount", ["n": "\(table.players)"])) { table.leave() }
+                        ? FairChoice(id: "sharePlay", title: t("spLeave"), detail: t("spCount", ["n": "\(table.players)"])) {
+                            table.leave()
+                        }
                         : FairChoice(id: "sharePlay", title: t("spStart"), detail: t("spStartD"), enabled: model.currentGame != nil) {
                             Task { await table.start() }
                         },

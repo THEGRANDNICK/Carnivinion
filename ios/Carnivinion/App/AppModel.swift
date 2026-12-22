@@ -184,7 +184,12 @@ final class AppModel {
     /// (a replaced card; this phone's locks stay), or as a new game on the table.
     func takeShared(_ shared: Kingdom, into id: UUID?) -> Game {
         var kingdom = shared
-        if let id, let index = history.firstIndex(where: { $0.id == id }) {
+        // a game with a result keeps the cards it was played with
+        if let id, let index = history.firstIndex(where: { $0.id == id && $0.result == nil }) {
+            // own cards are not shared: the others cannot take them off this table
+            let own = { (cards: [String]) in cards.filter { $0.hasPrefix("custom:") } }
+            kingdom.supply += own(history[index].kingdom.supply)
+            kingdom.landscapes += own(history[index].kingdom.landscapes)
             kingdom.locked = history[index].kingdom.locked.filter { (kingdom.supply + kingdom.landscapes).contains($0) }
             kingdom.shared = history[index].kingdom.shared
             history[index].kingdom = kingdom

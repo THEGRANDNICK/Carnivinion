@@ -49,6 +49,11 @@ final class TableSession {
                   boxes: model.data.boxes.map(\.id).filter { $0 != "custom" }) { [data = model.data] in data.cards[$0]?.q ?? 0 }
     }
 
+    /// Nil also for a kingdom with cards only a newer app knows: a table with a card missing is not the same one.
+    private func read(_ code: String) -> Kingdom? {
+        codes.decode(code).flatMap { codes.encode($0) == code ? $0 : nil }
+    }
+
     private var activity: KingdomActivity? {
         guard let kingdom = model.currentGame?.kingdom else { return nil }
         let start = table?.latest ?? TableMessage(code: codes.encode(kingdom), round: UUID(), author: me)
@@ -61,7 +66,7 @@ final class TableSession {
     func start() async {
         guard let activity else { return }
         if GroupStateObserver().isEligibleForGroupSession {
-            if (try? await activity.activate()) != true { model.toast = t("spFail") }
+            do { _ = try await activity.activate() } catch { model.toast = t("spFail") }
         } else if let picker = try? GroupActivitySharingController(activity), let top = FairShare.top {
             top.present(picker, animated: true)
         } else {
@@ -106,17 +111,24 @@ final class TableSession {
     /// Sessions this phone started or was invited to, for as long as the app runs.
     func listen() async {
         for await session in KingdomActivity.sessions() {
-            // nothing to lose: no kingdom, one already played to its result, or the very same one (also who started it)
-            let game = model.currentGame
-            if game == nil || game?.result != nil || game.map({ codes.encode($0.kingdom) }) == session.activity.start.code {
-                join(session)
-            } else {
+            guard session.id != self.session?.id, session.id != waiting?.id else { continue }   // told twice (a second iPad window)
+            if asks(before: session.activity.start) {
+                waiting?.leave()
                 waiting = session
                 asking = true
+            } else {
+                join(session)
             }
         }
     }
 
+    /// Not if there is nothing to lose: no kingdom, one already played to its result, or the very same one (also who started it).
+    func asks(before start: TableMessage) -> Bool {
+        guard let game = model.currentGame, game.result == nil else { return false }
+        return codes.encode(game.kingdom) != start.code
+    }
+
+    /// Closing the question without an answer is a "no".
     func answer(_ yes: Bool) {
         if let waiting { if yes { join(waiting) } else { waiting.leave() } }
         waiting = nil
@@ -132,22 +144,28 @@ final class TableSession {
         }
         self.session = session
         tasks = [
+            // each stops once another session took over: a cancelled loop can still have one value in hand
             Task { [weak self] in
-                for await (message, _) in messenger.messages(of: TableMessage.self) { self?.receive(message) }
+                for await (message, _) in messenger.messages(of: TableMessage.self) {
+                    guard let self, self.session === session else { return }
+                    receive(message)
+                }
             },
             Task { [weak self] in
                 var known: Set<Participant> = [session.localParticipant]
                 for await all in session.$activeParticipants.values {
+                    guard let self, self.session === session else { return }
                     // who comes later gets the kingdom as it is now
                     let new = all.subtracting(known)
                     known = all.union([session.localParticipant])
-                    self?.players = all.count
-                    if !new.isEmpty, let latest = self?.table?.latest { try? await messenger.send(latest, to: .only(new)) }
+                    players = all.count
+                    if !new.isEmpty, let latest = table?.latest { try? await messenger.send(latest, to: .only(new)) }
                 }
             },
             Task { [weak self] in
                 for await state in session.$state.values {
-                    if case .invalidated = state { self?.end(); return }
+                    guard let self, self.session === session else { return }
+                    if case .invalidated = state { end(); return }
                 }
             }
         ]
@@ -158,11 +176,11 @@ final class TableSession {
 
     /// Puts the session's kingdom on the table; one that lay there stays in the history. False if it cannot be read.
     func begin(_ start: TableMessage, send: @escaping (TableMessage) -> Void) -> Bool {
-        guard let kingdom = codes.decode(start.code) else { return false }
+        guard SharedTable.versions.contains(start.version), let kingdom = read(start.code) else { return false }
         self.send = send
         table = SharedTable(me: me, start: start)
         if let game = model.currentGame, codes.encode(game.kingdom) == start.code {
-            shown = (game.id, game.date)
+            shown = (game.id, Date())   // newer from now on: a look at any game of the history deals nothing
         } else {
             show(kingdom, in: nil)
             if let game = model.currentGame { model.open(game) }
@@ -172,11 +190,14 @@ final class TableSession {
 
     func receive(_ message: TableMessage) {
         let round = table?.latest.round
-        guard let kingdom = table?.take(message, read: codes.decode) else { return }
+        guard let kingdom = table?.take(message, read: read) else {
+            if let latest = table?.answer(to: message) { send(latest) }
+            return
+        }
         if message.round == round {
             show(kingdom, in: shown?.id)
         } else {
-            model.dropUnplayed()
+            if model.currentGameID == shown?.id { model.dropUnplayed() }   // never a kingdom of this phone's own
             show(kingdom, in: nil)
             model.toast = t("spNew")
         }
@@ -186,6 +207,11 @@ final class TableSession {
         let game = model.takeShared(kingdom, into: id)
         shown = (game.id, game.date)
         table?.settle(codes.encode(game.kingdom))
+    }
+
+    /// Back in the app: whoever has a newer kingdom answers with it, and a change that did not get out goes again.
+    func catchUp() {
+        if let latest = table?.latest { send(latest) }
     }
 
     /// The table changed on this phone: a replaced card, or a newer game than the shared one.
@@ -203,6 +229,7 @@ struct SharedTableHost: ViewModifier {
     @Environment(\.scenePhase) private var phase
     let model: AppModel
     @Bindable var table: TableSession
+    @State private var yes = false
 
     func body(content: Content) -> some View {
         content
@@ -211,10 +238,20 @@ struct SharedTableHost: ViewModifier {
                 table.tableChanged()
                 table.offerNearby()
             }
-            .onChange(of: phase) { if phase == .active { table.offerNearby() } }   // at the first change there may be no window yet
-            .fairMenu($table.asking, title: t("spAsk")) {
-                [FairChoice(id: "spYes", title: t("spYes")) { table.answer(true) },
-                 FairChoice(id: "cancel", title: t("cancel")) { table.answer(false) }]
+            .onChange(of: phase) {
+                guard phase == .active else { return }
+                table.offerNearby()   // at the first change there may be no window yet
+                table.catchUp()
             }
+            .sheet(isPresented: $table.asking, onDismiss: {
+                table.answer(yes)
+                yes = false
+            }, content: {
+                FairMenuSheet(title: t("spAsk"), choices: [FairChoice(id: "spYes", title: t("spYes")) { yes = true },
+                                                           FairChoice(id: "cancel", title: t("cancel")) {}]) { choice in
+                    choice.action()
+                    table.asking = false
+                }
+            })
     }
 }

@@ -8,6 +8,10 @@ struct TableMessage: Codable, Equatable {
     /// Counts the changes; the highest wins, and of two at the same time the same one on every phone.
     var version = 0
     var author: UUID
+
+    func isNewer(than other: TableMessage) -> Bool {
+        (version, author.uuidString) > (other.version, other.author.uuidString)
+    }
 }
 
 /// The rules of the shared table on one phone: which message counts and what this phone has to send.
@@ -17,6 +21,9 @@ struct SharedTable {
     /// The code of the kingdom on this phone's table, so taking in a change does not send it back.
     private(set) var shown: String
 
+    /// A nonsense number must not block or overflow the count.
+    static let versions = 0..<1_000_000_000
+
     init(me: UUID, start: TableMessage) {
         self.me = me
         latest = start
@@ -25,12 +32,13 @@ struct SharedTable {
 
     /// The kingdom of a newer message; nil for an old one or a code that cannot be read.
     mutating func take(_ message: TableMessage, read: (String) -> Kingdom?) -> Kingdom? {
-        guard 1_000_000_000 > message.version,   // a nonsense number must not block or overflow the count
-              (message.version, message.author.uuidString) > (latest.version, latest.author.uuidString),
-              let kingdom = read(message.code) else { return nil }
+        guard Self.versions.contains(message.version), message.isNewer(than: latest), let kingdom = read(message.code) else { return nil }
         latest = message
         return kingdom
     }
+
+    /// Who sends an older kingdom missed something (a locked phone): the current one goes back.
+    func answer(to message: TableMessage) -> TableMessage? { latest.isNewer(than: message) ? latest : nil }
 
     /// What lies on this phone's table after a message was taken in.
     mutating func settle(_ code: String) { shown = code }

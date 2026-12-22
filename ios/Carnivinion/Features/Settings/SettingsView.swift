@@ -15,6 +15,8 @@ struct SettingsView: View {
     @State private var barBottom: CGFloat = 0
     /// A tap on a group scrolls the page by itself; that must not hide the bar.
     @State private var jumped = Date.distantPast
+    /// Grows with the text, so large letters get one mode per row instead of broken words.
+    @ScaledMetric private var modeWidth: CGFloat = 150
     @Environment(\.lowScreen) private var low
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,13 +60,16 @@ struct SettingsView: View {
             .onChange(of: voiceOver) { if voiceOver { barHidden = false } }
             // over the page, not above it: hiding the bar must not resize the page and make it jump
             .safeAreaInset(edge: .top, spacing: 0) {
+                // the hidden copy keeps the bar's place; the bar itself is taken out, so nothing invisible is left to reach
                 groupBar(reader)
-                    .opacity(barHidden ? 0 : 1)
-                    .offset(y: barHidden && !reduceMotion ? -40 : 0)
-                    .animation(.easeOut(duration: 0.2), value: barHidden)
-                    .allowsHitTesting(!barHidden)
-                    .accessibilityHidden(barHidden)
+                    .hidden()
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
+                    .overlay {
+                        if !barHidden {
+                            groupBar(reader).transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -40)))
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.2), value: barHidden)
             }
         }
     }
@@ -87,12 +92,14 @@ struct SettingsView: View {
         ViewThatFits(in: .horizontal) {
             groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l)
             groupButtons(reader, spacing: 6, margin: Theme.Space.s)
-            ScrollView(.horizontal, showsIndicators: false) { groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l) }
+            // its own reader: the marked button stays in sight without moving the page
+            ScrollViewReader { bar in
+                ScrollView(.horizontal, showsIndicators: false) { groupButtons(reader, spacing: Theme.Space.s, margin: Theme.Space.l) }
+                    .onChange(of: group, initial: true) { withAnimation { bar.scrollTo(group) } }
+            }
         }
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
-        // the marked button stays in sight while the panels scroll
-        .onChange(of: group) { withAnimation { reader.scrollTo(group) } }
         .padding(.top, low ? 0 : Theme.Space.garland)
         .background(Theme.sky1)   // the page ground behind the chips, so nothing shows through
     }
@@ -258,7 +265,7 @@ struct SettingsView: View {
         GroupTitle(title: t("modeTitle"), small: true, first: true)
         PanelHint(text: t("themeHint"), underTitle: true)
         Panel {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: min(modeWidth, 240)), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
                 ForEach(GameMode.ids, id: \.self) { id in modeCard(id) }
             }
             .padding(Theme.Space.m)
@@ -290,7 +297,7 @@ struct SettingsView: View {
                 Text(t("mode.\(id).d")).font(.text(13)).opacity(0.85).multilineTextAlignment(.leading)
             }
             .foregroundStyle(on ? Color.white : Theme.ink)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: .infinity, alignment: .topLeading)   // as tall as its neighbour
             .padding(Theme.Space.m)
             .background(RoundedRectangle(cornerRadius: 8).fill(on ? AnyShapeStyle(LinearGradient(
                 colors: [Color(hex: 0xB8423A), Color(hex: 0x8E2723)], startPoint: .top, endPoint: .bottom))

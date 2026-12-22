@@ -75,7 +75,8 @@ final class SettingsUITests: XCTestCase {
         sleep(1)
         keep("s-1b-promos")
         let info = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Info: '")).firstMatch
-        for _ in 0..<8 where !info.isHittable { app.swipeUp() }
+        let tabBar = app.buttons["tab-settings"].frame.minY   // a row behind the tab bar counts as hittable, but the bar gets the tap
+        for _ in 0..<8 where !info.isHittable || info.frame.maxY > tabBar { app.swipeUp() }
         info.tap()
         XCTAssertTrue(["Expanded", "Ausgeklappt"].contains(info.value as? String ?? ""))
         keep("s-2c-info")

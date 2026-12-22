@@ -33,11 +33,13 @@ struct PanelRow<Trailing: View>: View {
     var info = ""
     var emblem: String?
     @ViewBuilder var trailing: Trailing
+    /// 150 points at the usual text size; grows with the text, so large words are not broken.
+    @ScaledMetric private var minLabel: CGFloat = 150
     @State private var infoOpen = false
 
     var body: some View {
         // one line when it fits, else the controls wrap under the label (web `.row{flex-wrap:wrap}`)
-        RowLayout {
+        RowLayout(minLabel: minLabel) {
             HStack(spacing: Theme.Space.m) { label }
             HStack(spacing: Theme.Space.s) { trailing }
         }
@@ -140,10 +142,10 @@ struct LinkRow: View {
     }
 }
 
-/// Label and controls side by side; the controls drop under the label when the label would get narrower than 150 points
+/// Label and controls side by side; the controls drop under the label when the label would get narrower than `minLabel`
 /// (or than itself, when it is shorter). Dropped controls wider than the row get the row's width and wrap, never run off.
 struct RowLayout: Layout {
-    private let minLabel: CGFloat = 150
+    let minLabel: CGFloat
     private let gap = Theme.Space.m
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

@@ -12,7 +12,8 @@ struct KingdomTable: View {
     /// Width of the page; the piles are sized from it like the web's grid.
     let width: CGFloat
     let order: ([String]) -> [String]
-    let open: (String) -> Void
+    /// The tapped card and the pile it zooms out of.
+    let open: (String, String) -> Void
 
     @Environment(\.verticalSizeClass) private var sizeClass
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -38,7 +39,8 @@ struct KingdomTable: View {
                           spacing: Theme.Space.xl) {
                     ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
                         PileCard(pile: pile, marks: pileMarks(pile.card, in: kingdom, name: model.cardName), lock: lockState(pile.card),
-                                 width: kingdomWidth) { open(pile.card) }
+                                 width: kingdomWidth) { open(pile.card, pile.card) }
+                            .modifier(ZoomSource(key: pile.card))
                     }
                 }
                 .padding(.trailing, 8)
@@ -50,10 +52,10 @@ struct KingdomTable: View {
                     row(lands.map { Pile(card: $0) }, wide: { _ in true })
                 }
             }
-            section(t("supplyT"), players: true) { row(table.basePiles) }
+            section(t("supplyT"), players: true) { row(table.basePiles, place: "supply") }
             if !table.matPiles.isEmpty { section(t("matsT")) { row(table.matPiles) } }
-            if !table.aside.isEmpty { section(t("asideT")) { row(table.aside, wide: { $0.label == "druid" }) } }
-            section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck) }
+            if !table.aside.isEmpty { section(t("asideT")) { row(table.aside, place: "aside", wide: { $0.label == "druid" }) } }
+            section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck, place: "start") }
         }
         .padding(.horizontal, 12)
         .padding(.top, 14)   // the mode sign hangs beside the "Kingdom" heading
@@ -140,8 +142,8 @@ struct KingdomTable: View {
         }
     }
 
-    /// A centred, wrapping row of piles, mats and tokens (web `.frow`).
-    private func row(_ piles: [Pile], wide: @escaping (Pile) -> Bool = { _ in false }) -> some View {
+    /// A centred, wrapping row of piles, mats and tokens (web `.frow`). `place` tells the same card in two rows apart.
+    private func row(_ piles: [Pile], place: String = "", wide: @escaping (Pile) -> Bool = { _ in false }) -> some View {
         WrapLayout(spacing: gap, lineSpacing: 26, top: true) {   // tokens with a two-line name keep their coins in line
             ForEach(piles, id: \.self) { pile in
                 if pile.card != "@mat:blackmarket", let perPlayer = TableSetup.mats[String(pile.card.dropFirst(5))],
@@ -153,16 +155,14 @@ struct KingdomTable: View {
                     }
                 } else {
                     let isWide = wide(pile)
+                    let opens = model.data.cards[pile.card] != nil ? pile.card : model.data.pileMembers(pile.card).first
                     PileCard(pile: pile, marks: pile.label.map { [t($0)] } ?? [],
                              lock: isWide ? lockState(pile.card) : .none,
                              width: isWide ? min(270, (inner - gap) / 2 * 1.45) : smallWidth, wide: isWide) {
                         if pile.card == "@mat:blackmarket" { blackMarket = true }
-                        if model.data.cards[pile.card] != nil {
-                            open(pile.card)
-                        } else if let first = model.data.pileMembers(pile.card).first {
-                            open(first)   // the Boons or Hexes deck: its first card, the sheet flips through the rest
-                        }
+                        if let opens { open(opens, place + pile.card) }   // the Boons or Hexes deck: its first card, the sheet flips through the rest
                     }
+                    .modifier(ZoomSource(key: place + pile.card))
                 }
             }
         }

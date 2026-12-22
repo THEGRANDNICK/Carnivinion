@@ -393,6 +393,7 @@ final class DrawFlow {
         let began = Date()
         var last = Int(start / segment)
         let haptic = UISelectionFeedbackGenerator()
+        haptic.prepare()
         var felt = Date.distantPast
         while !skip {
             let progress = min(1, Date().timeIntervalSince(began) / duration)

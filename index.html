@@ -2447,7 +2447,7 @@ function spin(){
     const p = SKIP ? 1 : Math.min(1, (now - t0) / dur);
     wheelRot = start + (target - start) * ease(p);
     rotEl.style.transform = `rotate(${wheelRot}deg)`;
-    const seg = Math.floor((wheelRot + a/2) / a);
+    const seg = Math.floor(wheelRot / a);
     if(seg !== lastSeg){ lastSeg = seg; beep(1500,.02,.05); if(navigator.vibrate && now - felt > 60){ felt = now; navigator.vibrate(5); } if(ptr && !reduced()){ ptr.classList.remove('tick'); void ptr.getBBox(); ptr.classList.add('tick'); } }
     if(p < 1) return requestAnimationFrame(frame);
     wheelRot = target % 360;

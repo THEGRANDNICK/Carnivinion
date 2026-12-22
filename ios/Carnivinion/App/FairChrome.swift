@@ -70,7 +70,7 @@ struct FairHeader: View {
     @Environment(\.verticalSizeClass) private var sizeClass
     @Environment(\.lowScreen) private var low
     /// "Carnivinion" was held for the version: its release is no tap.
-    @State private var nameHeld = false
+    @State private var nameHeld: Date?
 
     /// A phone turned sideways (#22) or any window under about 600 points high: one low row.
     private var compact: Bool { sizeClass == .compact || low }
@@ -119,7 +119,8 @@ struct FairHeader: View {
         HStack(spacing: compact ? 14 : 10) {
             // to the Kingdom tab; it no longer starts a new round, a tap by mistake lost the table (#35, U20): that is Go's job
             Button {
-                if nameHeld { nameHeld = false; return }   // the release of a hold only showed the version
+                // the release of a hold only showed the version
+                if let held = nameHeld { nameHeld = nil; if Date().timeIntervalSince(held) < 5 { return } }
                 model.tab = .kingdom
             } label: {
                 HStack(spacing: 10) {
@@ -134,13 +135,13 @@ struct FairHeader: View {
             .buttonStyle(PressStyle())
             // held: the app's version, e.g. to say which one a bug was seen in (owner 2026-12-19)
             .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
-                nameHeld = true
+                nameHeld = Date()
                 let info = Bundle.main.infoDictionary
                 let version = info?["CFBundleShortVersionString"] as? String ?? "?"
                 let build = info?["CFBundleVersion"] as? String ?? "?"
                 model.toast = t("appVersion", ["v": version, "b": build])
             })
-            .sensoryFeedback(.impact, trigger: nameHeld) { _, held in held }
+            .sensoryFeedback(.impact, trigger: nameHeld) { _, held in held != nil }
             .accessibilityLabel("Carnivinion")
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(t("appVersionHint"))

@@ -188,7 +188,7 @@ struct WoodSwitch: View {
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
-        .accessibilityRepresentation { Toggle(label, isOn: $isOn) }
+        .accessibilityRepresentation { Toggle(label, isOn: Binding(get: { isOn }, set: { isOn = $0; taps += 1 })) }
     }
 }
 

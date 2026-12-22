@@ -6,7 +6,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 
 ### New
 - **Flip through a pile:** tap the picture in a card's sheet to see the next card of its pile or group: split piles, Knights, Castles, Ruins, Loot, Envious/Deluded, Miserable, the Travellers (Page → Champion), Prizes, Heirlooms and more (#83). Pictures of Loot and Ruins cards are found by their own names.
-- **Haptics:** a long press on a card and on the name at the top is felt like on the rest of the iPhone, the wheel of fortune ticks in the hand as it slows down, and switches and expansion tiles give a clear tap. The website does the same on Android. Device check: how strong the taps feel, and the wheel's ticks at full speed.
+- **Haptics:** a long press on a card and on the name at the top is felt like on the rest of the iPhone, the wheel of fortune ticks in the hand as it slows down, and switches and expansion tiles give a clear tap. On Android the website does the same for the wheel, switches and tiles. Device check: how strong the taps feel, and the wheel's ticks at full speed.
 
 ### Changed
 - **Box picker:** Go deals at once without asking who won; a tap on an emblem ticks the box; the question and its hint are gone and the game mode sign sits top right, so the boxes start high up. A ticked tile stays see-through.

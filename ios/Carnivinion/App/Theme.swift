@@ -127,6 +127,66 @@ extension Font {
     }
 }
 
+/// A text that at the largest text sizes gets smaller rather than broken inside a word ("Landschaftsfe-st"):
+/// the first size whose longest word fits the line.
+struct WholeWords: View {
+    let text: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                ForEach(DynamicTypeSize.allCases.filter { $0 >= .large && $0 <= typeSize }.reversed(), id: \.self) { size in
+                    // its ideal width is that of its longest word, so a size where a word would break does not fit
+                    ZStack(alignment: .leading) {
+                        ForEach(words, id: \.self) { Text($0).lineLimit(1).fixedSize().hidden() }
+                        Text(text).frame(idealWidth: 1)
+                    }
+                    .dynamicTypeSize(size)
+                }
+            }
+        } else {
+            Text(text)
+        }
+    }
+
+    private var words: [String] { Set(text.lineWords).sorted() }
+}
+
+extension String {
+    /// The parts a line can break between: words, and the halves of a hyphenated one.
+    var lineWords: [String] {
+        replacingOccurrences(of: "-", with: "- ").components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+    }
+
+    /// A name of two parts with the line break set between them ("Wohlhabendes\nDorf"), so a part too long for its line
+    /// shrinks instead of breaking inside; nil for any other name.
+    var twoLines: String? {
+        if contains(" / ") { return replacingOccurrences(of: " / ", with: " /\n") }   // a split pile
+        return lineWords.count == 2 ? lineWords.joined(separator: "\n") : nil
+    }
+}
+
+extension DynamicTypeSize {
+    /// Neighbours in a row; at the largest text sizes one under the other, so none is squeezed.
+    func row(spacing: CGFloat) -> AnyLayout {
+        isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing)) : AnyLayout(HStackLayout(spacing: spacing))
+    }
+}
+
+/// Scrolls at the largest text sizes, and at the others if need be, where a small sheet's or popover's text is higher than the screen.
+struct LargeTextScroll: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        if typeSize.isAccessibilitySize { ScrollView { content } } else {
+            ViewThatFits(in: .vertical) { content; ScrollView { content } }
+        }
+    }
+}
+
 extension Color {
     init(hex: Int) {
         self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)

@@ -19,6 +19,7 @@ struct KingdomTable: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.lowScreen) private var low
     @State private var blackMarket = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let gap = 14.0
     private var inner: CGFloat { width - 24 }
@@ -58,7 +59,8 @@ struct KingdomTable: View {
             section(t("startDeckT") + " ", small: "(×\(model.settings.players))") { row(table.startDeck, place: "start") }
         }
         .padding(.horizontal, 12)
-        .padding(.top, 14)   // the mode sign hangs beside the "Kingdom" heading
+        // the mode sign hangs beside the "Kingdom" heading; at the largest text sizes on an upright phone above it
+        .padding(.top, hasMode && typeSize.isAccessibilitySize && width < 500 ? 88 : 14)
         .padding(.bottom, 84)
         .background(TableTop())
         .overlay(alignment: .bottom) { TableProps().allowsHitTesting(false) }
@@ -128,13 +130,15 @@ struct KingdomTable: View {
     private func section<Content: View>(_ title: String, small: String? = nil, players: Bool = false,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack(spacing: 8) {
+            // the largest text needs the whole line for a title: the players stand under it
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 let label = Text(title).font(.fair(17.5, relativeTo: .headline)) + Text(small ?? "").font(.text(14).weight(.bold))
                 label.foregroundStyle(Color(hex: 0xFFF1D6))
                     // its hard shadow as a dark copy set 1 pt lower: a `.shadow` is drawn offscreen on every frame
                     .background(label.foregroundStyle(Color(hex: 0x3C230F).opacity(0.8)).offset(y: 1).accessibilityHidden(true))
                     .accessibilityAddTraits(.isHeader)
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 if players { PlayerStepper() }
             }
             .padding(.horizontal, 2)

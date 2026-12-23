@@ -27,6 +27,7 @@ struct CustomCardSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State var card: CustomCard
     @State private var saved: CardKey?
 
@@ -50,7 +51,8 @@ struct CustomCardSheet: View {
             field(t("cardText")) { TextField("", text: $card.d, axis: .vertical).lineLimit(4...10).fairField() }
             Text(t("customHint")).font(.text(14.5)).foregroundStyle(Theme.muted)
             GeneratorLink()
-            HStack(spacing: 8) {
+            let buttons = typeSize.row(spacing: 8)
+            buttons {
                 Button(t("saveCard")) { save(name) }
                     .buttonStyle(StallButtonStyle(current: true))
                     .disabled(name.isEmpty)

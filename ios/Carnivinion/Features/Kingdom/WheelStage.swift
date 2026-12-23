@@ -106,6 +106,7 @@ struct WheelStage: View {
 /// The wheel of the web's `wheelSVG` (viewBox −165 −165 330 410): stand, studded rim and the turning face,
 /// with the red pointer on top and the wooden hub button.
 struct WheelView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let segments: [Int]
     let rotation: Double
     let spin: () -> Void
@@ -129,7 +130,8 @@ struct WheelView: View {
                     Text(t("spin").replacingOccurrences(of: "!", with: ""))
                         .font(.fair(21, relativeTo: .headline))
                         .foregroundStyle(Theme.paper)
-                        .minimumScaleFactor(0.5)
+                        .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.3 : 0.5)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // the hub has one size
                         .lineLimit(1)
                         .padding(12 * k)   // the word stays off the hub's gold ring
                         .frame(width: 92 * k, height: 92 * k)
@@ -235,13 +237,15 @@ struct WheelView: View {
 /// The game mode sign: shows the mode and changes it in place (web `modeChip`).
 struct ModeMenu: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var open = false
 
     var body: some View {
         Button { open = true } label: {
-            HStack(spacing: 8) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 Text(t("modeNowL")).font(.text(12, relativeTo: .caption).weight(.bold)).opacity(0.85)
-                Text(t("mode.\(model.settings.mode).n")).font(.card(18.5)).foregroundStyle(.white)
+                WholeWords(t("mode.\(model.settings.mode).n")).font(.card(18.5)).foregroundStyle(.white)
                 Text("▾").font(.text(13))
             }
             .foregroundStyle(Theme.paleGold)

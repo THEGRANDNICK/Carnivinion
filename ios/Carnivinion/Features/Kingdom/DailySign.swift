@@ -5,6 +5,7 @@ struct DailySign: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var kingdom: RecommendedKingdom?
     @State private var open = false
 
@@ -14,8 +15,9 @@ struct DailySign: View {
                 Button { open = true } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(t("dailyT")).font(.text(11, relativeTo: .caption).weight(.bold)).opacity(0.85)
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                        Text(kingdom.n).font(.card(16)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.8)
+                        Text(kingdom.n).font(.card(16)).foregroundStyle(.white)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.75)
                     }
                     .foregroundStyle(Theme.paleGold)
                     .padding(.horizontal, 12)

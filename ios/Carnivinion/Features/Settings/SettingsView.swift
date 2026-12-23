@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var jumped = Date.distantPast
     /// Grows with the text, so large letters get one mode per row instead of broken words.
     @ScaledMetric private var modeWidth: CGFloat = 150
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.lowScreen) private var low
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -148,13 +149,17 @@ struct SettingsView: View {
         @Bindable var model = model
         Panel {
             PanelRow(title: "") {
-                Button(t("selectAll")) {
-                    model.settings.owned = Set(model.data.boxes.map(\.id))
-                    model.settings.promos = []   // none named: all of them
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.m))
+                    : AnyLayout(HStackLayout(spacing: Theme.Space.s))
+                layout {
+                    Button(t("selectAll")) {
+                        model.settings.owned = Set(model.data.boxes.map(\.id))
+                        model.settings.promos = []   // none named: all of them
+                    }
+                        .buttonStyle(StallButtonStyle())
+                        .accessibilityIdentifier("selectAll")
+                    Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
                 }
-                    .buttonStyle(StallButtonStyle())
-                    .accessibilityIdentifier("selectAll")
-                Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
             }
             ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in boxRow(box) }
             promos
@@ -166,9 +171,12 @@ struct SettingsView: View {
     private func boxRow(_ box: Box) -> some View {
         let name = Lang.pick(box.n)
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.m) {
-                Emblem(box: box.id, size: 36)
-                Text(name).font(.text(16.5).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+            // at the largest text sizes the switch drops under a name it would squeeze
+            RowLayout(minLabel: typeSize.isAccessibilitySize ? .infinity : 0) {
+                HStack(spacing: Theme.Space.m) {
+                    Emblem(box: box.id, size: 36)
+                    WholeWords(name).font(.text(16.5).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 WoodSwitch(isOn: owned(box.id), label: name)
             }
             if box.e.count > 1 && model.settings.owned.contains(box.id) {
@@ -293,7 +301,7 @@ struct SettingsView: View {
         let on = model.settings.mode == id
         return Button { model.settings.mode = id } label: {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(t("mode.\(id).n")).font(.card(17.5))
+                WholeWords(t("mode.\(id).n")).font(.card(17.5))
                 Text(t("mode.\(id).d")).font(.text(13)).opacity(0.85).multilineTextAlignment(.leading)
             }
             .foregroundStyle(on ? Color.white : Theme.ink)

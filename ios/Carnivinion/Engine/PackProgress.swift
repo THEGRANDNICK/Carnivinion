@@ -43,9 +43,4 @@ struct PackProgress: Equatable {
         let saved = packs.reduce(0) { $0 + ($1.state == .done ? $1.size : 0) }
         return size == 0 ? 0 : (Double(bytes) * 0.9 + Double(saved) * 0.1) / Double(size)
     }
-
-    /// What is being worked on, for the one line iOS shows: the pack being saved, else the one furthest along.
-    var current: Pack? {
-        packs.first { $0.state == .saving } ?? packs.filter { $0.state == .loading }.max { $0.percent < $1.percent }
-    }
 }

@@ -108,13 +108,10 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     // MARK: URLSessionDownloadDelegate (on the main queue)
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        // the file is gone once this returns: move it now, and only a full one (206: the rest of an interrupted download)
-        let size = (try? location.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard [200, 206].contains((downloadTask.response as? HTTPURLResponse)?.statusCode),
-              Self.complete(size, expected: downloadTask.countOfBytesClientExpectsToReceive),
-              let key = downloadTask.taskDescription else { return }
+        // the file is gone once this returns: check it and move it now. A wrong one is loaded again (`next`)
+        guard let key = downloadTask.taskDescription else { return }
         let parts = key.split(separator: "/", maxSplits: 1)
-        guard parts.count == 2 else { return }
+        guard parts.count == 2, Self.verified(location, sha: String(parts[0])) else { return }
         let dir = Self.folder.appending(path: String(parts[0]), directoryHint: .isDirectory), file = dir.appending(path: String(parts[1]))
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var folder = Self.folder   // waiting packs are no backup's business
@@ -186,8 +183,6 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         while let part = try? handle.read(upToCount: 1 << 20), !part.isEmpty { hash.update(data: part) }
         return hash.finalize().map { String(format: "%02x", $0) }.joined() == sha
     }
-
-    static func complete(_ size: Int, expected: Int64) -> Bool { expected <= 0 || Int64(size) == expected }
 
     /// The same file from GitHub's API, if the raw host did not give it (a token it does not take, an old copy). The API
     /// always sends the whole file, so it comes second: an interrupted pack started over at zero there (#131).

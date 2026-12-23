@@ -107,12 +107,6 @@ final class PackProgressTests: XCTestCase {
         XCTAssertFalse(PackDownloads.verified(file.appendingPathExtension("gone"), sha: sha))
     }
 
-    func testOnlyACompleteFileCounts() {
-        XCTAssertTrue(PackDownloads.complete(10, expected: 10))
-        XCTAssertFalse(PackDownloads.complete(9, expected: 10))
-        XCTAssertTrue(PackDownloads.complete(9, expected: -1))   // started by an older version: size unknown
-    }
-
     func testPackNames() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -401,13 +401,11 @@ final class FriendsSync {
         [packs.current?.name, t("packsDone", ["n": "\(packs.done)", "m": "\(packs.packs.count)"])].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// Checks and imports the files the background downloads left in `PackDownloads.folder`, then forgets them. A pack
-    /// counts as loaded only if its checksum is right and every picture was stored; else the next load gets it again.
-    /// Only `load` calls it.
+    /// Imports the files the background downloads checked and left in `PackDownloads.folder`, then forgets them. A pack
+    /// counts as loaded only when every picture was stored; else the next load gets it again. Only `load` calls it.
     private func importWaiting(_ model: AppModel, assets: Assets, total: inout (new: Int, updated: Int)) async {
         for (sha, file) in PackDownloads.waiting() {
             defer { try? FileManager.default.removeItem(at: file) }
-            guard await Task.detached(operation: { PackDownloads.verified(file, sha: sha) }).value else { continue }
             let report = await assets.importFiles([file], names: AssetNames(data: model.data))
             total.new += report.new
             total.updated += report.updated

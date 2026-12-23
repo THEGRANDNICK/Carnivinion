@@ -119,6 +119,8 @@ final class CatalogTests: XCTestCase {
         let there = try XCTUnwrap(ShareCode(data: data).decode(ShareCode(data: mine).encode(kingdom)))
         XCTAssertEqual(there.supply, ["Village", "Bourg"])
         XCTAssertEqual(there.boxes, ["arcana"])
+        let other = data.adding([CustomCard(id: "z", n: "Anders", c: "4", t: ["Action"], d: "")], boxName: [])
+        XCTAssertEqual(ShareCode(data: other).decode(ShareCode(data: mine).encode(kingdom))?.supply, ["Village", "Bourg"])
     }
 
     func testSavingIntoANamedBoxOwnsIt() {
@@ -129,6 +131,9 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(model.playableBoxes, ["dominion", "own:Spieleabend"])
         XCTAssertEqual(model.boxName("own:Spieleabend"), "Spieleabend")
         XCTAssertEqual(model.box(named: "spieleabend"), "Spieleabend")
+        model.settings.owned.remove("own:Spieleabend")
+        model.saveCustom(CustomCard(id: "x1", n: "Quelle", c: "4", t: ["Action"], d: "", b: "Spieleabend"))
+        XCTAssertFalse(model.playableBoxes.contains("own:Spieleabend"))   // a corrected name does not switch the box on
         XCTAssertEqual(model.box(named: "fan-karten"), "fan")
         XCTAssertNil(model.box(named: "Eigene Karten"))
     }

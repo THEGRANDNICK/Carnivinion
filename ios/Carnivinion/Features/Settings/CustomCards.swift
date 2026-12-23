@@ -68,10 +68,15 @@ struct NewCardSheet: View {
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.image, .json, .zip], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            let drafts = CardImport.drafts(urls.flatMap(Self.files), own: model.settings.custom, types: model.data.types,
-                                           points: t("vpShort"))
-            empty = drafts.isEmpty
-            if !empty { start(drafts) }
+            let own = model.settings.custom, types = model.data.types, points = t("vpShort")
+            Task {
+                // off the main thread: a large .zip, or a file iCloud loads first
+                let drafts = await Task.detached {
+                    CardImport.drafts(urls.flatMap(Self.files), own: own, types: types, points: points)
+                }.value
+                empty = drafts.isEmpty
+                if !empty { start(drafts) }
+            }
         }
     }
 
@@ -85,7 +90,7 @@ struct NewCardSheet: View {
     }
 
     /// A picked file, or what is in a picked .zip; read only when needed, so a set of large pictures does not fill the memory.
-    private static func files(_ url: URL) -> [CardImport.File] {
+    nonisolated private static func files(_ url: URL) -> [CardImport.File] {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return [] }
@@ -141,7 +146,7 @@ struct CustomCardSheet: View {
                     .buttonStyle(StallButtonStyle(current: true))
                     .disabled(!ready)
                     .opacity(ready ? 1 : 0.5)
-                if !card.id.isEmpty {
+                if !card.id.isEmpty && drafts.count == 1 {   // deleting would end the row of imported cards
                     Button(t("deleteCard")) {
                         model.deleteCustom(card.id)
                         assets.remove(card.key)
@@ -206,10 +211,10 @@ struct CustomCardSheet: View {
         saving = true
         Task {
             if let picture = drafts[index].picture {
-                let data = picture()
-                if data == nil { model.toast = t("noPhotoStore") } else if let data, !(await assets.putPicture(data, for: done.key)) {
-                    model.toast = t("noPhotoStore")
-                }
+                let data = await Task.detached { picture() }.value
+                var stored = false
+                if let data { stored = await assets.putPicture(data, for: done.key) }
+                if !stored { model.toast = t("noPhotoStore") }
             }
             saving = false
             guard index + 1 < drafts.count else {

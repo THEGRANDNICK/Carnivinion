@@ -3,13 +3,13 @@ import Foundation
 /// An own card on its way into the app: new, or read from a file, with the picture that came along.
 struct CardDraft {
     var card: CustomCard
-    var picture: (() -> Data?)?
+    var picture: (@Sendable () -> Data?)?
 }
 
 /// Finished cards from a card generator (web `importCards`): a picture is named after its card, and the "Editable files"
 /// of dominion-generator.pages.dev (`{"format":"dominion-card", "title", "types", "cost", "text", "art"}`) fill in the rest.
 enum CardImport {
-    typealias File = (name: String, read: () -> Data?)
+    typealias File = (name: String, read: @Sendable () -> Data?)
 
     private struct Editable: Decodable {
         struct Art: Decodable { let file: String? }

@@ -1350,14 +1350,16 @@ function registerCustom(){
   BOXES.filter(b => ownBox(b.id)).forEach(b => { BOXES.splice(BOXES.indexOf(b), 1); delete BOX[b.id]; });
   BOX.fan.e['1'] = BOX.fan.e['1'].filter(x => C[x]);
   (ST.custom||[]).forEach(cc => { const tag = 'custom:' + cc.id, id = boxOfOwn(cc);
-    C[tag] = {n:LCODES.map(()=>cc.n), d:LCODES.map(()=>esc(cc.d||'').replace(/\n/g,'<br>')), x:LCODES.map(()=>''), t: cc.t && cc.t.length ? cc.t : ['Action'], k: (cc.t||[]).some(x => LANDTYPES.includes(x)) ? 'L' : 'K', c: String(cc.c ?? ''), q:999};   // numbered after every other card, so share codes mean the same cards for everyone
+    C[tag] = {n:LCODES.map(()=>cc.n), d:LCODES.map(()=>esc(cc.d||'').replace(/\n/g,'<br>')), x:LCODES.map(()=>''), t: cc.t && cc.t.length ? cc.t : ['Action'], k: (cc.t||[]).some(x => LANDTYPES.includes(x)) ? 'L' : 'K', c: esc(cc.c ?? '')};
     if(!BOX[id]){ BOXES.push(BOX[id] = {id, n: id === 'custom' ? [...S.customBox] : LCODES.map(()=>String(cc.b)), e:{'1':[]}}); EMB[id] = EMB.custom; }
     BOX[id].e['1'].push(tag); CARDBOX[tag] = id; });
-  NAMEIDX = QIDX = null;
+  NAMEIDX = null;
 }
-// adds or replaces own cards; their boxes count as owned from then on
+// adds or replaces own cards; the box a card is put into counts as owned, one switched off stays off when its card is only edited
 function addCustom(cards){
-  cards.forEach(cc => { const i = ST.custom.findIndex(x => x.id === cc.id); if(i >= 0) ST.custom[i] = cc; else ST.custom.push(cc); ST.owned[boxOfOwn(cc)] = {e1:true}; });
+  cards.forEach(cc => { const i = ST.custom.findIndex(x => x.id === cc.id); const id = boxOfOwn(cc);
+    if(i < 0 || boxOfOwn(ST.custom[i]) !== id) ST.owned[id] = {e1:true};
+    if(i >= 0) ST.custom[i] = cc; else ST.custom.push(cc); });
   registerCustom(); save();
 }
 const CTYPES = ['Action','Treasure','Victory','Attack','Reaction','Duration','Night','Reserve','Event','Project','Way','Landmark'];
@@ -1383,7 +1385,7 @@ function customSheet(){
     <div class="flab">${t('cardTypes')}<div class="round" style="margin-top:6px">${[...new Set([...CTYPES, ...cc.t])].map(ty => `<button class="chip ${cc.t.includes(ty)?'on':''}" data-ctype="${esc(ty)}" aria-pressed="${cc.t.includes(ty)}">${esc(typeName(ty))}</button>`).join('')}</div></div>
     <label class="flab">${t('cardText')}<textarea class="nameinput" id="cc-d" rows="4">${esc(cc.d)}</textarea></label>
     <p class="hint">${t('customHint')}</p>
-    <div class="sheetactions"><button class="btn small" data-act="savecustom">${t('saveCard')}</button>${(ST.custom||[]).some(x => x.id === cc.id)?`<button class="btn small danger" data-act="delcustom" data-cid="${cc.id}">${t('deleteCard')}</button>`:''}</div></div>`);
+    <div class="sheetactions"><button class="btn small" data-act="savecustom">${t('saveCard')}</button>${cc.id && !many?`<button class="btn small danger" data-act="delcustom" data-cid="${esc(cc.id)}">${t('deleteCard')}</button>`:''}</div></div>`);
 }
 // a typed box name: the box of that name when there is one already
 function namedBox(name){
@@ -1464,7 +1466,7 @@ const plainCost = (tag, vals) => { const c=C[tag]; return !c.dc && !c.p && vals.
 const has = (tag, ty) => C[tag] && C[tag].t.includes(ty);
 function boxTags(id){
   if(id==='promo') return BOX.promo.e['1'].filter(tg => ST.promos[tg]);
-  const o = ST.owned[id]; if(!o) return [];
+  const o = ST.owned[id]; if(!o || !BOX[id]) return [];   // an own box is gone with its last card, a kingdom can still name it
   const set = new Set();
   Object.keys(BOX[id].e).filter(e => o['e'+e]).forEach(e => BOX[id].e[e].forEach(tg=>set.add(tg)));
   return [...set];
@@ -3092,7 +3094,7 @@ function renderSettings0(){
   { const list = BOX.promo.e['1'].filter(x=>C[x].k==='K'||C[x].k==='L').sort((a,b)=>nm(a).localeCompare(nm(b),lang)), n = list.filter(x=>ST.promos[x]).length;
     h += fold('promo', `${emblem('promo')}<span class="lbl">${t('promoCards')}</span><input type="checkbox" class="toggle" data-allpromo="1" ${n?'checked':''} aria-label="${t('allPromos')}">`, n && n < list.length ? `${n}/${list.length}` : '',
       list.map(x => `<label class="row"><span class="lbl">${esc(nm(x))}</span><input type="checkbox" class="toggle" data-promo="${esc(x)}" ${ST.promos[x]?'checked':''}></label>`).join(''), 'sub') + `</div><h4 class="extras">${t('extraBoxes')}</h4><div class="panel">${BOXES.filter(b => extraBox(b.id)).map(boxRow).join('')}</div>`; }
-  const customRows = `<div class="row"><span class="lbl">${t('customT')}</span><button class="btn small" data-act="newcustom">＋ ${t('newCard')}</button></div>${(ST.custom||[]).map(cc => `<div class="row">${emblem(boxOfOwn(cc))}<span class="lbl">${esc(cc.n)}<small>${esc((cc.t||[]).map(typeName).join(' – '))} · ${esc(cc.c)} · ${esc(boxName(boxOfOwn(cc)))}</small></span><button class="btn small" data-editcustom="${cc.id}">${t('editCard')}</button></div>`).join('')}`;
+  const customRows = `<div class="row"><span class="lbl">${t('customT')}</span><button class="btn small" data-act="newcustom">＋ ${t('newCard')}</button></div>${(ST.custom||[]).map(cc => `<div class="row">${emblem(boxOfOwn(cc))}<span class="lbl">${esc(cc.n)}<small>${esc((cc.t||[]).map(typeName).join(' – '))} · ${esc(cc.c)} · ${esc(boxName(boxOfOwn(cc)))}</small></span><button class="btn small" data-editcustom="${esc(cc.id)}">${t('editCard')}</button></div>`).join('')}`;
   if(!adv) h += `<h2 class="sec">${t('basics')}</h2><div class="panel">${step('players', s.players, t('players'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row"><span class="lbl">${t('music')}</span><input type="checkbox" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}${tog('askRes', ST.askRes, t('askResT'), t('askResD'), 'data-root')}${step('playMin', playMin(), t('playMin'))}</div>`;
   if(adv) h += `<h2 class="sec">${t('setDraw')}</h2><div class="panel">${step('players', s.players, t('players'))}${step('min', s.min, t('minBoxes'))}${step('max', s.max, t('maxBoxes'))}${tog('perBox', s.perBox, t('perBox'))}${tog('sound', ST.sound, t('sound'), '', 'data-root')}<label class="row" for="tg-music"><span class="lbl">${t('music')}${infoTip(t('musicHint'))}</span><input type="checkbox" id="tg-music" class="toggle" data-music="1" ${ST.music?'checked':''}></label><label class="row"><span class="lbl">${t('volume')}</span><input type="range" min="0" max="100" value="${Math.round(ST.vol*100)}" data-vol="1" style="flex:1;max-width:220px;accent-color:var(--rose)"></label>${navigator.wakeLock ? tog('wake', ST.wake, t('wake'), t('wakeHint'), 'data-root') : ''}</div>`;
   const THEMES = ['Attack','Victory','Treasure','Reaction','Duration','Night','Reserve','Command','Fate','Doom','Liaison','Omen','Traveller','Looter'];
@@ -3681,7 +3683,7 @@ function decodeK(s){
 // short share code: card positions instead of names, so the QR code stays easy to scan
 let QIDX = null, QPOS = null;
 // cards added later carry q (1, 2 …) and come after the older ones, so codes already shared keep their cards
-function qIndex(){ if(!QIDX){ QIDX = Object.keys(DATA.cards).filter(x => !x.startsWith('@')).sort().sort((a,b) => (C[a].q||0) - (C[b].q||0)); QPOS = Object.fromEntries(QIDX.map((x,i)=>[x,i])); } }
+function qIndex(){ if(!QIDX){ QIDX = Object.keys(DATA.cards).filter(x => !x.startsWith('@') && !x.startsWith('custom:')).sort().sort((a,b) => (C[a].q||0) - (C[b].q||0)); QPOS = Object.fromEntries(QIDX.map((x,i)=>[x,i])); } }
 const QF = ['bane','army','ferry','mouse','river','ally','proph','obel'];
 function encodeQ(k){
   qIndex(); const e = x => x && QPOS[x] !== undefined ? QPOS[x].toString(36) : '';

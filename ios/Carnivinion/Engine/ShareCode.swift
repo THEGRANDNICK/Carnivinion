@@ -15,7 +15,11 @@ struct ShareCode {
         self.boxes = boxes
     }
 
-    init(data: CardData) { self.init(cards: data.cards.keys, boxes: data.boxes.map(\.id).filter { !CardData.isOwnBox($0) }) { data.cards[$0]?.q ?? 0 } }
+    /// Without the own cards and boxes: they exist on one device only and would shift the numbers of the others.
+    init(data: CardData) {
+        self.init(cards: data.cards.keys.filter { !$0.hasPrefix("custom:") },
+                  boxes: data.boxes.map(\.id).filter { !CardData.isOwnBox($0) }) { data.cards[$0]?.q ?? 0 }
+    }
 
     private static let bits = 11
 

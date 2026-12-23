@@ -67,8 +67,7 @@ extension CardData {
         for entry in custom {
             let land = entry.t.contains { CustomCard.landscapeTypes.contains($0) }
             cards[entry.key] = Card(n: [entry.n, entry.n], d: [entry.d, entry.d], x: nil, t: entry.t.isEmpty ? ["Action"] : entry.t,
-                                    k: land ? "L" : "K", c: entry.c, p: nil, dc: nil, g: nil,
-                                    q: 999)   // numbered after every other card, so share codes mean the same cards for everyone
+                                    k: land ? "L" : "K", c: entry.c, p: nil, dc: nil, g: nil, q: nil)
             let id = entry.boxID
             if keys[id] == nil && id != "fan" { own.append(id) }
             if names[id] == nil { names[id] = [entry.b, entry.b] }

@@ -30,7 +30,6 @@ struct SplashView: View {
                     Text(verbatim: "Carnivinion")
                         .font(.fair(46))
                         .foregroundStyle(Theme.redText)
-                        .dynamicTypeSize(.large)   // one size, like the crown: the two are centred together
                         .fixedSize()
                         .opacity(named ? 1 : 0)
                         .alignmentGuide(.bottom) { $0[.lastTextBaseline] + 13 }   // as far from the bottom as the crown from the top
@@ -43,6 +42,7 @@ struct SplashView: View {
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .padding(.bottom, 44)   // above the home indicator
         }
+        .dynamicTypeSize(.large)   // one size, like the crown: name and crown stay centred, the version small
         .opacity(gone ? 0 : 1)
         .ignoresSafeArea()   // centred on the whole screen, like the launch screen
         .allowsHitTesting(false)

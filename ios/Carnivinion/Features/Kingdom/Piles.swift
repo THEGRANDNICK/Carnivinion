@@ -157,7 +157,8 @@ struct PileCard: View {
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
                     // on the pile's fixed cream; smaller on a low landscape card where the text needs the room
-                    Emblem(box: box, size: width * (wide && (typeSize > .large || width < 200) ? 0.28 : above ? 0.36 : 0.44), tint: Theme.ink)
+                    let share = wide && (typeSize > .large || width < 200) ? 0.28 : above ? 0.36 : 0.44
+                    Emblem(box: box, size: width * share, tint: Theme.ink)
                         .opacity(0.9)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)

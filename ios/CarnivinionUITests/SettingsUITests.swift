@@ -136,7 +136,11 @@ final class SettingsUITests: XCTestCase {
         app.buttons["tourNext"].tap()
         sleep(1)
         keep("tour-2")
-        app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
+        // through the system: `app.open` starts the app anew, without the tour opened from Optionen
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons
+            .matching(NSPredicate(format: "label IN %@", ["Open", "Öffnen"])).firstMatch
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         skip.tap()
         XCTAssertTrue(app.buttons["openLinkYes"].waitForExistence(timeout: 10), "the invite is lost behind the tour")

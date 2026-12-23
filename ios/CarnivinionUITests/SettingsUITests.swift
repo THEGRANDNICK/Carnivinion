@@ -46,13 +46,13 @@ final class SettingsUITests: XCTestCase {
         keep("box-sheet")
     }
 
-    /// An invite opened from the website's "Open in the app" asks before it connects.
+    /// An invite, as the website link it is sent as, asks before it connects and names the group.
     func testInviteLinkAsksFirst() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]
         app.launch()
         XCTAssertTrue(app.buttons["tab-settings"].waitForExistence(timeout: 10))
-        app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
+        app.open(try XCTUnwrap(URL(string: "https://carnivinion.duckdns.org/#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
         XCTAssertTrue(app.buttons["openLinkYes"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["openLinkYes"].label.contains("owner/scores"), "the question does not name the group")
         keep("invite-asks")
@@ -137,15 +137,23 @@ final class SettingsUITests: XCTestCase {
         app.buttons["tourNext"].tap()
         sleep(1)
         keep("tour-2")
-        // a website link; the kingdom goes on the table and the tour goes on
-        app.open(try XCTUnwrap(URL(string: "https://carnivinion.duckdns.org/#c=gEAAtHSOQsA4q8lCGpN2yEfIAAA6")))
+        // a shared kingdom goes on the table and the tour goes on
+        try openFromOutside("carnivinion://kingdom#c=gEAAtHSOQsA4q8lCGpN2yEfIAAA6")
         sleep(2)
         XCTAssertTrue(skip.exists, "a shared kingdom ends the tour")
-        app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
+        try openFromOutside("carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         skip.tap()
         XCTAssertTrue(app.buttons["openLinkYes"].waitForExistence(timeout: 10), "the invite is lost behind the tour")
         app.buttons["cancel"].tap()
+    }
+
+    /// Through the system: `app.open` starts the app anew, without the tour opened from Optionen.
+    private func openFromOutside(_ link: String) throws {
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: link)))
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons
+            .matching(NSPredicate(format: "label IN %@", ["Open", "Öffnen"])).firstMatch
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
     }
 
     /// Taps a group button; the bar scrolls sideways, so the button is brought in from the side it waits on.

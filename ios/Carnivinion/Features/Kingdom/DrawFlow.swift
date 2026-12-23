@@ -42,6 +42,8 @@ final class DrawFlow {
     var picking = false
     var picks: [String] = []
     var pickedLandscapes: [String] = []
+    /// A slide over the card picker under way; nil otherwise.
+    private(set) var sliding: PickSlide?
     /// Boxes held down in the roof: they stay there crossed out and are left out of every Go until held again (owner 2026-12-20).
     var lockedBoxes: Set<String> = []
     /// Boxes held again since: they stay in the roof and are back in the next Go, though the kingdom has no card of theirs.
@@ -359,6 +361,40 @@ final class DrawFlow {
         FairAudio.shared.play(.card)
     }
 
+    /// A slide over the picker, as in Photos: the first card decides whether it selects or deselects.
+    func startSlide(over cards: [PickCard], at index: Int) {
+        let first = cards[index]
+        let on = !(first.landscape ? pickedLandscapes : picks).contains(first.key)
+        sliding = PickSlide(cards: cards, start: index, on: on, picks: picks, landscapes: pickedLandscapes)
+        slide(to: index)
+    }
+
+    /// Every card from the first to this one follows the first; cards the finger went back over are as before the slide.
+    func slide(to index: Int) {
+        guard let sliding else { return }
+        let start = sliding.start
+        let range = sliding.cards[min(start, index)...max(start, index)]
+        // from the first card on, so the ten are full where the finger got to
+        let cards = index < start ? range.reversed() : Array(range)
+        func result(_ before: [String], landscape: Bool) -> [String] {
+            let keys = cards.filter { $0.landscape == landscape }.map(\.key)
+            guard sliding.on else { return before.filter { !keys.contains($0) } }
+            return keys.reduce(into: before) { if !$0.contains($1) { $0.append($1) } }
+        }
+        var kingdom = result(sliding.picks, landscape: false)
+        if kingdom.count > 10 {
+            model.toast = t("max10")
+            kingdom = Array(kingdom.prefix(10))
+        }
+        let landscapes = result(sliding.landscapes, landscape: true)
+        guard kingdom != picks || landscapes != pickedLandscapes else { return }
+        picks = kingdom
+        pickedLandscapes = landscapes
+        FairAudio.shared.play(.card)
+    }
+
+    func endSlide() { sliding = nil }
+
     /// Deals the picked cards; `fill` completes fewer than ten at random (web `finishManual`).
     func finishPick(fill: Bool) {
         guard let boxes, fill || picks.count >= 10 else { return }
@@ -428,4 +464,19 @@ final class DrawFlow {
             try? await Task.sleep(for: .milliseconds(30))
         }
     }
+}
+
+/// A card in the picker.
+struct PickCard: Hashable {
+    let key: String
+    let landscape: Bool
+}
+
+/// A slide over the picker: its cards in reading order, where it began and what was picked before it.
+struct PickSlide {
+    let cards: [PickCard]
+    let start: Int
+    let on: Bool
+    let picks: [String]
+    let landscapes: [String]
 }

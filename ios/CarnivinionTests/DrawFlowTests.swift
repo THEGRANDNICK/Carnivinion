@@ -307,6 +307,41 @@ struct DrawFlowTests {
         #expect(next.allSatisfy { !(model.currentGame?.kingdom.inGame.contains($0) ?? true) })
     }
 
+    /// A slide over the card picker works as in Photos (#129).
+    @Test func aSlideSelectsTheRangeAndGoingBackUndoesIt() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        let cards = (0..<14).map { PickCard(key: "k\($0)", landscape: $0 > 11) }
+        flow.picks = ["k3"]
+        flow.startSlide(over: cards, at: 1)
+        #expect(flow.picks == ["k3", "k1"])
+        flow.slide(to: 5)
+        #expect(flow.picks == ["k3", "k1", "k2", "k4", "k5"])
+        flow.slide(to: 0)
+        #expect(flow.picks == ["k3", "k1", "k0"])
+        flow.slide(to: 13)   // over the end of the kingdom cards into the landscapes: ten and no more
+        #expect(flow.picks == ["k3", "k1", "k2", "k4", "k5", "k6", "k7", "k8", "k9", "k10"])
+        #expect(flow.pickedLandscapes == ["k12", "k13"])
+        flow.endSlide()
+        flow.startSlide(over: cards, at: 4)   // begun on a picked card: it deselects
+        flow.slide(to: 2)
+        #expect(flow.picks == ["k1", "k5", "k6", "k7", "k8", "k9", "k10"])
+        flow.endSlide()
+        #expect(flow.sliding == nil)
+    }
+
+    @Test func theCardUnderTheFingerIsFound() {
+        let grid = PickGrid(first: 20, count: 5, columns: 3)
+        let frame = CGRect(x: 10, y: 100, width: 320, height: 210)   // cards 100 × 100, 10 apart
+        func card(_ x: CGFloat, _ y: CGFloat) -> Int? { grid.card(at: CGPoint(x: x, y: y), in: frame, gap: CGSize(width: 10, height: 10)) }
+        #expect(card(15, 105) == 20)
+        #expect(card(325, 105) == 22)
+        #expect(card(125, 215) == 24)
+        #expect(card(325, 215) == nil)   // past the last card
+        #expect(card(15, 90) == nil)
+    }
+
     @Test func oldSettingsStartWithTheBoxes() throws {
         let settings = try JSONDecoder().decode(Settings.self, from: Data("{}".utf8))
         #expect(settings.startPick)

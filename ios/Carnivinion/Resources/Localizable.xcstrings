@@ -3928,6 +3928,23 @@
         }
       }
     },
+    "joinLeaves": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät verlässt dann {r}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device then leaves {r}."
+          }
+        }
+      }
+    },
     "keep": {
       "extractionState": "manual",
       "localizations": {

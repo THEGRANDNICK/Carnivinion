@@ -121,7 +121,8 @@ final class SettingsUITests: XCTestCase {
     }
 
     /// The tour: on the very first start it is there already, else it opens from Optionen › App.
-    func testTour() {
+    /// An invite opened meanwhile, as by a friend who just installed the app, waits for its end.
+    func testTour() throws {
         let app = XCUIApplication()
         app.launch()
         let skip = app.buttons["tourSkip"]
@@ -135,7 +136,11 @@ final class SettingsUITests: XCTestCase {
         app.buttons["tourNext"].tap()
         sleep(1)
         keep("tour-2")
+        app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
         skip.tap()
+        XCTAssertTrue(app.buttons["openLinkYes"].waitForExistence(timeout: 10), "the invite is lost behind the tour")
+        app.buttons["cancel"].tap()
     }
 
     /// Taps a group button; the bar scrolls sideways, so the button is brought in from the side it waits on.

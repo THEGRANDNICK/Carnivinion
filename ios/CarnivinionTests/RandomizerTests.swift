@@ -79,11 +79,16 @@ final class RandomizerTests: XCTestCase {
 
     // MARK: dealing
 
-    /// The wheel landing on 1 with Arcana (five kingdom cards) drawn alone: another box joins, so Go deals (owner 2026-12-21).
+    /// The wheel landing on 1 with a box of five kingdom cards drawn alone: another box joins, so Go deals (owner 2026-12-21).
     func testASmallBoxGetsCompany() throws {
+        let kingdomCards = data.cardKeys(inBox: "arcana").filter { data.cards[$0]?.k == "K" }
         for seed in 1...40 {
-            var engine = engine({ $0.owned = ["arcana", "dominion"] }, seed: UInt64(seed))
+            var engine = engine({
+                $0.owned = ["arcana", "dominion"]
+                $0.blocked = Array(kingdomCards.dropFirst(5))
+            }, seed: UInt64(seed))
             let boxes = engine.drawBoxes(1)
+            XCTAssertEqual(boxes.count, boxes.first == "arcana" ? 2 : 1)
             XCTAssertGreaterThanOrEqual(Set(engine.pool(boxes).kingdom).count, 10)
             XCTAssertNoThrow(try engine.deal(boxes: boxes))
         }

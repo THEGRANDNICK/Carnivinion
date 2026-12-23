@@ -7,16 +7,25 @@ enum FairShare {
     /// A menu is on its way or open: a second tap shows no second one on top.
     private static var showing = false
 
+    static var root: UIViewController? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+    }
+
+    /// The controller in front, to present from.
+    static var top: UIViewController? {
+        var top = root
+        while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
+    }
+
     static func present(_ items: [Any], qr: @escaping () -> Void) {
         guard !showing else { return }
         showing = true
         // a sheet that is just closing (the "Mehr" menu) would refuse the menu: wait until it is gone
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-            guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?
-                .rootViewController else { showing = false; return }
-            var top = root
-            while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+            guard let top else { showing = false; return }
             let menu = UIActivityViewController(activityItems: items, applicationActivities: [QRActivity(action: qr)])
+            menu.excludedActivityTypes = [.sharePlay]   // it would start a call without the kingdom; "Mehr" has the live one (#117)
             menu.completionWithItemsHandler = { _, _, _, _ in showing = false }
             // iPad: a popover from the middle of the screen
             if let popover = menu.popoverPresentationController {

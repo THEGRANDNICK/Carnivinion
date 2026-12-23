@@ -34,6 +34,11 @@ final class PileMenuUITests: XCTestCase {
         let gone = app.buttons.matching(NSPredicate(format: "identifier == 'tablePile' AND label == %@", name))
         let changed = expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: gone)
         wait(for: [changed], timeout: 10)
+        // "Mehr" on the table offers the live table (#117)
+        app.buttons["tab-more"].tap()
+        XCTAssertTrue(app.buttons["sharePlay"].waitForExistence(timeout: 5), "no SharePlay row in More")
+        sleep(1)
+        keep("more-shareplay")
     }
 
     private func keep(_ name: String) {

@@ -48,6 +48,8 @@ final class DrawFlow {
     var unlockedBoxes: Set<String> = []
 
     @ObservationIgnored private var skip = false
+    /// A kingdom was opened while the wheel or the toss ran: it is shown at its end, and nothing is dealt over it.
+    @ObservationIgnored private var showNext = false
     @ObservationIgnored private var next: Task<Void, Never>? {
         didSet { oldValue?.cancel() }
     }
@@ -100,7 +102,12 @@ final class DrawFlow {
 
     /// Shows the table of the game opened from elsewhere, whatever step was on screen.
     func showCurrent() {
-        guard !busy, let kingdom = model.currentGame?.kingdom else { return }
+        guard let kingdom = model.currentGame?.kingdom else { return }
+        if busy {
+            showNext = true
+            skip = true
+            return
+        }
         next = nil
         pending = false
         manual = false
@@ -367,6 +374,11 @@ final class DrawFlow {
 
     /// Moves on by itself after a moment, unless the user acts first (web `autoNext`).
     private func advance(after seconds: Double, _ step: @escaping @MainActor () async -> Void) {
+        if showNext {
+            showNext = false
+            showCurrent()
+            return
+        }
         pending = true
         next = Task { @MainActor in
             try? await Task.sleep(for: .seconds(seconds))

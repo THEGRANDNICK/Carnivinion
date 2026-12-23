@@ -6,6 +6,7 @@ struct BoxStage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     let flow: DrawFlow
     /// A hit can's emblem flies into the row of drawn boxes (#20).
     @Namespace private var flight
@@ -20,9 +21,12 @@ struct BoxStage: View {
                 VStack(spacing: 8) {
                     // no question and no lead: the tiles say it; the game mode hangs on the right under the music
                     // button, so the boxes start high up (owner 2026-12-19); the kingdom of the day on its left (#88)
-                    HStack(alignment: .top, spacing: 10) {
+                    // at the largest text sizes one under the other, so neither is squeezed
+                    let signs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                    signs {
                         DailySign()
-                        Spacer(minLength: 0)
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                         ModeMenu().layoutPriority(1)
                     }
                     .padding(.leading, 6)
@@ -38,8 +42,16 @@ struct BoxStage: View {
                 }
             } else if sizeClass == .compact {
                 // a phone sideways (#22): the question and the drawn boxes beside the cans, which stand without their booth
-                HStack(spacing: 20) {
-                    VStack(spacing: 8) { title; picked }.frame(width: 240)
+                // the drawn boxes take the question's place at the top: together they would run behind the tab bar
+                HStack(alignment: flow.hit.isEmpty ? .center : .top, spacing: 20) {
+                    Group {
+                        if flow.hit.isEmpty { title.lineLimit(2).minimumScaleFactor(0.5) } else {
+                            picked.padding(.top, StageTitle.top).transition(flies ? .identity : .opacity)   // the first emblem flies too
+                        }
+                    }
+                    .frame(width: 240)
+                        // the largest text would run behind the tab bar while the cans fall
+                        .dynamicTypeSize(...(typeSize.isAccessibilitySize ? .xLarge : .xxxLarge))
                     cans
                 }
             } else {
@@ -56,19 +68,20 @@ struct BoxStage: View {
 
     /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
     private var boxGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+        let tile: CGFloat = typeSize.isAccessibilitySize ? 280 : 160
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: tile), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
             ForEach(model.playableBoxes, id: \.self) { id in
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
                         Emblem(box: id, size: 40, wash: 0.25)   // light with a dark rim, a breath of the box's colour (owner)
-                        Text(model.boxName(id))
+                        WholeWords(model.boxName(id))
                             .font(.text(16).weight(.heavy))
                             .foregroundStyle(Theme.text)
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                             .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
+                        Spacer(minLength: typeSize.isAccessibilitySize ? 44 : 0)   // the large name stays clear of the tick
                     }
                     .padding(8)
                     .frame(maxWidth: .infinity, minHeight: 60)
@@ -98,7 +111,7 @@ struct BoxStage: View {
         .padding(.top, 8)
         .padding(.bottom, Theme.Space.s)
         // as wide as the tiles need (about 200 each), so one or two boxes stand in the middle under the centred heading
-        .frame(maxWidth: min(760, CGFloat(model.playableBoxes.count) * 200))
+        .frame(maxWidth: min(760, CGFloat(model.playableBoxes.count) * (typeSize.isAccessibilitySize ? 380 : 200)))
         .frame(maxWidth: .infinity)
     }
 
@@ -123,21 +136,29 @@ struct BoxStage: View {
 
     /// The drawn boxes so far (web `.pickedbox`).
     private var picked: some View {
-        FlowRow(items: flow.hit) { id in
-            HStack(spacing: 8) {
-                Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
-                Text(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
+        Group {
+            if typeSize.isAccessibilitySize {   // a long name wraps instead of running off the screen
+                VStack(spacing: 6) { ForEach(flow.hit, id: \.self) { pickedBox($0) } }
+            } else {
+                FlowRow(items: flow.hit) { pickedBox($0) }
             }
-            .padding(.leading, 5)
-            .padding(.trailing, 14)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(Theme.surface))
-            .shadow(color: Theme.woodDark.opacity(0.15), radius: 6, y: 4)
-            .transition(flies ? .identity : .scale.combined(with: .opacity))   // the emblem flies, the rest stands there
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 12)
         .boxSheets()
+    }
+
+    private func pickedBox(_ id: String) -> some View {
+        HStack(spacing: 8) {
+            Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
+            WholeWords(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
+        }
+        .padding(.leading, 5)
+        .padding(.trailing, 14)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(Theme.surface))
+        .shadow(color: Theme.woodDark.opacity(0.15), radius: 6, y: 4)
+        .transition(flies ? .identity : .scale.combined(with: .opacity))   // the emblem flies, the rest stands there
     }
 
     /// Groups of six owned boxes as top, middle and bottom tier (web `pyramids`).

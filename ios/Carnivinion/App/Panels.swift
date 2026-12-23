@@ -57,7 +57,7 @@ private extension PanelRow {
         if !title.isEmpty || !hint.isEmpty {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: Theme.Space.s) {
-                    if !title.isEmpty { Text(title).font(.text(16.5).weight(.semibold)) }
+                    if !title.isEmpty { WholeWords(title).font(.text(16.5).weight(.semibold)) }
                     if !info.isEmpty { infoButton }
                 }
                 if infoOpen { Text(info).font(.text(14)).foregroundStyle(Theme.muted) }
@@ -88,6 +88,7 @@ struct FoldRow<Trailing: View, Content: View>: View {
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let content: Content
     @State private var open = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {   // one view, so a sheet set on the row is not set on each line of it
@@ -97,11 +98,26 @@ struct FoldRow<Trailing: View, Content: View>: View {
     }
 
     private var header: some View {
+        // at the largest text sizes the control drops under a name it would squeeze
+        let layout = typeSize.isAccessibilitySize && Trailing.self != EmptyView.self
+            ? AnyLayout(RowLayout(minLabel: .infinity)) : AnyLayout(HStackLayout(spacing: Theme.Space.m))
+        return layout {
+            foldButton
+            trailing
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.s)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { DashedLine() }
+    }
+
+    private var foldButton: some View {
         HStack(spacing: Theme.Space.m) {
             if let emblem { Emblem(box: emblem, size: 36) }
             Button { withAnimation { open.toggle() } } label: {
                 HStack(spacing: Theme.Space.s) {
-                    Text(title).font(.text(16.5).weight(.semibold)).multilineTextAlignment(.leading)
+                    WholeWords(title).font(.text(16.5).weight(.semibold)).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     if !count.isEmpty { Text(count).font(.text(15)).foregroundStyle(Theme.muted) }
                     Image(systemName: "chevron.down")
@@ -116,13 +132,7 @@ struct FoldRow<Trailing: View, Content: View>: View {
             .buttonStyle(.plain)
             .accessibilityValue(t(open ? "expanded" : "collapsed"))
             .accessibilityIdentifier("fold-" + (emblem ?? title))
-            trailing
         }
-        .foregroundStyle(Theme.text)
-        .padding(.horizontal, Theme.Space.m)
-        .padding(.vertical, Theme.Space.s)
-        .frame(minHeight: 56)
-        .overlay(alignment: .bottom) { DashedLine() }
     }
 }
 
@@ -279,12 +289,13 @@ struct StallButtonStyle: ButtonStyle {
     var current = false
     /// Red text for deleting (web `.btn.danger`).
     var danger = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 4)
         configuration.label
             .font(.text(15, relativeTo: .subheadline).weight(.bold))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)   // the largest text wraps
             .foregroundStyle(current ? Color.white : danger ? Theme.redText : Theme.text)
             .padding(.horizontal, 14)
             .padding(.top, 12)
@@ -322,7 +333,7 @@ struct GroupTitle: View {
     var top: CGFloat { first ? 0 : small ? Theme.Space.xl : Theme.Space.xxl }
 
     var body: some View {
-        Text(title)
+        WholeWords(title)
             .font(small ? .card(18) : .fair(27))
             .foregroundStyle(Theme.text)
             .halo()

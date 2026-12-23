@@ -144,7 +144,7 @@ struct HistoryView: View {
             Text(GameDate.text(game.date, today: t("today"), language: Lang.code))
                 .font(.text(14).weight(.semibold))
                 .foregroundStyle(Theme.muted)
-            Text(summary(game.kingdom))
+            WholeWords(summary(game.kingdom))
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
             if let result = game.result { resultLine(result) }
@@ -181,7 +181,7 @@ struct HistoryView: View {
                 ForEach(favorite.kingdom.boxes, id: \.self) { Emblem(box: $0, size: 30) }
             }
             if !favorite.name.isEmpty { Text(favorite.name).font(.fair(19)).foregroundStyle(Theme.text) }
-            Text(summary(favorite.kingdom))
+            WholeWords(summary(favorite.kingdom))
                 .font(.text(15.5))
                 .foregroundStyle(Theme.text)
             WrapLayout(spacing: Theme.Space.s, leading: true) {

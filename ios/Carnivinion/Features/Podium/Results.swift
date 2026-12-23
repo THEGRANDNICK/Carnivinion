@@ -43,6 +43,7 @@ struct ResultSheet: View {
     @State private var points: [String: String] = [:]
     @State private var newName = ""
     @State private var deleteArmed = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
@@ -56,7 +57,9 @@ struct ResultSheet: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            HStack {
+            // the largest text needs the whole line for each
+            let entry = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+            entry {
                 TextField(t("newName"), text: $newName)
                     .fairField()
                     .submitLabel(.done)
@@ -112,24 +115,31 @@ struct ResultSheet: View {
 
     private func row(_ name: String) -> some View {
         let crowned = result.w.contains(name)
-        return HStack(spacing: Theme.Space.s) {
-            Button { crown(name) } label: {
-                Image(systemName: crowned ? "crown.fill" : "crown")
-                    .font(.system(size: 20))
-                    .foregroundStyle(crowned ? Theme.gold : Theme.muted)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        // at the largest text sizes the points drop under a name they would squeeze
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(RowLayout(minLabel: .infinity)) : AnyLayout(HStackLayout(spacing: Theme.Space.s))
+        return layout {
+            HStack(spacing: Theme.Space.s) {
+                Button { crown(name) } label: {
+                    Image(systemName: crowned ? "crown.fill" : "crown")
+                        .font(.system(size: 20))
+                        .foregroundStyle(crowned ? Theme.gold : Theme.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t("winnerOf", ["n": name]))
+                .accessibilityAddTraits(crowned ? .isSelected : [])
+                WholeWords(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(t("winnerOf", ["n": name]))
-            .accessibilityAddTraits(crowned ? .isSelected : [])
-            Text(name).font(.text(17).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
-            ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
-            TextField(t("ptsShort"), text: Binding(get: { points[name] ?? "" }, set: { points[name] = $0; readPoints() }))
-                .keyboardType(.numbersAndPunctuation)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 70)
-                .fairField()
+            HStack(spacing: Theme.Space.s) {
+                ScorePadButton(gameID: gameID, player: name) { points[name] = "\($0)"; readPoints() }
+                TextField(t("ptsShort"), text: Binding(get: { points[name] ?? "" }, set: { points[name] = $0; readPoints() }))
+                    .keyboardType(.numbersAndPunctuation)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: large ? 150 : 70)
+                    .fairField()
+            }
         }
         .padding(.horizontal, Theme.Space.m)
         .padding(.vertical, Theme.Space.xs)
@@ -212,9 +222,11 @@ struct PodiumStandings: View {
     /// One height for the row of buttons under the table, whether a medal, a letter or an icon is in it (owner 2026-12-19).
     private static let row: CGFloat = 24
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     let show: (PodiumSheet) -> Void
     @State private var celebration = 0
     @State private var rule = false
+    private var large: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         // the podium ranks the current quarter; titles count every game
@@ -269,20 +281,24 @@ struct PodiumStandings: View {
                         }
                     }
                 } }
-                HStack(spacing: Theme.Space.s) {
-                    Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") }.frame(height: Self.row) }
+                // at the largest text sizes one under the other, each as high as its word
+                let row = large ? nil : Self.row
+                let buttons = large ? AnyLayout(VStackLayout(spacing: Theme.Space.s)) : AnyLayout(HStackLayout(spacing: Theme.Space.s))
+                buttons {
+                    Button { show(.allTitles) } label: { Label { Text(t("achAll")) } icon: { Medal(id: "legend") }.frame(height: row) }
                     // how the podium counts, only when asked
-                    Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)).frame(height: Self.row) }
+                    Button { rule = true } label: { Image(systemName: "info").font(.system(size: 16, weight: .bold)).frame(height: row) }
                         .accessibilityLabel(t("podiumHow"))
                         .accessibilityIdentifier("podiumHow")
                         .popover(isPresented: $rule) {
-                            Text(t("podiumRule") + "\n\n" + t("seasonRule")).font(.text(15)).foregroundStyle(Theme.text)
+                            WholeWords(t("podiumRule") + "\n\n" + t("seasonRule")).font(.text(15)).foregroundStyle(Theme.text)
                                 .fixedSize(horizontal: false, vertical: true).padding(16).frame(width: 300)
+                                .modifier(LargeTextScroll())
                                 .presentationCompactAdaptation(.popover)
                                 .presentationBackground(Theme.surface)
                         }
                     // a friend's results as a QR code (#35, U14), in the same row (owner 2026-12-19)
-                    Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder").frame(height: Self.row) }
+                    Button { model.scanning = true } label: { Label(t("scan"), systemImage: "qrcode.viewfinder").frame(height: row) }
                         .accessibilityIdentifier("podiumScan")
                 }
                 .buttonStyle(StallButtonStyle())
@@ -302,7 +318,8 @@ struct PodiumStandings: View {
         if !past.isEmpty {
             Text(t("pastSeasons")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.text).halo()
                 .padding(.top, Theme.Space.m)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible())], spacing: Theme.Space.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: large ? 1 : 2),
+                      spacing: Theme.Space.s) {
                 ForEach(past, id: \.season) { entry in
                     Panel {
                         VStack(spacing: 6) {
@@ -327,8 +344,10 @@ struct PodiumStandings: View {
         VStack(spacing: 3) {
             // one size for all three names; a long one ends in "…"
             Text(name ?? " ").font(.text(12.5).weight(.bold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+                .minimumScaleFactor(large ? 0.3 : 1)
             Text("\(place)")
                 .font(.fair(19))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)
                 .frame(height: [46, 36, 28][place - 1])
@@ -353,13 +372,14 @@ struct PodiumStandings: View {
                 if place == 1 {
                     Image(systemName: "crown.fill").foregroundStyle(Theme.gold).font(.system(size: 26)).accessibilityHidden(true)
                 }
-                Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.6)
                 HStack(spacing: 2) { ForEach(shown(s.name, titles), id: \.self) { Medal(id: $0, size: 20) } }
                 Text("\(percent(s.score)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
-                    .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.7)
             }
             Text("\(place)")
                 .font(.fair(30))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // the stand has one size
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)
                 .frame(height: [110, 80, 60][place - 1])
@@ -374,23 +394,43 @@ struct PodiumStandings: View {
     }
 
     private func tableRow(_ cells: [String], header: Bool = false, titles: [String] = []) -> some View {
-        HStack(spacing: 6) {
-            Text(cells[0]).frame(width: 22, alignment: .leading)
-            HStack(spacing: 3) {
-                Text(cells[1]).lineLimit(1)
-                ForEach(titles, id: \.self) { Medal(id: $0, size: 16) }
+        // at the largest text sizes the numbers stand under the name
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            HStack(spacing: 6) {
+                Text(cells[0]).frame(width: 22, alignment: .leading)
+                let medals = ForEach(titles, id: \.self) { Medal(id: $0, size: 16) }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) {
+                        ZStack(alignment: .leading) {
+                            // it fits if the name does at its smallest here
+                            if !large { Text(cells[1]).font(.text(10.5)).fixedSize().hidden() }
+                            Text(cells[1]).lineLimit(large ? 2 : 1).frame(idealWidth: 1)
+                        }
+                        medals
+                    }
+                    // a long name has the line to itself, its medals under it
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(cells[1]).minimumScaleFactor(0.3)
+                        HStack(spacing: 3) { medals }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if cells.count > 2 {
-                ForEach(2..<cells.count, id: \.self) { i in
-                    Text(cells[i]).frame(width: i == 2 ? 62 : 40, alignment: .trailing).fontWeight(i == 2 && !header ? .bold : .regular)
+                HStack(spacing: 6) {
+                    ForEach(2..<cells.count, id: \.self) { i in
+                        Text(cells[i]).frame(width: large ? nil : i == 2 ? 62 : 40, alignment: .trailing)
+                            .frame(maxWidth: large ? .infinity : nil, alignment: .trailing)
+                            .fontWeight(i == 2 && !header ? .bold : .regular)
+                    }
                 }
             }
         }
         .font(header ? .text(12.5).weight(.bold) : .text(15))
         .foregroundStyle(header ? Theme.muted : Theme.text)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(large ? 0.3 : 0.7)
         .padding(.horizontal, 12)
         .padding(.vertical, header ? 6 : 10)
         .contentShape(Rectangle())
@@ -404,6 +444,7 @@ struct PlayerSheet: View {
     @Environment(\.dismiss) private var dismiss
     let name: String
     let show: (PodiumSheet) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var newName = ""
     @State private var deleteArmed = false
 
@@ -452,7 +493,8 @@ struct PlayerSheet: View {
             }
             heading(t("renameP"))
             Text(t("renameHint")).font(.text(14)).foregroundStyle(Theme.muted)
-            HStack {
+            let entry = typeSize.row(spacing: Theme.Space.s)
+            entry {
                 TextField(name, text: $newName).fairField().submitLabel(.done).onSubmit(rename)
                 Button(t("renameDo"), action: rename).buttonStyle(StallButtonStyle())
             }
@@ -495,14 +537,16 @@ struct TitleGrid: View {
     let player: Podium.Player?
     let earned: Bool
     let open: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 100), spacing: Theme.Space.m)],
+                  spacing: Theme.Space.m) {
             ForEach(ids, id: \.self) { id in
                 Button { open(id) } label: {
                     VStack(spacing: 4) {
                         Medal(id: id, size: 42, locked: !earned)
-                        Text(t("b_\(id)")).font(.fair(15))
+                        WholeWords(t("b_\(id)")).font(.fair(15))
                             .foregroundStyle(earned ? Theme.text : Theme.muted).multilineTextAlignment(.center)
                         Text(earned ? t("b_\(id)D") : progress(id) ?? t("b_\(id)D"))
                             .font(.text(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
@@ -611,48 +655,56 @@ struct FameSheet: View {
     let leader: (new: String, old: String?)?
     let gained: [(name: String, id: String)]
     let toPodium: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var celebration = 0
 
     var body: some View {
         VStack(spacing: Theme.Space.m) {
             if let leader {
                 Image(systemName: "crown.fill").font(.system(size: 54)).foregroundStyle(Theme.gold)
-                Text(t("newLeadT")).font(.fair(30))
+                WholeWords(t("newLeadT")).font(.fair(30)).multilineTextAlignment(.center)
                 Text(leader.old.map { t("newLead").replacingOccurrences(of: "{a}", with: leader.new)
                     .replacingOccurrences(of: "{b}", with: $0) }
                      ?? t("firstLead").replacingOccurrences(of: "{a}", with: leader.new))
                     .font(.text(18).weight(.semibold)).multilineTextAlignment(.center)
             } else {
-                Text(t("newBadge")).font(.fair(30))
+                WholeWords(t("newBadge")).font(.fair(30)).multilineTextAlignment(.center)
             }
             ForEach(Array(gained.enumerated()), id: \.offset) { _, item in
                 HStack(spacing: 12) {
                     Medal(id: item.id, size: 46)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(item.name).font(.fair(18))
-                        Text(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.redText)
+                        WholeWords(item.name).font(.fair(18))
+                        WholeWords(t("b_\(item.id)")).font(.text(15).weight(.heavy)).foregroundStyle(Theme.redText)
                         Text(t("b_\(item.id)D")).font(.text(13.5)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            HStack(spacing: Theme.Space.s) {
-                Button { dismiss(); toPodium() } label: { Label(t("podium"), systemImage: "crown.fill") }
-                Button(t("hooray")) { dismiss() }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.s) { buttons }
+                VStack(spacing: Theme.Space.s) { buttons }
             }
             .buttonStyle(StallButtonStyle())
         }
         .foregroundStyle(Theme.text)
         .padding(Theme.Space.l)
+        .modifier(LargeTextScroll())
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.surface)
         .overlay { Confetti(trigger: celebration).allowsHitTesting(false) }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationContentInteraction(.scrolls)
         .task {
             celebration += 1
             FairAudio.shared.fanfare()
             FairAudio.shared.fanfare(delay: 0.65)
         }
         .sensoryFeedback(.success, trigger: celebration)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button { dismiss(); toPodium() } label: { Label(t("podium"), systemImage: "crown.fill") }
+        Button(t("hooray")) { dismiss() }
     }
 }

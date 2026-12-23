@@ -1854,6 +1854,23 @@
         }
       }
     },
+    "boxNameL": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name der Box"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name of the box"
+          }
+        }
+      }
+    },
     "boxUnlock": {
       "extractionState": "manual",
       "localizations": {
@@ -2003,6 +2020,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Photograph"
+          }
+        }
+      }
+    },
+    "cardBox": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Box"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Box"
           }
         }
       }
@@ -2591,13 +2625,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigene Karten bilden die Erweiterung „Eigene Karten“ und werden wie jede andere Erweiterung mitgemischt. Ein Bild kannst du nach dem Speichern hinzufügen."
+            "value": "Die Karten einer Box werden wie jede Erweiterung mitgemischt; an und aus schaltest du die Box in deiner Sammlung. Ein Bild kannst du nach dem Speichern hinzufügen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your own cards become the expansion “My cards” and are shuffled in like any other expansion. Add a picture after saving."
+            "value": "The cards of a box are shuffled in like any other expansion; switch the box on or off in your collection. Add a picture after saving."
           }
         }
       }
@@ -3282,6 +3316,23 @@
         }
       }
     },
+    "extraBoxes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan- & eigene Boxen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan & own boxes"
+          }
+        }
+      }
+    },
     "fast": {
       "extractionState": "manual",
       "localizations": {
@@ -3486,6 +3537,74 @@
         }
       }
     },
+    "genHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide machen ein Bild deiner Karte. Der neue ist für den Computer gemacht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both make a picture of your card. The new one is made for computers."
+          }
+        }
+      }
+    },
+    "genNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Generator ↗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New generator ↗"
+          }
+        }
+      }
+    },
+    "genOld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klassischer Generator ↗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic generator ↗"
+          }
+        }
+      }
+    },
+    "genT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Bild gestalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design with a picture"
+          }
+        }
+      }
+    },
     "generalT": {
       "extractionState": "manual",
       "localizations": {
@@ -3499,23 +3618,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "General"
-          }
-        }
-      }
-    },
-    "generator": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karten gestalten mit dem Dominion Card Generator ↗"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Design cards in the Dominion Card Generator ↗"
           }
         }
       }
@@ -3788,6 +3890,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "updated"
+          }
+        }
+      }
+    },
+    "importCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose files"
+          }
+        }
+      }
+    },
+    "importCardsHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder aus beiden Generatoren. Nimmst du vom neuen auch die „Editable files“ dazu, sind Name, Kosten, Typen und Text schon ausgefüllt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures from both generators. Add the new generator's “Editable files” and name, cost, types and text are filled in."
+          }
+        }
+      }
+    },
+    "importCardsT": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertige Karten hereinholen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring in finished cards"
           }
         }
       }
@@ -4315,6 +4468,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Live scan"
+          }
+        }
+      }
+    },
+    "makeHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der App erstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create in the app"
           }
         }
       }
@@ -5713,6 +5883,23 @@
         }
       }
     },
+    "needBox": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte gib der Box einen Namen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please give the box a name."
+          }
+        }
+      }
+    },
     "needName": {
       "extractionState": "manual",
       "localizations": {
@@ -5794,6 +5981,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "New title"
+          }
+        }
+      }
+    },
+    "newBox": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Box"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New box"
           }
         }
       }
@@ -5947,6 +6151,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tick the expansions you own in Settings first."
+          }
+        }
+      }
+    },
+    "noCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesen Dateien ist keine Karte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No card found in these files."
           }
         }
       }

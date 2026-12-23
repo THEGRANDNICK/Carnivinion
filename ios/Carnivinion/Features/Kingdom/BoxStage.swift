@@ -31,7 +31,7 @@ struct BoxStage: View {
                     }
                     .padding(.leading, 6)
                     .padding(.top, -6)
-                    boxGrid
+                    boxGrids
                         // the question is gone from the screen; VoiceOver still says what the tiles are for
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(t("q2m"))
@@ -67,10 +67,22 @@ struct BoxStage: View {
     }
 
     /// Choosing by hand: every owned box as a tile with its emblem and name, two or more a row.
-    private var boxGrid: some View {
+    /// The fan cards and own boxes stand under the printed expansions, apart from them (owner 2026-12-23).
+    private var boxGrids: some View {
+        let extras = model.playableBoxes.filter(CardData.isExtraBox)
+        return VStack(spacing: 0) {
+            boxGrid(model.playableBoxes.filter { !CardData.isExtraBox($0) })
+            if !extras.isEmpty {
+                GroupTitle(title: t("extraBoxes"), small: true)
+                boxGrid(extras)
+            }
+        }
+    }
+
+    private func boxGrid(_ boxes: [String]) -> some View {
         let tile: CGFloat = typeSize.isAccessibilitySize ? 280 : 160
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: tile), spacing: Theme.Space.m)], spacing: Theme.Space.m) {
-            ForEach(model.playableBoxes, id: \.self) { id in
+            ForEach(boxes, id: \.self) { id in
                 let chosen = flow.hit.contains(id)
                 Button { flow.toggleBox(id) } label: {
                     HStack(spacing: 10) {
@@ -324,7 +336,7 @@ enum EmblemTint {
 
     @MainActor private static func rgb(_ box: String) -> (Double, Double, Double)? {
         if let known = rgbs[box] { return known }
-        guard let image = UIImage(named: "emblem-\(box)")?.cgImage, let rgb = disc(of: image) else { return nil }
+        guard let image = UIImage(named: Emblem.asset(box))?.cgImage, let rgb = disc(of: image) else { return nil }
         rgbs[box] = rgb
         return rgb
     }

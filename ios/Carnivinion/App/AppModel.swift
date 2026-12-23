@@ -232,7 +232,15 @@ final class AppModel {
         } else {
             settings.custom.append(card)
         }
-        settings.owned.insert("custom")
+        settings.owned.insert(card.boxID)
+    }
+
+    /// The box a typed name means: one there already, whatever its capitals, else a new one (web `namedBox`).
+    func box(named name: String) -> String? {
+        let same = { (other: String?) in other?.lowercased() == name.lowercased() }
+        if Self.customBoxName.contains(where: same) { return nil }
+        if same("fan") || data.boxes.first(where: { $0.id == "fan" })?.n.contains(where: same) ?? false { return "fan" }
+        return settings.custom.first { same($0.b) }?.b ?? name
     }
 
     func deleteCustom(_ id: String) { settings.custom.removeAll { $0.id == id } }

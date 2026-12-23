@@ -153,7 +153,8 @@ struct SettingsView: View {
                     : AnyLayout(HStackLayout(spacing: Theme.Space.s))
                 layout {
                     Button(t("selectAll")) {
-                        model.settings.owned = Set(model.data.boxes.map(\.id))
+                        // the fan cards are unofficial: only by their own switch
+                        model.settings.owned.formUnion(model.data.boxes.map(\.id).filter { $0 != "fan" })
                         model.settings.promos = []   // none named: all of them
                     }
                         .buttonStyle(StallButtonStyle())
@@ -161,8 +162,13 @@ struct SettingsView: View {
                     Button(t("selectNone")) { model.settings.owned = [] }.buttonStyle(StallButtonStyle())
                 }
             }
-            ForEach(model.data.boxes.filter { $0.id != "promo" }) { box in boxRow(box) }
+            ForEach(model.data.boxes.filter { $0.id != "promo" && !CardData.isExtraBox($0.id) }) { box in boxRow(box) }
             promos
+        }
+        .boxSheets()
+        GroupTitle(title: t("extraBoxes"), small: true)
+        Panel {
+            ForEach(model.data.boxes.filter { CardData.isExtraBox($0.id) }) { box in boxRow(box) }
         }
         .boxSheets()
     }

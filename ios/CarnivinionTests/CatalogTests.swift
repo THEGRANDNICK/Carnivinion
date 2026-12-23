@@ -100,6 +100,39 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(engine.box(of: "custom:a"), "custom")
     }
 
+    func testOwnCardsLieInTheirBoxes() throws {
+        let mine = data.adding([CustomCard(id: "a", n: "Brunnen", c: "4", t: ["Action"], d: ""),
+                                CustomCard(id: "b", n: "Hof", c: "4", t: ["Action"], d: "", b: "Nick's Box/1"),
+                                CustomCard(id: "c", n: "Tor", c: "4", t: ["Action"], d: "", b: "fan"),
+                                CustomCard(id: "d", n: "Turm", c: "4", t: ["Action"], d: "", b: "Nick's Box/1")],
+                               boxName: ["My cards", "Eigene Karten"])
+        XCTAssertEqual(mine.boxes.map(\.id).suffix(3), ["fan", "custom", "own:Nick's%20Box%2F1"])   // as the website writes it
+        XCTAssertEqual(mine.boxes.last?.n, ["Nick's Box/1", "Nick's Box/1"])
+        XCTAssertEqual(mine.cardKeys(inBox: "own:Nick's%20Box%2F1"), ["custom:b", "custom:d"])
+        XCTAssertEqual(mine.cardKeys(inBox: "fan"), ["Archivist (Fan)", "custom:c"])
+        // added again without it, the fan box has only its printed card
+        XCTAssertEqual(mine.adding([CustomCard(id: "a", n: "Brunnen", c: "4", t: ["Action"], d: "")], boxName: []).cardKeys(inBox: "fan"),
+                       ["Archivist (Fan)"])
+
+        // a shared code means the same to someone without these cards, the newest expansion's cards too
+        let kingdom = Kingdom(boxes: ["arcana", "own:Nick's%20Box%2F1"], supply: ["Village", "Bourg", "custom:b"], landscapes: [])
+        let there = try XCTUnwrap(ShareCode(data: data).decode(ShareCode(data: mine).encode(kingdom)))
+        XCTAssertEqual(there.supply, ["Village", "Bourg"])
+        XCTAssertEqual(there.boxes, ["arcana"])
+    }
+
+    func testSavingIntoANamedBoxOwnsIt() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(data: data, directory: dir)
+        model.saveCustom(CustomCard(id: "x1", n: "Brunnen", c: "4", t: ["Action"], d: "", b: model.box(named: "Spieleabend")))
+        XCTAssertEqual(model.playableBoxes, ["dominion", "own:Spieleabend"])
+        XCTAssertEqual(model.boxName("own:Spieleabend"), "Spieleabend")
+        XCTAssertEqual(model.box(named: "spieleabend"), "Spieleabend")
+        XCTAssertEqual(model.box(named: "fan-karten"), "fan")
+        XCTAssertNil(model.box(named: "Eigene Karten"))
+    }
+
     func testCustomCardsReadTheWebFile() throws {
         let web = #"[{"id":"c1","n":"Brunnen","c":5,"t":["Action"],"d":"Text"},{"id":"c2","n":"Hof","c":"3","t":["Victory"],"d":""}]"#
         let cards = try JSONDecoder().decode([CustomCard].self, from: Data(web.utf8))

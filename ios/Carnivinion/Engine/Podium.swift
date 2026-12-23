@@ -201,7 +201,7 @@ enum Podium {
                 all[name] = player
             }
         }
-        let boxes = owned.filter { $0 != "promo" && $0 != "custom" }
+        let boxes = owned.filter { $0 != "promo" && !CardData.isExtraBox($0) }
         for name in all.keys { all[name]?.finish(boxes: boxes) }
         // titles only the best can hold
         if let high = all.values.compactMap(\.best).max() {

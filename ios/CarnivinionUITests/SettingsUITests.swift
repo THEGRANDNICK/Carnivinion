@@ -96,6 +96,49 @@ final class SettingsUITests: XCTestCase {
         keep("s-2c-info")
     }
 
+    /// A new card: where it comes from, then its form with a new box; saved, its box stands apart from the expansions (#146).
+    func testNewCardIntoANewBox() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        app.buttons["tab-settings"].tap()
+        XCTAssertTrue(app.buttons["group-coll"].waitForExistence(timeout: 10))
+        _ = show("cards", in: app, after: app.buttons["group-coll"])
+        let button = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
+        XCTAssertTrue(app.buttons["newCard"].waitForExistence(timeout: 5))
+        app.buttons["newCard"].tap()
+        XCTAssertTrue(app.buttons["makeHere"].waitForExistence(timeout: 5))
+        sleep(1)
+        keep("card-new")
+        app.buttons["makeHere"].tap()
+        let newBox = button(["＋ Neue Box", "＋ New box"])
+        XCTAssertTrue(newBox.waitForExistence(timeout: 5))
+        newBox.tap()
+        let name = app.textFields.matching(NSPredicate(format: "placeholderValue IN %@", ["Name der Box", "Name of the box"])).firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Spieleabend")
+        app.textFields["Name"].firstMatch.tap()
+        app.typeText("Mondtor")
+        sleep(1)
+        keep("card-form")
+        app.swipeUp()   // the keyboard goes too
+        button(["Karte speichern", "Save card"]).tap()
+        XCTAssertTrue(app.staticTexts["Mondtor"].firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        keep("card-saved")
+        button(["Schließen", "Close"]).tap()
+        sleep(1)
+        _ = show("coll", in: app, after: app.buttons["group-cards"])
+        app.swipeUp()
+        app.swipeUp()
+        sleep(1)
+        keep("s-1-extra-boxes")
+        app.buttons["tab-kingdom"].tap()
+        sleep(1)
+        keep("extra-boxes")
+    }
+
     /// "All cards" switches from the list to the pictures and back.
     func testCatalogSwitchesToPictures() throws {
         let app = XCUIApplication()

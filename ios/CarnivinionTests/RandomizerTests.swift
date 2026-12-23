@@ -28,7 +28,7 @@ final class RandomizerTests: XCTestCase {
 
     func testCardDataLoads() {
         XCTAssertGreaterThan(data.cards.count, 800)
-        XCTAssertEqual(data.boxes.count, 19)
+        XCTAssertEqual(data.boxes.count, 20)
         XCTAssertGreaterThan(data.official.count, 200)
         XCTAssertTrue(data.official.contains { $0.colony })
     }
@@ -40,7 +40,13 @@ final class RandomizerTests: XCTestCase {
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 11)
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 6)   // Witch's Tower, Herb Garden, the three Studies and Cart
         XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 7)
-        XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
+        XCTAssertEqual(data.boxes.map(\.id).suffix(2), ["arcana", "fan"])   // after the others: share codes number boxes by place
+    }
+
+    func testFanCardsAreDealtOnlyWhenChosen() {
+        XCTAssertTrue(engine().boxCards("fan").isEmpty)
+        XCTAssertEqual(engine { $0.owned = ["fan"] }.boxCards("fan"), ["Archivist (Fan)"])
+        XCTAssertEqual(data.cards["Archivist (Fan)"]?.q, 4)   // after the cards codes already shared know
     }
 
     func testEveryBoxCardExists() {

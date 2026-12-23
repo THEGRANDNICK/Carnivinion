@@ -225,7 +225,8 @@ struct CardWidgetView: View {
             .accessibilityLabel(card.name)
     }
 
-    @ViewBuilder private func emblem(_ box: String, size: CGFloat = 56) -> some View {
+    @ViewBuilder private func emblem(_ id: String, size: CGFloat = 56) -> some View {
+        let box = id.hasPrefix("own:") ? "custom" : id   // the own boxes share one emblem
         if let folder = CardWidgetDeck.pictures, let own = UIImage(contentsOfFile: CardWidgetDeck.emblemFile(box, in: folder).path) {
             // the emblem the app draws from the player's box pictures, as on the table
             Image(uiImage: own).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)

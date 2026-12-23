@@ -92,7 +92,7 @@ struct Settings: Codable, Equatable {
     var sync = SyncState()
     /// Kingdoms kept by name, apart from the history (web `ST.favorites`).
     var favorites: [Favorite] = []
-    /// The players' own cards (web `ST.custom`), dealt as the box "custom".
+    /// The players' own cards (web `ST.custom`), dealt with their boxes.
     var custom: [CustomCard] = []
     /// The kingdom of the day and the ones already shown (#88).
     var daily = DailyKingdom()

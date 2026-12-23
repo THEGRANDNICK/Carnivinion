@@ -52,7 +52,7 @@ final class TableSession {
     /// Without the own cards: they exist on one phone only and would shift the numbers of the others.
     private var codes: ShareCode {
         ShareCode(cards: model.data.cards.keys.filter { !$0.hasPrefix("custom:") },
-                  boxes: model.data.boxes.map(\.id).filter { $0 != "custom" }) { [data = model.data] in data.cards[$0]?.q ?? 0 }
+                  boxes: model.data.boxes.map(\.id).filter { !CardData.isOwnBox($0) }) { [data = model.data] in data.cards[$0]?.q ?? 0 }
     }
 
     /// Nil also for a kingdom with cards only a newer app knows: a table with a card missing is not the same one.

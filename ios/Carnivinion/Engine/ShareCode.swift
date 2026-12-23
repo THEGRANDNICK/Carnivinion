@@ -15,7 +15,7 @@ struct ShareCode {
         self.boxes = boxes
     }
 
-    init(data: CardData) { self.init(cards: data.cards.keys, boxes: data.boxes.map(\.id)) { data.cards[$0]?.q ?? 0 } }
+    init(data: CardData) { self.init(cards: data.cards.keys, boxes: data.boxes.map(\.id).filter { !CardData.isOwnBox($0) }) { data.cards[$0]?.q ?? 0 } }
 
     private static let bits = 11
 

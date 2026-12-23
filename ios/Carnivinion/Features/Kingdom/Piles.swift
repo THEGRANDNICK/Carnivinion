@@ -97,9 +97,11 @@ struct PileCard: View {
 
     private var name: String { pile.name.map { t($0) } ?? model.cardName(pile.card) }
 
+    private var typeSizeOnCard: CGFloat { min(15.2, max(9.6, width * 0.115)) }
+
     private func typeLine(_ text: String) -> some View {
         Text(text)
-            .font(.text(min(15.2, max(9.6, width * 0.115)), relativeTo: .caption).weight(.heavy))
+            .font(.text(typeSizeOnCard, relativeTo: .caption).weight(.heavy))
             .minimumScaleFactor(0.2)
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.ink)
@@ -109,6 +111,11 @@ struct PileCard: View {
         let band = Theme.band(types)
         let coin = min(32, max(20, width * 0.24))
         let room = card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4
+        // a type that would have to shrink a lot beside the cost stands above it, over the card's whole width (web `.ptype.long`)
+        let longest = types.map { model.typeName($0).count }.max() ?? 0
+        let word = CGFloat(longest) * 0.54 * typeSizeOnCard * 0.8   // its width at four fifths of its size
+        let trailing = width - 2 * room < word && room > coin * 1.5 ? coin : room   // two badges: up to the count on the right
+        let above = card != nil && width - room - trailing < word
         let shape = RoundedRectangle(cornerRadius: 6)
         // a single word cannot wrap away from the lock, so it shrinks; the largest text sizes keep their size
         let lockRoom = lock != .none && name.lineWords.count == 1 && !typeSize.isAccessibilitySize ? lockSize * 2 / 3 : 0
@@ -150,10 +157,12 @@ struct PileCard: View {
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
                     // on the pile's fixed cream; smaller on a low landscape card where the text needs the room
-                    Emblem(box: box, size: width * (wide && (typeSize > .large || width < 200) ? 0.28 : 0.44), tint: Theme.ink)
+                    let share = wide && (typeSize > .large || width < 200) ? 0.28 : above ? (types.count > 2 ? 0.28 : 0.36) : 0.44
+                    Emblem(box: box, size: width * share, tint: Theme.ink)
                         .opacity(0.9)
                 } else {
-                    BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
+                    let side = width * (above ? 0.4 : 0.62)
+                    BaseSymbol(tag: pile.card).frame(width: side, height: side)
                         .frame(maxHeight: .infinity).clipped()   // a rare wide pile: kept inside its art box
                 }
             }
@@ -170,21 +179,23 @@ struct PileCard: View {
             }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 // as much room on both sides as the cost badge takes (coin, debt, potion), so the types stay centred beside it
-                .padding(.leading, room)
-                // a wide badge (coin and debt) leaves no middle: then up to the count and the box's symbol on the right
-                .padding(.trailing, width - 2 * room < width * 0.15 ? coin : room)
-                .padding(.vertical, 4)
+                .padding(.leading, above ? 3 : room)
+                .padding(.trailing, above ? 3 : trailing)
+                .padding(.top, 4)
+                .padding(.bottom, above ? coin + 3 : 4)
                 .frame(maxWidth: .infinity, minHeight: height * 0.15)
-                .overlay(alignment: .trailing) {
+                .overlay(alignment: above ? .bottomTrailing : .trailing) {
                     // the box's symbol on the right of the type line, as on a printed card's corner, off the art
                     // (owner and design review 2026-12-19); only over the player's own pictures, where the art is no emblem
                     // like the roof's sign: light box colour with a dark rim; centred in the line with room above and below
                     if picture(card) != nil, let box = model.data.boxID(of: pile.card), Emblem.symbol(box, assets) != nil {
                         Emblem(box: box, size: min(coin * 0.8, height * 0.12), wash: 0.6)
-                            .padding(.trailing, 6)
+                            .padding(.trailing, above ? 20 : 6)   // under the types: beside the coin, clear of the count
+                            .padding(.bottom, above ? 4 : 0)
                             .allowsHitTesting(false)
                     }
                 }
+                .layoutPriority(above ? 1 : 0)   // the art gives way, not the size of the types
         }
         .frame(width: width, height: height)
         // no clipping of the card: the paper is a rounded shape, the band rounds its own top corners and the picture
@@ -438,9 +449,11 @@ struct BaseSymbol: View {
             context.stroke(disc, with: .color(Theme.woodDark), lineWidth: 1.5)
             context.stroke(Path(ellipseIn: CGRect(x: 6.5, y: 6.5, width: 27, height: 27)), with: .color(.black.opacity(0.25)),
                 lineWidth: 1.2)
-            context.draw(Text(value).font(.fair(19)).foregroundColor(ink), at: CGPoint(x: 20, y: 21))
+            context.draw(Text(value).font(Figures.fair(19)).foregroundColor(ink),
+                         at: CGPoint(x: 20, y: 20 - 19 * Figures.fairDrop))
         case "vp":
             context.scaleBy(x: 40 / 44, y: 40 / 44)
+            context.translateBy(x: 2, y: -1)   // the shield (4…36 × 4…42) in the middle of the square
             var shield = Path()
             shield.move(to: CGPoint(x: 4, y: 4))
             shield.addLine(to: CGPoint(x: 36, y: 4))
@@ -450,7 +463,10 @@ struct BaseSymbol: View {
             shield.closeSubpath()
             context.fill(shield, with: .color(colour))
             context.stroke(shield, with: .color(ink), lineWidth: 1.5)
-            context.draw(Text(value).font(.fair(value.count > 1 ? 15 : 19)).foregroundColor(.white), at: CGPoint(x: 20, y: 22))
+            let size: CGFloat = value.count > 1 ? 15 : 19
+            // a little above the shield's middle: its point carries little weight
+            context.draw(Text(value).font(Figures.fair(size)).foregroundColor(.white),
+                         at: CGPoint(x: 20, y: 21 - size * Figures.fairDrop))
         case "pot":
             // the same flask as beside the cost, in the token's 40 pt square
             let flask = FlaskShape().path(in: CGRect(x: 8, y: 3, width: 24, height: 35))
@@ -464,6 +480,7 @@ struct BaseSymbol: View {
             context.stroke(Path(roundedRect: CGRect(x: 3, y: 9, width: 34, height: 22), cornerRadius: 3),
                 with: .color(Theme.woodDark), lineWidth: 1.5)
         case "tok":
+            context.translateBy(x: 0, y: -3)
             context.fill(Path(ellipseIn: CGRect(x: 7, y: 24, width: 26, height: 10)), with: .color(Color(hex: 0xA8791A)))
             context.fill(Path(CGRect(x: 7, y: 17, width: 26, height: 12)), with: .color(Color(hex: 0xC9912A)))
             let top = Path(ellipseIn: CGRect(x: 7, y: 12, width: 26, height: 10))
@@ -481,6 +498,7 @@ struct BaseSymbol: View {
                 $0.addLines([CGPoint(x: 21, y: 14), CGPoint(x: 26, y: 20), CGPoint(x: 21,
                     y: 26)]) }, with: .color(Theme.gold), lineWidth: 1.6)
         case "trash":
+            context.translateBy(x: 0, y: -4)
             var bin = Path()
             bin.addLines([CGPoint(x: 9, y: 12), CGPoint(x: 31, y: 12), CGPoint(x: 29, y: 36), CGPoint(x: 11, y: 36)])
             bin.closeSubpath()
@@ -516,8 +534,7 @@ struct CostCoin: View {
     var body: some View {
         HStack(spacing: 1) {
             if Self.showsCoin(card) {
-                Text(card.c ?? "")
-                    .font(.text(size * 0.52, relativeTo: .subheadline).weight(.heavy))
+                Figures(text: card.c ?? "", size: size * 0.52, relativeTo: .subheadline)
                     .foregroundStyle(Theme.goldInk)
                     .frame(minWidth: size, minHeight: size)
                     .background(Circle().fill(Self.gold(size: size)))
@@ -529,8 +546,7 @@ struct CostCoin: View {
                     .background(BakedShadow(corner: size / 2, opacity: 0.25, radius: 1.5, y: 2))
             }
             if let debt = card.dc {
-                Text("\(debt)")
-                    .font(.text(size * 0.52, relativeTo: .subheadline).weight(.heavy))
+                Figures(text: "\(debt)", size: size * 0.52, relativeTo: .subheadline)
                     .foregroundStyle(.white)
                     .frame(width: size, height: size)
                     .background(Hexagon().fill(Color(hex: 0xB5462F)))
@@ -558,8 +574,7 @@ struct PileCount: View {
     let count: Int
 
     var body: some View {
-        Text("\(count)")
-            .font(.text(12.8, relativeTo: .caption).weight(.heavy).monospacedDigit())
+        Figures(text: "\(count)", size: 12.8, relativeTo: .caption)
             .foregroundStyle(Color(hex: 0xFFF3DF))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // a badge on a card of one size: larger it covers the card's types
             .frame(minWidth: 28, minHeight: 28)

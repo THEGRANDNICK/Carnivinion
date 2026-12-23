@@ -20,6 +20,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **The background stands still** on every tab while scrolling; only the clouds, birds and the windmill move. Device check: switch between the tabs after scrolling, nothing jumps.
 - **Box picker:** Go deals at once without asking who won; a tap on an emblem ticks the box; the question and its hint are gone and the game mode sign sits top right, so the boxes start high up. A ticked tile stays see-through.
 - **Sort button:** the cost order shows a gold coin instead of a dollar sign.
+- **Splash screen:** the crown and the name are centred together, and the version with "(beta)" stands small at the bottom. Device check: the launch screen may show the crown at its old place once until iOS refreshes its cache.
 - **Still background:** the fairground no longer moves when the phone is tilted.
 - **Podium:** the buttons under the table (all titles, the rule, scan) are one height.
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.

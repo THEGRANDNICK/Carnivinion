@@ -31,7 +31,7 @@ struct PackProgress: Equatable {
         let full = arrived || done || packs[index].state == .saving
         packs[index].loaded = full ? packs[index].size : min(packs[index].size, max(packs[index].loaded, bytes))
         packs[index].current = full ? packs[index].size : min(packs[index].size, bytes)
-        packs[index].state = done ? .done : full ? .saving : packs[index].loaded > 0 ? .loading : .waiting
+        packs[index].state = done ? .done : full ? .saving : packs[index].current > 0 ? .loading : .waiting
     }
 
     var done: Int { packs.filter { $0.state == .done }.count }

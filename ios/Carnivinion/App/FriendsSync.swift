@@ -262,19 +262,25 @@ final class FriendsSync {
     // MARK: picture pack
 
     /// `raw`: the file itself, from the host that can send the rest of an interrupted download (`PackDownloads.fallback`).
-    private func request(_ path: String, repo: String, raw: Bool = false) throws -> URLRequest {
+    nonisolated static func request(_ path: String, repo: String, token: String?, raw: Bool = false) throws -> URLRequest {
         // each part of the path encoded on its own, so a name with a space, ? or # stays one file
         let path = path.split(separator: "/").map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "" }
             .joined(separator: "/")
-        guard let token = Self.token, let url = URL(string: raw ? "https://raw.githubusercontent.com/\(repo)/HEAD/\(path)"
+        guard let token, let url = URL(string: raw ? "https://raw.githubusercontent.com/\(repo)/HEAD/\(path)"
                   : "https://api.github.com/repos/\(repo)/contents/\(path)") else {
             throw URLError(.userAuthenticationRequired)
         }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(raw ? "application/vnd.github.raw" : "application/vnd.github+json", forHTTPHeaderField: "Accept")
+        // iOS asks for packed answers by itself; for those the raw host sends the whole file again instead of the rest
+        if raw { request.setValue("identity", forHTTPHeaderField: "Accept-Encoding") }
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         return request
+    }
+
+    private func request(_ path: String, repo: String, raw: Bool = false) throws -> URLRequest {
+        try Self.request(path, repo: repo, token: Self.token, raw: raw)
     }
 
     /// Lists "assets" and keeps the files not loaded yet that fit the collection (web `assetCheck`). False when GitHub refused.

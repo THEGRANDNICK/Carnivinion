@@ -19,6 +19,8 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     private var failed = false
     /// Files moved into `folder` whose download has not reported its end yet.
     private var landed: Set<String> = []
+    /// The player stopped the load: nothing is tried again.
+    private var stopped = false
     /// How often each file was tried again in this load.
     private var tries: [String: Int] = [:]
     private var callers: [CheckedContinuation<Bool, Never>] = []
@@ -38,11 +40,19 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
 
     /// Downloads the files not waiting or loading yet, and returns once none is loading any more: true when all arrived.
     @MainActor func load(_ files: [Item]) async -> Bool {
-        let old = await session.allTasks   // downloads from before, also from before the app was ended
-        running = Set(old.filter { $0.state == .running || $0.state == .suspended }.compactMap(\.taskDescription))
+        // downloads from before, also from before the app was ended; those of an older version cannot go on after an
+        // interruption, so they are loaded anew
+        var old = await session.allTasks.filter { $0.state == .running || $0.state == .suspended }
+        for task in old where task.originalRequest?.value(forHTTPHeaderField: "Accept-Encoding") != "identity" {
+            task.taskDescription = nil   // its end is nobody's news
+            task.cancel()
+        }
+        old.removeAll { $0.taskDescription == nil }
+        running.formUnion(old.compactMap(\.taskDescription))
         let done = Set(Self.waiting().map { Self.describe($0.sha, $0.file.lastPathComponent) })
         failed = false
         tries = [:]
+        stopped = false
         for task in old { if let key = task.taskDescription, task.countOfBytesReceived > 0 { written[key] = task.countOfBytesReceived } }
         for file in files {
             let key = Self.describe(file.sha, file.name)
@@ -71,9 +81,15 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
 
     static func describe(_ sha: String, _ name: String) -> String { sha + "/" + name }
 
+    /// Stops every download; files that have arrived stay and are still imported, and the next load gets only the rest.
+    @MainActor func stop() {
+        stopped = true
+        session.getAllTasks { $0.forEach { $0.cancel() } }
+    }
+
     /// Stops every download and forgets the files waiting (sync turned off: the token must not be used any more).
     @MainActor func cancel() {
-        session.getAllTasks { $0.forEach { $0.cancel() } }
+        stop()
         try? FileManager.default.removeItem(at: Self.folder)
     }
 
@@ -114,12 +130,14 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        let key = task.taskDescription ?? ""
+        guard let key = task.taskDescription else { return }
         if landed.remove(key) == nil {
             if let next = again(task, error as? URLError) {
                 next.taskDescription = key
                 next.countOfBytesClientExpectsToReceive = task.countOfBytesClientExpectsToReceive
                 next.resume()
+                running.insert(key)
+                if callers.isEmpty { MainActor.assumeIsolated { idle?() } }   // after a force quit: shown like any load
                 return
             }
             failed = true
@@ -133,14 +151,28 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         callers = []
     }
 
-    /// A new download for one that ended without its file, at most three times: from where it stopped if iOS can (#131).
+    enum Next: Equatable { case rest(Data), same, other(URLRequest), giveUp }
+
+    /// What follows a download that ended without its file, at most three times (#131): the rest of it if iOS kept the
+    /// beginning, the same address after a broken connection, the API after an answer that was not the file.
+    static func next(after error: URLError?, tries: Int, request: URLRequest) -> Next {
+        guard tries < 3 else { return .giveUp }
+        guard let error else { return fallback(request).map(Next.other) ?? .giveUp }
+        // cancelled without a reason: the player did; with one: iOS did, as after a force quit. Timed out: hours without a network
+        if error.code == .timedOut || (error.code == .cancelled && error.backgroundTaskCancelledReason == nil) { return .giveUp }
+        return error.downloadTaskResumeData.map(Next.rest) ?? .same
+    }
+
     private func again(_ task: URLSessionTask, _ error: URLError?) -> URLSessionDownloadTask? {
-        let key = task.taskDescription ?? ""
-        guard error?.code != .cancelled, tries[key, default: 0] < 3, let request = task.originalRequest else { return nil }
+        guard !stopped, let key = task.taskDescription, let request = task.originalRequest else { return nil }
+        let next = Self.next(after: error, tries: tries[key, default: 0], request: request)
         tries[key, default: 0] += 1
-        if let rest = error?.downloadTaskResumeData { return session.downloadTask(withResumeData: rest) }
-        if error != nil { return session.downloadTask(with: request) }
-        return Self.fallback(request).map { session.downloadTask(with: $0) }   // an answer, but not the file
+        switch next {
+        case .rest(let data): return session.downloadTask(withResumeData: data)
+        case .same: return session.downloadTask(with: request)
+        case .other(let other): return session.downloadTask(with: other)
+        case .giveUp: return nil
+        }
     }
 
     static func complete(_ size: Int, expected: Int64) -> Bool { expected <= 0 || Int64(size) == expected }

@@ -68,12 +68,32 @@ final class PackProgressTests: XCTestCase {
 
     /// Packs come from the host that can go on with an interrupted file; the API is the second try (#131).
     func testPackAddresses() throws {
-        var raw = URLRequest(url: try XCTUnwrap(URL(string: "https://raw.githubusercontent.com/a/b/HEAD/assets/my%20pack.zip")))
-        raw.setValue("Bearer x", forHTTPHeaderField: "Authorization")
+        let raw = try FriendsSync.request("assets/my pack.zip", repo: "a/b", token: "x", raw: true)
+        XCTAssertEqual(raw.url?.absoluteString, "https://raw.githubusercontent.com/a/b/HEAD/assets/my%20pack.zip")
+        // without this the raw host cannot send the rest of a file either
+        XCTAssertEqual(raw.value(forHTTPHeaderField: "Accept-Encoding"), "identity")
         let api = try XCTUnwrap(PackDownloads.fallback(raw))
         XCTAssertEqual(api.url?.absoluteString, "https://api.github.com/repos/a/b/contents/assets/my%20pack.zip")
         XCTAssertEqual(api.value(forHTTPHeaderField: "Authorization"), "Bearer x")
         XCTAssertNil(PackDownloads.fallback(api))   // no third address
+    }
+
+    func testWhatFollowsABrokenDownload() throws {
+        let raw = try FriendsSync.request("assets/a.zip", repo: "a/b", token: "x", raw: true), api = try XCTUnwrap(PackDownloads.fallback(raw))
+        func next(_ error: URLError?, _ tries: Int = 0, _ request: URLRequest? = nil) -> PackDownloads.Next {
+            PackDownloads.next(after: error, tries: tries, request: request ?? raw)
+        }
+        let rest = Data([1, 2]), kept = [NSURLSessionDownloadTaskResumeData: rest]
+        XCTAssertEqual(next(URLError(.networkConnectionLost, userInfo: kept)), .rest(rest))
+        XCTAssertEqual(next(URLError(.networkConnectionLost)), .same)
+        XCTAssertEqual(next(nil), .other(api))   // an answer, but not the file
+        XCTAssertEqual(next(nil, 0, api), .giveUp)
+        XCTAssertEqual(next(URLError(.networkConnectionLost), 3), .giveUp)
+        XCTAssertEqual(next(URLError(.timedOut)), .giveUp)
+        XCTAssertEqual(next(URLError(.cancelled, userInfo: kept)), .giveUp)   // the player's cancel
+        let quit = [NSURLErrorBackgroundTaskCancelledReasonKey: NSURLErrorCancelledReasonUserForceQuitApplication,
+                    NSURLSessionDownloadTaskResumeData: rest] as [String: Any]
+        XCTAssertEqual(next(URLError(.cancelled, userInfo: quit)), .rest(rest))
     }
 
     func testOnlyACompleteFileCounts() {

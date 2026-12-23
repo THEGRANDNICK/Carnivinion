@@ -87,12 +87,7 @@ final class AppModel {
             let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
                                                   manual: picked != nil, exactLandscapes: picked != nil)
             seen = engine.seen
-            // a re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started,
-            // and dealt less than the play time ago (an older one may have been played away from the screen)
-            if let old = currentGame, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil,
-               Date().timeIntervalSince(old.date) < Double(settings.playMin) * 60 {
-                history.removeAll { $0.id == old.id }
-            }
+            dropUnplayed()
             let game = Game(kingdom: kingdom)
             history.insert(game, at: 0)
             trimHistory()
@@ -105,6 +100,18 @@ final class AppModel {
             toast = nil
         }
         return false
+    }
+
+    /// The game whose result is being typed: a friend's new deal (#117) does not take it away.
+    @ObservationIgnored var enteringResult: UUID?
+
+    /// A re-deal replaces the kingdom on the table while nobody played it: no result, no favourite, not started,
+    /// and dealt less than the play time ago (an older one may have been played away from the screen).
+    func dropUnplayed() {
+        if let old = currentGame, old.id != enteringResult, old.result == nil, !old.favorite, old.started == nil, old.syncID == nil,
+           Date().timeIntervalSince(old.date) < Double(settings.playMin) * 60 {
+            history.removeAll { $0.id == old.id }
+        }
     }
 
     func replace(_ card: String, with chosen: String? = nil) {
@@ -175,6 +182,30 @@ final class AppModel {
         history.insert(game, at: 0)
         trimHistory()
         open(game)
+    }
+
+    /// A kingdom from the live SharePlay table (#117), taken as it is so every phone shows the same: into its game `id`
+    /// (a replaced card; this phone's locks stay), or as a new game on the table.
+    func takeShared(_ shared: Kingdom, into id: UUID?) -> Game {
+        var kingdom = shared
+        // a game with a result keeps the cards it was played with
+        if let id, let index = history.firstIndex(where: { $0.id == id && $0.result == nil }) {
+            // own cards are not shared: the others cannot take them off this table
+            let own = { (cards: [String]) in cards.filter { $0.hasPrefix("custom:") } }
+            kingdom.supply += own(history[index].kingdom.supply)
+            kingdom.landscapes += own(history[index].kingdom.landscapes)
+            kingdom.locked = history[index].kingdom.locked.filter { (kingdom.supply + kingdom.landscapes).contains($0) }
+            kingdom.shared = history[index].kingdom.shared
+            history[index].kingdom = kingdom
+            return history[index]
+        }
+        kingdom.shared = true
+        settings.players = kingdom.players
+        let game = Game(kingdom: kingdom)
+        history.insert(game, at: 0)
+        trimHistory()
+        currentGameID = game.id
+        return game
     }
 
     /// "Play this" on a rulebook kingdom (web `data-playoff`): on the table, its cards count as seen.

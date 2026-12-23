@@ -10031,6 +10031,142 @@
         }
       }
     },
+    "spAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gemeinsame Königreich zeigen? Deins bleibt im Verlauf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the shared kingdom? Yours stays in the history."
+          }
+        }
+      }
+    },
+    "spCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} iPhones teilen diesen Tisch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} iPhones share this table."
+          }
+        }
+      }
+    },
+    "spFail": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharePlay ist gerade nicht verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharePlay is not available right now."
+          }
+        }
+      }
+    },
+    "spLeave": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharePlay verlassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave SharePlay"
+          }
+        }
+      }
+    },
+    "spNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Königreich für alle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New kingdom for everyone"
+          }
+        }
+      }
+    },
+    "spStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsam ansehen (SharePlay)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share live (SharePlay)"
+          }
+        }
+      }
+    },
+    "spStartD": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes iPhone mit der App zeigt denselben Tisch. Oder haltet zwei iPhones aneinander."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every iPhone with the app shows the same table. Or hold two iPhones together."
+          }
+        }
+      }
+    },
+    "spYes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show it"
+          }
+        }
+      }
+    },
     "spin": {
       "extractionState": "manual",
       "localizations": {

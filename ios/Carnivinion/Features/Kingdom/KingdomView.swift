@@ -5,6 +5,7 @@ struct KingdomView: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(DrawFlow.self) private var flow
+    @Environment(TableSession.self) private var table
     @State private var shownCard: CardKey?
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
@@ -12,6 +13,8 @@ struct KingdomView: View {
     @State private var askChoice: AskResultSheet.Choice?
     /// The question came from the "Go" in the tab bar: "no" deals the new kingdom at once.
     @State private var askDeal = false
+    /// The game the question is about: a friend may deal a new one meanwhile (SharePlay).
+    @State private var askedGame: UUID?
     @State private var askSure = false
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
@@ -70,6 +73,7 @@ struct KingdomView: View {
             if !flow.busy, flow.asksForResult, sure || flow.goDeals {
                 askDeal = true
                 askSure = sure
+                askedGame = model.currentGameID
                 askResult = true
             } else {
                 go(sure)
@@ -84,7 +88,8 @@ struct KingdomView: View {
         // a small parchment sheet, not a system alert (web `askResult`); the next step waits until it is gone
         .sheet(isPresented: $askResult, onDismiss: {
             switch askChoice {
-            case .result: resultFor = model.currentGameID.map { .result($0) }
+            case .result: resultFor = askedGame.map { .result($0) }
+            case .skip where model.currentGameID != askedGame: break
             case .skip: if askDeal { go(askSure) } else { flow.newRound() }
             case nil: break
             }
@@ -95,7 +100,10 @@ struct KingdomView: View {
         })
         .sheet(item: $resultFor, onDismiss: { if model.fameNews != nil { fame = true } }, content: { sheet in
             if case .result(let id) = sheet {
-                ResultSheet(gameID: id).environment(model).overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+                ResultSheet(gameID: id).environment(model)
+                    .onAppear { model.enteringResult = id }
+                    .onDisappear { model.enteringResult = nil }
+                    .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
             }
         })
         .sheet(isPresented: $sharing) {
@@ -207,6 +215,13 @@ struct KingdomView: View {
             case .kingdom:
                 choices = [
                     FairChoice(id: "share", title: t("share"), enabled: model.currentGame != nil) { shareKingdom() },
+                    table.players > 0
+                        ? FairChoice(id: "sharePlay", title: t("spLeave"), detail: t("spCount", ["n": "\(table.players)"])) {
+                            table.leave()
+                        }
+                        : FairChoice(id: "sharePlay", title: t("spStart"), detail: t("spStartD"), enabled: model.currentGame != nil) {
+                            Task { await table.start() }
+                        },
                     FairChoice(id: "toBoxes", title: t("st2")) { flow.startManual() },
                     FairChoice(id: "toWheel", title: t("toWheel")) { flow.toWheel() }
                 ]

@@ -5,6 +5,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 ## Unreleased
 
 ### New
+- **Share live (SharePlay):** "More" on the table starts it, or hold two iPhones together. Every iPhone with the app shows the same kingdom, and a new deal or a replaced card changes on all of them (#117). Android friends keep using the QR code. Device check: needs two iPhones: start from "More" and by holding them together, replace a card on each, join as a third, leave.
 - **All cards as pictures:** a switch beside "Mine / All" shows the whole card pictures instead of the list. Device check: scroll fast through "All" with every picture pack loaded.
 - **Flip through a pile:** tap the picture in a card's sheet to see the next card of its pile or group: split piles, Knights, Castles, Ruins, Loot, Envious/Deluded, Miserable, the Travellers (Page → Champion), Prizes, Heirlooms and more (#83). Pictures of Loot and Ruins cards are found by their own names.
 - **Haptics:** a long press on a card and on the name at the top is felt like on the rest of the iPhone, the wheel of fortune ticks in the hand as it slows down, and switches and expansion tiles give a clear tap. On Android the website does the same for the wheel, switches and tiles. Device check: how strong the taps feel, and the wheel's ticks at full speed.

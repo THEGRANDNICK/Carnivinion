@@ -146,7 +146,7 @@ struct CardSheet: View {
                 FairAudio.shared.play(.card)
                 withAnimation(.snappy(duration: 0.25)) { shown = items[(index + 1) % items.count] }
             } label: {
-                picture(target).frame(maxWidth: .infinity).frame(height: 360).id(target).transition(.opacity)
+                picture(target).id(target).transition(.opacity)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(name(target))
@@ -168,11 +168,8 @@ struct CardSheet: View {
             } else if let sub = model.data.subCard(target, language: Lang.index), !sub.text.isEmpty {
                 Text(Lang.plain(sub.text)).frame(maxWidth: .infinity, alignment: .leading)
             }
-        } else if let photo = picture(of: key) {
-            Image(uiImage: photo).resizable().scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .frame(maxWidth: .infinity, maxHeight: 420)
-                .accessibilityLabel(model.cardName(key))
+        } else if picture(of: key) != nil {
+            picture(key)
         }
     }
 
@@ -182,11 +179,15 @@ struct CardSheet: View {
         assets.sharp(key) ?? assets.thumb(key).flatMap { $0 === Assets.blank ? nil : $0 }
     }
 
-    /// One picture of a pile; a camera sign and the name while it has none (web `.nophoto`).
+    /// The largest height of every card's picture, alone or in a pile, so all cards are equally large.
+    static let pictureHeight: CGFloat = 420
+
+    /// One card's picture; in a pile a camera sign and the name while it has none (web `.nophoto`).
     @ViewBuilder private func picture(_ item: String) -> some View {
         if let photo = picture(of: item) {
             Image(uiImage: photo).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, maxHeight: Self.pictureHeight)
                 .accessibilityLabel(name(item))
         } else {
             VStack(spacing: 8) {
@@ -194,7 +195,7 @@ struct CardSheet: View {
                 Text(name(item)).font(.text(17).weight(.bold))
             }
             .foregroundStyle(Palette.textSecondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity).frame(height: Self.pictureHeight)
             .background(Palette.softFill, in: RoundedRectangle(cornerRadius: 10))
         }
     }

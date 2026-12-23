@@ -27,6 +27,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
+- Every card's picture is equally large when opened: cards of a pile or group (Potter, Knights, Castles …) were drawn smaller than single cards (#142).
 - An interrupted picture pack goes on where it stopped instead of starting over at zero, broken downloads are tried again by themselves, every pack is checked against its checksum before it is imported, and at the end the app says how many packs are missing (#131). A load can be cancelled: the packs that are in stay, and the next load gets only the rest. Device check: switch Wi-Fi off and on during a load.
 - After deleting all pictures every pack loads again; before, only packs changed since then did (#122). The website too. The bar no longer jumps back, and packs are saved one by one as they arrive.
 - At the largest text sizes the app name, the tab names and "Go!" are no longer cut off (#118): they stop growing at a size that fits, and holding a tab shows its name large.

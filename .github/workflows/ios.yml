@@ -9,6 +9,7 @@ on:
       - "ios/**"
       - "tools/**"
       - "index.html"
+      - ".well-known/**"
       - ".swiftlint.yml"
       - ".github/workflows/ios.yml"
   workflow_dispatch:

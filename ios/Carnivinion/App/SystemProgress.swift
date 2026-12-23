@@ -36,11 +36,10 @@ import BackgroundTasks
         }
     }
 
-    func update(_ fraction: Double, subtitle: String) {
+    /// Only the ring moves: new words each time another pack was ahead seemed to hold the Dynamic Island open (#138).
+    func update(_ fraction: Double) {
         self.fraction = fraction
-        guard let task else { return }
-        task.progress.completedUnitCount = Int64(fraction * 10_000)
-        if task.subtitle != subtitle { task.updateTitle(task.title, subtitle: subtitle) }
+        task?.progress.completedUnitCount = Int64(fraction * 10_000)
     }
 
     func end(success: Bool) {

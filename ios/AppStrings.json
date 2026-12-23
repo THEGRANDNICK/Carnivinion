@@ -74,6 +74,7 @@
   "btnSave": ["Save", "Speichern"],
   "btnLoad": ["Load", "Laden"],
   "packsDone": ["{n} of {m} packs done", "{n} von {m} Paketen fertig"],
+  "packsCount": ["Packs: {n}", "Pakete: {n}"],
   "packsMB": ["{n} of {m} MB", "{n} von {m} MB"],
   "packWaits": ["waiting", "wartet"],
   "packSaves": ["saving", "speichert"],

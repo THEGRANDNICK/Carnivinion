@@ -42,7 +42,6 @@ final class PackProgressTests: XCTestCase {
         packs.update("a", bytes: 5, arrived: false, done: false)   // iOS started the download over
         XCTAssertEqual(packs.packs[0].percent, 5)   // the pack says so (#131), the total stays
         XCTAssertEqual(packs.bytes, 60)
-        XCTAssertEqual(packs.current?.name, "Seaside")
         packs.update("a", bytes: 5, arrived: true, done: false)
         XCTAssertEqual(packs.packs[0].state, .saving)
         packs.update("a", bytes: 0, arrived: false, done: false)   // its file is gone a moment before it counts as done

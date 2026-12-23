@@ -9,7 +9,13 @@ final class AppVersionTests: XCTestCase {
 
     /// A build that no merged pull request started (on the Mac, in CI) has the key, but empty.
     func testWithoutPullRequest() {
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "PullRequest") as? String, "")
-        XCTAssertFalse(AppVersion.text(Bundle.main.infoDictionary).contains("PR"))
+        let info = ["CFBundleShortVersionString": "0.2.0", "CFBundleVersion": "1", "PullRequest": ""]
+        XCTAssertEqual(AppVersion.text(info), "0.2.0 (1) beta")
+    }
+
+    /// The build setting reaches the app: nothing or a number, never the unfilled "$(PULL_REQUEST)".
+    func testTheAppCarriesTheKey() throws {
+        let pull = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "PullRequest") as? String)
+        XCTAssertTrue(pull.allSatisfy(\.isNumber), pull)
     }
 }

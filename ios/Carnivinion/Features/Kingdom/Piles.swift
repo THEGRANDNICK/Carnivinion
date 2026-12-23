@@ -113,7 +113,7 @@ struct PileCard: View {
         let room = card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4
         // a type that would have to shrink a lot beside the cost stands above it, over the card's whole width (web `.ptype.long`)
         let longest = types.map { model.typeName($0).count }.max() ?? 0
-        let word = CGFloat(longest) * 0.54 * typeSizeOnCard * 0.7   // its width a good deal smaller
+        let word = CGFloat(longest) * 0.54 * typeSizeOnCard * 0.8   // its width at four fifths of its size
         let trailing = width - 2 * room < word && room > coin * 1.5 ? coin : room   // two badges: up to the count on the right
         let above = card != nil && width - room - trailing < word
         let shape = RoundedRectangle(cornerRadius: 6)

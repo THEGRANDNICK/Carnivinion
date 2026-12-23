@@ -380,7 +380,7 @@ final class FriendsSync {
     /// Twice a second, until cancelled: how far each pack is, here and in what iOS shows while the app is away (returned, to be ended).
     private func follow(_ model: AppModel, files: [File], inSystem: Bool) async -> AnyObject? {
         var system: AnyObject?
-        if inSystem, #available(iOS 26, *) { system = SystemProgress(title: t("assetsT"), subtitle: packs.map(Self.line) ?? "") }
+        if inSystem, #available(iOS 26, *) { system = SystemProgress(title: t("assetsT"), subtitle: t("packsCount", ["n": "\(files.count)"])) }
         while !Task.isCancelled {
             let waiting = Set(PackDownloads.waiting().map { PackDownloads.describe($0.sha, $0.file.lastPathComponent) })
             var now = packs
@@ -390,15 +390,10 @@ final class FriendsSync {
                             done: model.settings.syncAssets[file.path] == file.sha && !waiting.contains(key))
             }
             if now != packs { packs = now }
-            if #available(iOS 26, *), let now { (system as? SystemProgress)?.update(now.fraction, subtitle: Self.line(now)) }
+            if #available(iOS 26, *), let now { (system as? SystemProgress)?.update(now.fraction) }
             try? await Task.sleep(for: .milliseconds(500))
         }
         return system
-    }
-
-    /// "3 of 14 packs": short enough for the Dynamic Island, and new only when a pack is done
-    private static func line(_ packs: PackProgress) -> String {
-        t("packsCount", ["n": "\(packs.done)", "m": "\(packs.packs.count)"])
     }
 
     /// Imports the files the background downloads checked and left in `PackDownloads.folder`, then forgets them. A pack

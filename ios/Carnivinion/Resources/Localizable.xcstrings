@@ -7096,13 +7096,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "{n} von {m} Paketen"
+            "value": "Pakete: {n}"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{n} of {m} packs"
+            "value": "Packs: {n}"
           }
         }
       }

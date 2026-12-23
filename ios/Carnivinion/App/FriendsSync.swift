@@ -396,9 +396,9 @@ final class FriendsSync {
         return system
     }
 
-    /// "Seaside · 3 of 14 packs"
+    /// "3 of 14 packs": short enough for the Dynamic Island, and new only when a pack is done
     private static func line(_ packs: PackProgress) -> String {
-        [packs.current?.name, t("packsDone", ["n": "\(packs.done)", "m": "\(packs.packs.count)"])].compactMap { $0 }.joined(separator: " · ")
+        t("packsCount", ["n": "\(packs.done)", "m": "\(packs.packs.count)"])
     }
 
     /// Imports the files the background downloads checked and left in `PackDownloads.folder`, then forgets them. A pack

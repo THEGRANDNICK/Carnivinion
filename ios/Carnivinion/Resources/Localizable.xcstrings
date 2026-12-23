@@ -7090,6 +7090,23 @@
         }
       }
     },
+    "packsCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} von {m} Paketen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} of {m} packs"
+          }
+        }
+      }
+    },
     "packsDone": {
       "extractionState": "manual",
       "localizations": {

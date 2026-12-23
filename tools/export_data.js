@@ -78,11 +78,11 @@ const EMB = eval('(' + lines.slice(eStart, eEnd + 1).join('\n').replace(/^const 
 const EMBLEMS = path.join(RES, 'Emblems.xcassets');
 const assetInfo = { author: 'tools/export_data.js', version: 1 };
 const emblemFiles = [[path.join(EMBLEMS, 'Contents.json'), JSON.stringify({ info: assetInfo }, null, 2) + '\n']];
-for (const [id, [colour, body]] of Object.entries(EMB)) {
+for (const [id, [colour, body, down = 0]] of Object.entries(EMB)) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">`
     + `<circle cx="20" cy="20" r="18" fill="${colour}"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/>`
     + `<circle cx="20" cy="20" r="14.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1" stroke-dasharray="1.5 2"/>`
-    + `<g transform="translate(8 8)">${body(colour)}</g></svg>\n`;
+    + `<g transform="translate(8 ${8 + down})">${body(colour)}</g></svg>\n`;
   const set = path.join(EMBLEMS, `emblem-${id}.imageset`);
   const contents = { images: [{ filename: `emblem-${id}.svg`, idiom: 'universal' }], info: assetInfo,
     properties: { 'preserves-vector-representation': true } };

@@ -46,6 +46,19 @@ final class SettingsUITests: XCTestCase {
         keep("box-sheet")
     }
 
+    /// An invite opened from the website's "Open in the app" asks before it connects.
+    func testInviteLinkAsksFirst() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-settings"].waitForExistence(timeout: 10))
+        app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
+        XCTAssertTrue(app.buttons["openLinkYes"].waitForExistence(timeout: 10))
+        keep("invite-asks")
+        app.buttons["cancel"].tap()
+        XCTAssertTrue(app.buttons["openLinkYes"].waitForNonExistence(timeout: 5))
+    }
+
     /// The group buttons step aside while the page scrolls down and come back on the way up.
     func testGroupButtonsHideOnTheWayDown() {
         let app = XCUIApplication()

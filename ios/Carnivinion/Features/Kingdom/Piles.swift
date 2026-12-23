@@ -114,9 +114,12 @@ struct PileCard: View {
         let lockRoom = lock != .none && name.lineWords.count == 1 && !typeSize.isAccessibilitySize ? lockSize * 2 / 3 : 0
         return VStack(spacing: 0) {
             Group {
-                if let twoLines = name.twoLines {
+                if let twoLines = name.twoLines, !typeSize.isAccessibilitySize {
                     ViewThatFits(in: .horizontal) {
-                        Text(name).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                        ZStack {   // as wide as its longer part: fits unless that part would break
+                            Text(twoLines).fixedSize().frame(height: 0).hidden()
+                            Text(name).lineLimit(2).frame(idealWidth: 1)
+                        }
                         Text(twoLines).lineLimit(2)
                     }
                 } else {

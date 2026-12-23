@@ -18,6 +18,12 @@ enum SyncCode {
         return (repo, token)
     }
 
+    /// The invite link for friends, the same as in the QR code; `parse` reads it back.
+    static func link(repo: String, token: String) -> URL? {
+        guard let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys, .withoutEscapingSlashes]) else { return nil }
+        return URL(string: websiteURL + "#y=" + ShareCode.base64URL([UInt8](json)))
+    }
+
     /// `owner/repo` from what was typed: a GitHub address, `.git` and trailing slashes go; nil if it is not `owner/repo`
     /// (web `syncsave`; `.` and `..` are refused as well, so the address cannot leave the repository).
     static func repo(_ text: String) -> String? {

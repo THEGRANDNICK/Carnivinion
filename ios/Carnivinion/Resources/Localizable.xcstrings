@@ -3860,6 +3860,91 @@
         }
       }
     },
+    "invite": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladung senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send invite"
+          }
+        }
+      }
+    },
+    "inviteText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komm in unsere Carnivinion-Runde: Tippe auf den Link, dann teilen wir Ergebnisse und Podium."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join our Carnivinion group: tap the link and we share results and the podium."
+          }
+        }
+      }
+    },
+    "joinAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Runde beitreten?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join this group?"
+          }
+        }
+      }
+    },
+    "joinHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr teilt dann Ergebnisse, Namen und das Podium."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You then share results, names and the podium with everyone in it."
+          }
+        }
+      }
+    },
+    "joinLeaves": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät verlässt dann {r}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device then leaves {r}."
+          }
+        }
+      }
+    },
     "keep": {
       "extractionState": "manual",
       "localizations": {
@@ -6865,6 +6950,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Browse all cards"
+          }
+        }
+      }
+    },
+    "openInApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der App öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in the app"
           }
         }
       }
@@ -10530,13 +10632,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freunde scannen das einmal mit Carnivinion → Scannen. Wer den Code hat, kann eure Ergebnisse ändern – zeig ihn nur deiner Runde."
+            "value": "Freunde scannen das einmal mit Carnivinion → Scannen oder tippen auf den Einladungslink. Wer Code oder Link hat, kann eure Ergebnisse ändern – gib ihn nur deiner Runde."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Friends scan this once with Carnivinion → Scan. Anyone with this code can change your results, so only show it to your group."
+            "value": "Friends scan this once with Carnivinion → Scan, or tap the invite link. Anyone with the code or the link can change your results, so only give it to your group."
           }
         }
       }

@@ -5,6 +5,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 ## Unreleased
 
 ### New
+- **Invite friends by link:** "Send invite" under the sync QR code sends a link (WhatsApp, Messages …). The friend taps it, the website asks "Join this group?" and connects, or opens the app on an iPhone. Share links now go straight to the https address. Device check: send an invite to a second iPhone, open it with and without the app, and on Android.
 - **Arcana previews of 23 December:** Bourg, Carriage House, Trinkets and the Projects Transportation and Chemistry can be drawn; the Cart pile lies beside the supply whenever a card needs it.
 - **Share live (SharePlay):** "More" on the table starts it, or hold two iPhones together. Every iPhone with the app shows the same kingdom, and a new deal or a replaced card changes on all of them (#117). Android friends keep using the QR code. Device check: needs two iPhones: start from "More" and by holding them together, replace a card on each, join as a third, leave.
 - **All cards as pictures:** a switch beside "Mine / All" shows the whole card pictures instead of the list. Device check: scroll fast through "All" with every picture pack loaded.

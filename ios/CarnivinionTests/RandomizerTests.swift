@@ -33,13 +33,13 @@ final class RandomizerTests: XCTestCase {
         XCTAssertTrue(data.official.contains { $0.colony })
     }
 
-    /// Arcana's previewed cards can be drawn: eight kingdom cards; Witch's Apprentice's two starting cards and the three
-    /// Learning cards' Studies, which come with their card (not in the supply); and five Projects (owner 2026-12-21, 2026-12-22).
+    /// Arcana's previewed cards can be drawn: eleven kingdom cards; Witch's Apprentice's two starting cards, the three
+    /// Learning cards' Studies and Cart, which are not in the supply; and seven Projects (owner 2026-12-21 to 2026-12-23).
     func testArcanaIsInTheDraw() {
         let keys = data.cardKeys(inBox: "arcana")
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 8)
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 5)   // Witch's Tower, Herb Garden and the three Studies
-        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 5)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "K" }.count, 11)
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "X" }.count, 6)   // Witch's Tower, Herb Garden, the three Studies and Cart
+        XCTAssertEqual(keys.filter { data.cards[$0]?.k == "L" }.count, 7)
         XCTAssertEqual(data.boxes.last?.id, "arcana")   // after the others: share codes number boxes by place
     }
 
@@ -79,11 +79,16 @@ final class RandomizerTests: XCTestCase {
 
     // MARK: dealing
 
-    /// The wheel landing on 1 with Arcana (five kingdom cards) drawn alone: another box joins, so Go deals (owner 2026-12-21).
+    /// The wheel landing on 1 with a box of five kingdom cards drawn alone: another box joins, so Go deals (owner 2026-12-21).
     func testASmallBoxGetsCompany() throws {
+        let kingdomCards = data.cardKeys(inBox: "arcana").filter { data.cards[$0]?.k == "K" }
         for seed in 1...40 {
-            var engine = engine({ $0.owned = ["arcana", "dominion"] }, seed: UInt64(seed))
+            var engine = engine({
+                $0.owned = ["arcana", "dominion"]
+                $0.blocked = Array(kingdomCards.dropFirst(5))
+            }, seed: UInt64(seed))
             let boxes = engine.drawBoxes(1)
+            XCTAssertEqual(boxes.count, boxes.first == "arcana" ? 2 : 1)
             XCTAssertGreaterThanOrEqual(Set(engine.pool(boxes).kingdom).count, 10)
             XCTAssertNoThrow(try engine.deal(boxes: boxes))
         }

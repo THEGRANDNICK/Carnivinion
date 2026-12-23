@@ -57,6 +57,17 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(table.notes.contains { $0.key == "note.tavern" })
     }
 
+    /// Cards that gain a Cart (Arcana) put its pile beside the supply, a Project alone too.
+    func testCartPileLiesBesideTheSupply() {
+        for (supply, landscapes) in [(["Bourg"], []), (["Carriage House"], []), (["Trinkets"], []), (["Village"], ["Transportation"])] {
+            let kingdom = Kingdom(boxes: ["arcana"], supply: supply, landscapes: landscapes)
+            let table = TableSetup(data: Self.data, kingdom: kingdom, players: 3)
+            XCTAssertEqual(table.aside, [Pile(card: "Cart", count: 40)], "\(supply) \(landscapes)")
+            XCTAssertTrue(table.notes.contains { $0.key == "note.cart" })
+        }
+        XCTAssertFalse(t("note.cart").hasPrefix("note."))
+    }
+
     func testPlainKingdomNeedsNothingExtra() {
         let table = TableSetup(data: Self.data, kingdom: Kingdom(boxes: ["dominion"], supply: ["Village"], landscapes: []), players: 3)
         XCTAssertEqual(table.setupFlags, [])

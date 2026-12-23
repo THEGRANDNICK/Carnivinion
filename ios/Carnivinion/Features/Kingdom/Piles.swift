@@ -446,7 +446,8 @@ struct BaseSymbol: View {
             context.stroke(disc, with: .color(Theme.woodDark), lineWidth: 1.5)
             context.stroke(Path(ellipseIn: CGRect(x: 6.5, y: 6.5, width: 27, height: 27)), with: .color(.black.opacity(0.25)),
                 lineWidth: 1.2)
-            context.draw(Text(value).font(Figures.fair(19)).foregroundColor(ink), at: CGPoint(x: 20, y: 20 - 19 * Figures.fairDrop))
+            context.draw(Text(value).font(Figures.fair(19)).foregroundColor(ink),
+                         at: CGPoint(x: 20, y: 20 - 19 * Figures.fairDrop))
         case "vp":
             context.scaleBy(x: 40 / 44, y: 40 / 44)
             context.translateBy(x: 2, y: -1)   // the shield (4…36 × 4…42) in the middle of the square

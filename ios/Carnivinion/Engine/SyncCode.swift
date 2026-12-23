@@ -20,7 +20,7 @@ enum SyncCode {
 
     /// The invite link for friends, the same as in the QR code; `parse` reads it back.
     static func link(repo: String, token: String) -> URL? {
-        guard let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys]) else { return nil }
+        guard let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys, .withoutEscapingSlashes]) else { return nil }
         return URL(string: websiteURL + "#y=" + ShareCode.base64URL([UInt8](json)))
     }
 

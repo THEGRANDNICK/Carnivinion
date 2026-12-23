@@ -709,7 +709,12 @@ label.btn input{display:none}
 .pcost{position:absolute;left:2px;bottom:2px;display:flex;gap:1px;z-index:1}
 .pile{container-type:inline-size}
 .pcost .coin,.pcost .debt,.pcost .pot{min-width:clamp(20px,24cqi,32px);height:clamp(20px,24cqi,32px);font-size:clamp(.66rem,12.5cqi,1.05rem);padding:0 2px}
-.pcard:has(.pcost>:nth-child(2)) .ptype{padding-left:calc(2*clamp(20px,24cqi,32px) + 4px);padding-right:20cqi;font-size:clamp(.5rem,9cqi,.95rem)}
+/* a type too long to stand beside the cost stands above it, over the card's whole width */
+.pcard:has(.pcost>:nth-child(2)) .ptype{padding-left:calc(2*clamp(20px,24cqi,32px) + 4px);padding-right:20cqi}
+@container (max-width:160px){.pcard .ptype.long,.pcard:has(.pcost>:nth-child(2)) .ptype{padding:3px 2px calc(clamp(20px,24cqi,32px) + 3px)}}
+@container (max-width:160px){.ptype.mid{font-size:clamp(.6rem,10.5cqi,.95rem)}}
+@container (max-width:92px){.pcard .ptype.mid{padding:3px 2px 23px}}
+@container (max-width:76px){.pcard .ptype{padding:3px 2px 23px}}
 .pem{position:absolute;right:4px;top:21%;z-index:2;width:clamp(20px,22%,28px);aspect-ratio:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .pem svg{width:100%;height:100%;display:block}
 .matpiece{position:relative;border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:rotate(var(--rot,0deg))}
@@ -2692,13 +2697,14 @@ function pileHTML(o){
   const band = cols.map(x=>`<span style="background:var(--t-${x})"></span>`).join('');
   const name = c ? nm(o.tag) : o.name;
   const photo = o.tag && photoFor(o.tag);
+  const longest = Math.max(...types.map(x => typeName(x).length));
   const single = !o.count || o.count <= 1;
   const isMat = o.tag && o.tag.startsWith('@mat:') ? MATS[o.tag.slice(5)][2] : null;
   if(isMat === 'mat' || isMat === 'tok') return matHTML(o, isMat, photo);
   const btn = `<button class="pile${single?' single':''}${o.wide?' wide':''}" ${o.tag?`data-card="${esc(o.tag)}"`:''} style="--rot:${hashRot(o.tag||o.name)}deg${o.delay!=null?`;animation-delay:${o.delay}ms`:''}" aria-label="${esc(name)}${o.count?`, ${o.count}`:''}">
     <span class="pcard"><span class="pname"><span class="pbg">${band}</span><b>${esc(name)}</b></span>
       <span class="part">${photo?`<img src="${photo}" alt="" loading="lazy">`:o.tag&&CARDBOX[o.tag]?band+emblem(CARDBOX[o.tag]):o.tag&&baseSym(o.tag)||band}</span>
-      <span class="ptype">${esc(types.map(typeName).join(' – '))}</span>
+      <span class="ptype${longest>8?' long mid':longest>6?' mid':''}">${esc(types.map(typeName).join(' – '))}</span>
       ${c?`<span class="pcost">${costHTML(o.tag)}</span>`:''}</span>
     ${photo && o.tag && CARDBOX[o.tag] ? `<span class="pem">${emblem(CARDBOX[o.tag],'')}</span>` : photo && o.tag && BASESYM[o.tag] && assetFor('icon','basecards') ? `<span class="pem"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="#FBF6E9" stroke="#D6A032" stroke-width="2"/><image href="${assetFor('icon','basecards')}" x="7" y="7" width="26" height="26" preserveAspectRatio="xMidYMid meet"/></svg></span>` : ''}
     ${(o.marks||[]).map(m=>`<span class="pmark">${esc(m)}</span>`).join('')}

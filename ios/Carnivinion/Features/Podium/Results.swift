@@ -378,8 +378,7 @@ struct PodiumStandings: View {
                     .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.7)
             }
             Text("\(place)")
-                .font(.fair(30))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // the stand has one size
+                .font(Figures.fair(30)).offset(y: -30 * Figures.fairDrop)   // the stand has one size
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)
                 .frame(height: [110, 80, 60][place - 1])

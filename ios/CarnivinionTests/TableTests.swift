@@ -62,7 +62,7 @@ final class TableTests: XCTestCase {
         for (supply, landscapes) in [(["Bourg"], []), (["Carriage House"], []), (["Trinkets"], []), (["Village"], ["Transportation"])] {
             let kingdom = Kingdom(boxes: ["arcana"], supply: supply, landscapes: landscapes)
             let table = TableSetup(data: Self.data, kingdom: kingdom, players: 3)
-            XCTAssertEqual(table.aside, [Pile(card: "Cart")], "\(supply) \(landscapes)")
+            XCTAssertEqual(table.aside, [Pile(card: "Cart", count: 40)], "\(supply) \(landscapes)")
             XCTAssertTrue(table.notes.contains { $0.key == "note.cart" })
         }
         XCTAssertFalse(t("note.cart").hasPrefix("note."))

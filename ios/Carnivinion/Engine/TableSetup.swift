@@ -73,8 +73,7 @@ struct TableSetup {
         if kingdom.shelters { piles += ["Necropolis", "Hovel", "Overgrown Estate"].map { Pile(card: $0, count: players) } }
         piles += extras.filter { !has($0, "Heirloom") }.map { Pile(card: $0, count: Self.extraCounts[$0] ?? 1) }
         let flags = Set(setupFlags)
-        // Cart shows no number: its pile size is not previewed yet
-        let decks: [(String, Int)] = [("ruins", 10 * (players - 1)), ("spoils", 15), ("horse", 30), ("cart", 1), ("loot", 30),
+        let decks: [(String, Int)] = [("ruins", 10 * (players - 1)), ("spoils", 15), ("horse", 30), ("cart", 40), ("loot", 30),
                                       ("wish", 12), ("imp", 13), ("ghost", 6)]
         for (flag, count) in decks where flags.contains(flag) {
             piles.append(Pile(card: flag == "ruins" ? "Ruins" : flag.prefix(1).uppercased() + flag.dropFirst(), count: count))

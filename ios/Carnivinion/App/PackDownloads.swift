@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The picture pack's downloads in a background URLSession: they go on when the app is left, and iOS finishes them
@@ -173,6 +174,17 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         case .other(let other): return session.downloadTask(with: other)
         case .giveUp: return nil
         }
+    }
+
+    /// Whether the file is byte for byte the one in GitHub's list: its `sha` there is git's checksum of the content (#131).
+    static func verified(_ file: URL, sha: String) -> Bool {
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int,
+              let handle = try? FileHandle(forReadingFrom: file) else { return false }
+        defer { try? handle.close() }
+        var hash = Insecure.SHA1()
+        hash.update(data: Data("blob \(size)\0".utf8))
+        while let part = try? handle.read(upToCount: 1 << 20), !part.isEmpty { hash.update(data: part) }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined() == sha
     }
 
     static func complete(_ size: Int, expected: Int64) -> Bool { expected <= 0 || Int64(size) == expected }

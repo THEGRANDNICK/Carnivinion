@@ -96,6 +96,17 @@ final class PackProgressTests: XCTestCase {
         XCTAssertEqual(next(URLError(.cancelled, userInfo: quit)), .rest(rest))
     }
 
+    /// `printf 'hello\n' | git hash-object --stdin` gives this sha.
+    func testAPackIsCheckedAgainstGitHubsChecksum() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), sha = "ce013625030ba8dba906f756967f9e9ca394464a"
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("hello\n".utf8).write(to: file)
+        XCTAssertTrue(PackDownloads.verified(file, sha: sha))
+        try Data("hellO\n".utf8).write(to: file)   // the same size, one letter off
+        XCTAssertFalse(PackDownloads.verified(file, sha: sha))
+        XCTAssertFalse(PackDownloads.verified(file.appendingPathExtension("gone"), sha: sha))
+    }
+
     func testOnlyACompleteFileCounts() {
         XCTAssertTrue(PackDownloads.complete(10, expected: 10))
         XCTAssertFalse(PackDownloads.complete(9, expected: 10))

@@ -47,16 +47,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-/// Imports picture packs that arrived without a load waiting for them (`PackDownloads`).
-@MainActor private func importArrived(_ friends: FriendsSync, _ model: AppModel, _ assets: Assets) {
-    guard friends.progress == nil, !PackDownloads.waiting().isEmpty else { return }
-    Task {
-        let done = await friends.importWaiting(model, assets: assets)
-        FairAudio.shared.fanfare()
-        model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
-    }
-}
-
 /// The places of docs/DESIGN.md section 3, framed like the web app: the fairground behind, the header on top,
 /// the wooden-edged tab bar at the bottom.
 struct RootView: View {
@@ -96,10 +86,9 @@ struct RootView: View {
         .onChange(of: phase, initial: true) {
             guard phase == .active else { return }
             keyboard = false
-            // picture packs that arrived while the app was away or ended; a running load imports its own
-            PackDownloads.shared.idle = { [friends, model, assets] in importArrived(friends, model, assets) }
-            _ = PackDownloads.shared.session
-            importArrived(friends, model, assets)
+            // picture packs still loading or arrived while the app was away or ended; a running load goes on by itself
+            PackDownloads.shared.idle = { [friends, model, assets] in Task { await friends.resume(model, assets: assets) } }
+            Task { await friends.resume(model, assets: assets) }
         }
         .environment(\.lowScreen, low)
         .background(GeometryReader { geo in
@@ -136,9 +125,10 @@ struct RootView: View {
         // the friends' results: shortly after start, and a moment after each change so several go in one write
         .task { model.updateWidget() }   // a fresh install: the widgets get their data before the first save
         // the Card widget shows the players' own card pictures too (#36)
-        .task(id: assets.revision) {   // once after an import of hundreds of pictures, not once per picture (#79)
+        .task(id: friends.loading ? -1 : assets.revision) {   // once after all packs are in, not once per picture (#79) or pack
             try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { await assets.shareWithWidget(emblems: assets.emblemsStale ? Emblem.forWidget(assets) : nil) }
+            guard !Task.isCancelled, !friends.loading else { return }
+            await assets.shareWithWidget(emblems: assets.emblemsStale ? Emblem.forWidget(assets) : nil)
         }
         .task { assets.prefetchEmblems() }
         // the table's pictures are read while the splash shows and right after each deal, before they are scrolled to

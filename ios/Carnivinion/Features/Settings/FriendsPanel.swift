@@ -99,15 +99,15 @@ struct FriendsPanel: View {
                 buttons {
                     Button(t("syncCode")) { showCode = true }.buttonStyle(StallButtonStyle())
                     Button(t("syncOff")) { sync.disconnect(model) }.buttonStyle(StallButtonStyle(danger: true))
-                        .disabled(working || sync.progress != nil)
+                        .disabled(working || sync.loading)
                 }
             }
             .sheet(isPresented: $showCode) { SyncCodeSheet(repo: model.settings.syncRepo) }
-            PanelRow(title: t("assetsT"), hint: sync.busy ?? (sync.todo?.isEmpty == false
+            PanelRow(title: t("assetsT"), hint: sync.loading ? "" : (sync.todo?.isEmpty == false
                 ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"])
                 : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : ""), info: t("assetsHint")) {
-                if working || sync.progress != nil {   // a load started elsewhere goes on while this tab was away
-                    loading
+                if working || sync.loading {   // a load started elsewhere goes on while this tab was away
+                    ProgressView().tint(Theme.red)
                 } else if sync.todo?.isEmpty != true {
                     // one tap: look for new pictures and load them
                     Button(t("assetsLoad")) { Task { await checkAndLoad() } }.buttonStyle(StallButtonStyle())
@@ -122,6 +122,7 @@ struct FriendsPanel: View {
                     Text(t("assetsNone")).font(.text(14)).foregroundStyle(Theme.muted)
                 }
             }
+            if sync.loading { RunningPacks() }
         }
         .task(id: armed) {
             // a newer arm cancels this wait and must stay armed
@@ -185,17 +186,9 @@ struct FriendsPanel: View {
         }
     }
 
-    @ViewBuilder private var loading: some View {
-        if let part = sync.progress {
-            ProgressView(value: part).tint(Theme.red).frame(width: 110)
-        } else {
-            ProgressView().tint(Theme.red)
-        }
-    }
-
     private func checkAndLoad() async {
         if sync.todo == nil || sync.todo?.isEmpty == true { await check() }
-        if sync.todo?.isEmpty == false { await load() }
+        if sync.todo?.isEmpty == false { await sync.load(model, assets: assets) }
     }
 
     private func check() async {
@@ -203,17 +196,52 @@ struct FriendsPanel: View {
         defer { working = false }
         if !(await sync.check(model)) { model.toast = t("syncFail") }
     }
+}
 
-    private func load() async {
-        working = true
-        defer { working = false }
-        if let done = await sync.load(model, assets: assets) {
-            FairAudio.shared.fanfare()
-            model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
-        } else {
-            model.toast = t("syncFail")
+/// While the picture packs load: how many are in, how many MB, and each pack with its state, always in the same order
+/// so nothing jumps (#122). A view of its own, so only this list is drawn again twice a second.
+struct PackList: View {
+    let packs: PackProgress?
+
+    var body: some View {
+        if let packs {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                ProgressView(value: packs.fraction).tint(Theme.red)
+                Text(t("packsDone", ["n": "\(packs.done)", "m": "\(packs.packs.count)"]) + " · "
+                     + t("packsMB", ["n": "\(packs.bytes >> 20)", "m": "\(max(1, packs.size >> 20))"]))
+                    .font(.text(15).weight(.semibold)).monospacedDigit()
+                ForEach(packs.packs) { pack in
+                    HStack {
+                        Text(pack.name)
+                        Spacer()
+                        Text(state(pack)).monospacedDigit()
+                    }
+                    .font(.text(15).weight(pack.state == .loading || pack.state == .saving ? .semibold : .regular))
+                    .foregroundStyle(pack.state == .loading || pack.state == .saving ? Theme.text : Theme.muted)
+                    .accessibilityElement(children: .combine)
+                }
+                Text(t("assetsBg")).font(.text(14)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(Theme.Space.m)
         }
     }
+
+    private func state(_ pack: PackProgress.Pack) -> String {
+        switch pack.state {
+        case .waiting: t("packWaits")
+        case .loading: "\(pack.percent) %"
+        case .saving: t("packSaves")
+        case .done: "✓"
+        }
+    }
+}
+
+/// The list of the running load.
+private struct RunningPacks: View {
+    @Environment(FriendsSync.self) private var sync
+
+    var body: some View { PackList(packs: sync.packs) }
 }
 
 extension View {
@@ -346,34 +374,26 @@ struct AssetOfferSheet: View {
     @Environment(FriendsSync.self) private var sync
     @Environment(Assets.self) private var assets
     @Environment(\.dismiss) private var dismiss
-    @State private var working = false
 
     var body: some View {
         ParchmentSheet(title: t("assetsT")) {
-            Text(sync.busy ?? t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            HStack(spacing: Theme.Space.s) {
-                if working || sync.progress != nil {
-                    ProgressView(value: sync.progress ?? 0).tint(Theme.red).frame(maxWidth: 240)
-                } else {
-                    Button(t("assetsLoad")) { Task { await load() } }
-                    Button(t("later")) { dismiss() }
-                }
-            }
-            .buttonStyle(StallButtonStyle())
-            .frame(maxWidth: .infinity)
+            if sync.loading { RunningPacks() } else { question }
         }
     }
 
-    private func load() async {
-        working = true
-        defer { working = false }
-        if let done = await sync.load(model, assets: assets) {
-            FairAudio.shared.fanfare()
-            model.toast = t("assetsDone", ["n": "\(done.new)", "u": "\(done.updated)"])
-            dismiss()
-        } else {
-            model.toast = t("syncFail")
+    @ViewBuilder private var question: some View {
+        Text(t("assetsAsk", ["mb": "\(sync.megabytes)"])).font(.text(16)).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+        HStack(spacing: Theme.Space.s) {
+            Button(t("assetsLoad")) {
+                Task {
+                    await sync.load(model, assets: assets)
+                    dismiss()
+                }
+            }
+            Button(t("later")) { dismiss() }
         }
+        .buttonStyle(StallButtonStyle())
+        .frame(maxWidth: .infinity)
     }
 }

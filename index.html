@@ -4212,8 +4212,8 @@ async function assetDownload(){
   const tot = {new:0, upd:0};
   let lock = null; try{ lock = await navigator.wakeLock.request('screen'); }catch(e){}
   try{
-    for(const f of a.todo){
-      const label = t('assetsDl').replace('{f}', f.name);
+    for(const [i, f] of a.todo.entries()){
+      const label = `${t('assetsDl').replace('{f}', f.name)} (${i + 1}/${a.todo.length})`;
       let file = null;
       for(let tries = 0; !file; tries++){
         try{
@@ -4452,8 +4452,9 @@ document.addEventListener('click', e => {
     case 'capskip': CAP.i++; captureSheet(); break;
     case 'capdone': CAP = null; closeSheet(); render(); break;
     case 'export': exportPhotos(); break;
-    case 'delall': if(!delArmed){ delArmed = true; renderSettings(); setTimeout(()=>{ delArmed=false; if(TAB==='settings') renderSettings(); }, 4000); }
-      else { delArmed = false; Object.keys(PH.urls).reduce((p,tg)=>p.then(()=>photoDel(tg)), Promise.resolve()).then(()=>renderSettings()); } break;
+    case 'delall': if(!document.getElementById('pbar').hidden) break;   // not while pictures come in
+      if(!delArmed){ delArmed = true; renderSettings(); setTimeout(()=>{ delArmed=false; if(TAB==='settings') renderSettings(); }, 4000); }
+      else { delArmed = false; Object.keys(PH.urls).reduce((p,tg)=>p.then(()=>photoDel(tg)), Promise.resolve()).then(()=>{ if(ST.sync && ST.sync.assets){ ST.sync.assets = Object.fromEntries(Object.entries(ST.sync.assets).filter(([p]) => /\.pdf$/i.test(p))); save(); } ASSETS = null; renderSettings(); }); } break;   // every pack is offered again (#122)
     case 'skip': SKIP = true; break;
 
     case 'closesheet': closeSheet(); break;

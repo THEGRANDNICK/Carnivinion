@@ -2,7 +2,7 @@ import Foundation
 
 /// The picture pack's downloads in a background URLSession: they go on when the app is left, and iOS finishes them
 /// even if it ends the app meanwhile. A finished file waits in Application Support/Packs/<sha>/<name> until the app
-/// imports it (`FriendsSync.importWaiting`), so a pack is never loaded twice.
+/// imports it (`FriendsSync.load`), so a pack is never loaded twice.
 /// All state is touched on the main queue only: the session delivers its events there.
 final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     static let shared = PackDownloads()
@@ -11,10 +11,8 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
 
     /// Given by iOS when it woke the app for finished downloads; called once all their events are in.
     var finishEvents: (() -> Void)?
-    /// Bytes loaded so far per file (sha), for the progress bar.
+    /// Bytes loaded so far per file (`describe`); the load looks at it twice a second.
     private(set) var written: [String: Int64] = [:]
-    /// Called on the main queue when `written` changed.
-    var changed: (@MainActor () -> Void)?
     /// Called on the main queue when the last download ended and no `load` waits for it (one left from before).
     var idle: (@MainActor () -> Void)?
     private var running: Set<String> = []
@@ -25,11 +23,14 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         let config = URLSessionConfiguration.background(withIdentifier: Self.identifier)
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
+        // few at a time and patient: a pack waiting too long for its turn or on slow Wi-Fi would start over from zero
+        config.httpMaximumConnectionsPerHost = 2
+        config.timeoutIntervalForRequest = 300
         config.timeoutIntervalForResource = 6 * 3600   // not the default 7 days: without a network the load ends in a failure
         return URLSession(configuration: config, delegate: self, delegateQueue: .main)
     }()
 
-    struct Item { let sha: String, name: String, request: URLRequest }
+    struct Item { let sha: String, name: String, size: Int, request: URLRequest }
 
     /// Downloads the files not waiting or loading yet, and returns once none is loading any more: true when all arrived.
     @MainActor func load(_ files: [Item]) async -> Bool {
@@ -42,11 +43,24 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
             if done.contains(key) || running.contains(key) { continue }
             let task = session.downloadTask(with: file.request)
             task.taskDescription = key
+            task.countOfBytesClientExpectsToReceive = Int64(file.size)   // kept with the task, for `pending`
             running.insert(key)
             task.resume()
         }
         if running.isEmpty { return true }
         return await withCheckedContinuation { callers.append($0) }
+    }
+
+    /// The files still loading or waiting to be imported, also from before the app was ended.
+    @MainActor func pending() async -> [(sha: String, name: String, size: Int)] {
+        let tasks = await session.allTasks.filter { $0.state == .running || $0.state == .suspended }
+        let waiting = Self.waiting().map { item -> (sha: String, name: String, size: Int) in
+            (item.sha, item.file.lastPathComponent, (try? item.file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        }
+        return waiting + tasks.compactMap { task -> (sha: String, name: String, size: Int)? in
+            guard let parts = task.taskDescription?.split(separator: "/", maxSplits: 1), parts.count == 2 else { return nil }
+            return (String(parts[0]), String(parts[1]), Int(max(task.countOfBytesExpectedToReceive, task.countOfBytesClientExpectsToReceive)))
+        }
     }
 
     static func describe(_ sha: String, _ name: String) -> String { sha + "/" + name }
@@ -86,15 +100,14 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard let sha = downloadTask.taskDescription?.split(separator: "/").first else { return }
-        written[String(sha)] = totalBytesWritten
-        MainActor.assumeIsolated { changed?() }
+        if let key = downloadTask.taskDescription { written[key] = totalBytesWritten }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let arrived = (task.response as? HTTPURLResponse)?.statusCode == 200 && error == nil
         if !arrived { failed = true }
         running.remove(task.taskDescription ?? "")
+        written[task.taskDescription ?? ""] = nil   // the same pack loaded again starts at zero
         guard running.isEmpty else { return }
         if callers.isEmpty { MainActor.assumeIsolated { idle?() } }
         let ok = !failed

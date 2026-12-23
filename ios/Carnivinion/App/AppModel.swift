@@ -456,6 +456,14 @@ final class AppModel {
 
     func cardName(_ key: String) -> String { data.cards[key].map { Lang.pick($0.n) } ?? key }
     func boxName(_ id: String) -> String { data.boxes.first { $0.id == id }.map { Lang.pick($0.n) } ?? id }
+    /// A picture pack's name for the player: "seaside-2.zip" → "Seaside 2", "cornucopia_guilds.zip" → both boxes.
+    func packName(_ file: String) -> String {
+        let (base, part) = SyncCode.pack(file)
+        let boxes = base == "cornucopia_guilds" ? ["cornucopia", "guilds"] : [base]
+        let known = data.boxes.contains { $0.id == boxes[0] }
+        let name = known ? boxes.map(boxName).joined(separator: " + ") : base == "common" ? t("packCommon") : base.capitalized
+        return part.isEmpty ? name : name + " " + part
+    }
     func typeName(_ type: String) -> String { Lang.index == 0 ? type : data.types[type] ?? type }
     /// The box a card comes from, for its emblem.
     func boxOf(_ card: String) -> String? { data.boxID(of: card) }   // the table built once (#79)

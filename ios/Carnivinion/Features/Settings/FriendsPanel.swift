@@ -106,7 +106,9 @@ struct FriendsPanel: View {
             PanelRow(title: t("assetsT"), hint: sync.loading ? "" : (sync.todo?.isEmpty == false
                 ? t("assetsNew", ["n": "\(sync.todo?.count ?? 0)", "mb": "\(sync.megabytes)"])
                 : sync.todo != nil && sync.anyAssets ? "✓ " + t("assetsUpToDate") : ""), info: t("assetsHint")) {
-                if working || sync.loading {   // a load started elsewhere goes on while this tab was away
+                if sync.loading {   // also one started elsewhere; the packs that are in stay
+                    Button(t("cancel")) { PackDownloads.shared.stop() }.buttonStyle(StallButtonStyle())
+                } else if working {
                     ProgressView().tint(Theme.red)
                 } else if sync.todo?.isEmpty != true {
                     // one tap: look for new pictures and load them

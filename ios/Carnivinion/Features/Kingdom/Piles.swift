@@ -157,7 +157,7 @@ struct PileCard: View {
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
                     // on the pile's fixed cream; smaller on a low landscape card where the text needs the room
-                    Emblem(box: box, size: width * (wide && (typeSize > .large || width < 200) ? 0.28 : 0.44), tint: Theme.ink)
+                    Emblem(box: box, size: width * (wide && (typeSize > .large || width < 200) ? 0.28 : above ? 0.36 : 0.44), tint: Theme.ink)
                         .opacity(0.9)
                 } else {
                     BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
@@ -193,6 +193,7 @@ struct PileCard: View {
                             .allowsHitTesting(false)
                     }
                 }
+                .layoutPriority(above ? 1 : 0)   // the art gives way, not the size of the types
         }
         .frame(width: width, height: height)
         // no clipping of the card: the paper is a rounded shape, the band rounds its own top corners and the picture

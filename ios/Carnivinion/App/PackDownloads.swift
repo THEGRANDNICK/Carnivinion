@@ -17,6 +17,10 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     var idle: (@MainActor () -> Void)?
     private var running: Set<String> = []
     private var failed = false
+    /// Files moved into `folder` whose download has not reported its end yet.
+    private var landed: Set<String> = []
+    /// How often each file was tried again in this load.
+    private var tries: [String: Int] = [:]
     private var callers: [CheckedContinuation<Bool, Never>] = []
 
     lazy var session: URLSession = {
@@ -38,6 +42,8 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         running = Set(old.filter { $0.state == .running || $0.state == .suspended }.compactMap(\.taskDescription))
         let done = Set(Self.waiting().map { Self.describe($0.sha, $0.file.lastPathComponent) })
         failed = false
+        tries = [:]
+        for task in old { if let key = task.taskDescription, task.countOfBytesReceived > 0 { written[key] = task.countOfBytesReceived } }
         for file in files {
             let key = Self.describe(file.sha, file.name)
             if done.contains(key) || running.contains(key) { continue }
@@ -85,9 +91,13 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     // MARK: URLSessionDownloadDelegate (on the main queue)
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        // the file is gone once this returns: move it now, and only a full answer
-        guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200,
-              let parts = downloadTask.taskDescription?.split(separator: "/", maxSplits: 1), parts.count == 2 else { return }
+        // the file is gone once this returns: move it now, and only a full one (206: the rest of an interrupted download)
+        let size = (try? location.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        guard [200, 206].contains((downloadTask.response as? HTTPURLResponse)?.statusCode),
+              Self.complete(size, expected: downloadTask.countOfBytesClientExpectsToReceive),
+              let key = downloadTask.taskDescription else { return }
+        let parts = key.split(separator: "/", maxSplits: 1)
+        guard parts.count == 2 else { return }
         let dir = Self.folder.appending(path: String(parts[0]), directoryHint: .isDirectory), file = dir.appending(path: String(parts[1]))
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var folder = Self.folder   // waiting packs are no backup's business
@@ -95,7 +105,7 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
         keys.isExcludedFromBackup = true
         try? folder.setResourceValues(keys)
         try? FileManager.default.removeItem(at: file)
-        try? FileManager.default.moveItem(at: location, to: file)
+        if (try? FileManager.default.moveItem(at: location, to: file)) != nil { landed.insert(key) }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
@@ -104,15 +114,46 @@ final class PackDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Send
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        let arrived = (task.response as? HTTPURLResponse)?.statusCode == 200 && error == nil
-        if !arrived { failed = true }
-        running.remove(task.taskDescription ?? "")
-        written[task.taskDescription ?? ""] = nil   // the same pack loaded again starts at zero
+        let key = task.taskDescription ?? ""
+        if landed.remove(key) == nil {
+            if let next = again(task, error as? URLError) {
+                next.taskDescription = key
+                next.countOfBytesClientExpectsToReceive = task.countOfBytesClientExpectsToReceive
+                next.resume()
+                return
+            }
+            failed = true
+        }
+        running.remove(key)
+        written[key] = nil   // the same pack loaded again starts at zero
         guard running.isEmpty else { return }
         if callers.isEmpty { MainActor.assumeIsolated { idle?() } }
         let ok = !failed
         callers.forEach { $0.resume(returning: ok) }
         callers = []
+    }
+
+    /// A new download for one that ended without its file, at most three times: from where it stopped if iOS can (#131).
+    private func again(_ task: URLSessionTask, _ error: URLError?) -> URLSessionDownloadTask? {
+        let key = task.taskDescription ?? ""
+        guard error?.code != .cancelled, tries[key, default: 0] < 3, let request = task.originalRequest else { return nil }
+        tries[key, default: 0] += 1
+        if let rest = error?.downloadTaskResumeData { return session.downloadTask(withResumeData: rest) }
+        if error != nil { return session.downloadTask(with: request) }
+        return Self.fallback(request).map { session.downloadTask(with: $0) }   // an answer, but not the file
+    }
+
+    static func complete(_ size: Int, expected: Int64) -> Bool { expected <= 0 || Int64(size) == expected }
+
+    /// The same file from GitHub's API, if the raw host did not give it (a token it does not take, an old copy). The API
+    /// always sends the whole file, so it comes second: an interrupted pack started over at zero there (#131).
+    static func fallback(_ request: URLRequest) -> URLRequest? {
+        guard let url = request.url, url.host() == "raw.githubusercontent.com" else { return nil }
+        let parts = url.path(percentEncoded: true).split(separator: "/", maxSplits: 3).map(String.init)   // owner, repo, HEAD, path
+        guard parts.count == 4 else { return nil }
+        var request = request
+        request.url = URL(string: "https://api.github.com/repos/\(parts[0])/\(parts[1])/contents/\(parts[3])")
+        return request
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {

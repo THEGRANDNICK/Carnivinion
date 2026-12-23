@@ -78,6 +78,8 @@
   "packWaits": ["waiting", "wartet"],
   "packSaves": ["saving", "speichert"],
   "packCommon": ["Basics", "Allgemeines"],
+  "packsMissing": ["Packs still missing: {n}. Tap “Load pictures” to get the rest.", "Es fehlen noch Pakete: {n}. Tippe auf „Bilder laden“, um den Rest zu holen."],
+  "packsGoOn": ["goes on in the background", "lädt im Hintergrund weiter"],
   "btnView": ["View", "Ansehen"],
   "spStart": ["Share live (SharePlay)", "Gemeinsam ansehen (SharePlay)"],
   "spStartD": ["Every iPhone with the app shows the same table. Or hold two iPhones together.", "Jedes iPhone mit der App zeigt denselben Tisch. Oder haltet zwei iPhones aneinander."],

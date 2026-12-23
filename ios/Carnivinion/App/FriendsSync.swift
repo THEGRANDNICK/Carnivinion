@@ -261,11 +261,13 @@ final class FriendsSync {
 
     // MARK: picture pack
 
+    /// `raw`: the file itself, from the host that can send the rest of an interrupted download (`PackDownloads.fallback`).
     private func request(_ path: String, repo: String, raw: Bool = false) throws -> URLRequest {
         // each part of the path encoded on its own, so a name with a space, ? or # stays one file
         let path = path.split(separator: "/").map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "" }
             .joined(separator: "/")
-        guard let token = Self.token, let url = URL(string: "https://api.github.com/repos/\(repo)/contents/\(path)") else {
+        guard let token = Self.token, let url = URL(string: raw ? "https://raw.githubusercontent.com/\(repo)/HEAD/\(path)"
+                  : "https://api.github.com/repos/\(repo)/contents/\(path)") else {
             throw URLError(.userAuthenticationRequired)
         }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
@@ -347,7 +349,8 @@ final class FriendsSync {
             FairAudio.shared.fanfare()
             model.toast = t("assetsDone", ["n": "\(total.new)", "u": "\(total.updated)"])
         } else {
-            model.toast = t("syncFail")
+            model.toast = t("packsMissing", ["n": "\(files.filter { model.settings.syncAssets[$0.path] != $0.sha }.count)"])
+            todo = nil   // the button looks again and loads the rest
         }
     }
 

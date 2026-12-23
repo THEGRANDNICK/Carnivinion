@@ -1,13 +1,15 @@
 import Foundation
 
 /// How far a load of the group's picture packs is: each pack from waiting over loading and saving to done.
-/// It only ever goes forward: iOS may start a download over, and a bar jumping back looks broken (#122).
+/// The total only ever goes forward (#122). A pack's own percentage is the real one: if its download has to start over,
+/// that shows, or it seems to stand still (#131).
 struct PackProgress: Equatable {
     enum State: Equatable { case waiting, loading, saving, done }
 
     struct Pack: Equatable, Identifiable {
         let id: String, name: String, size: Int
         fileprivate(set) var loaded = 0
+        fileprivate(set) var current = 0
         fileprivate(set) var state = State.waiting
 
         init(id: String, name: String, size: Int) {
@@ -16,7 +18,7 @@ struct PackProgress: Equatable {
             self.size = max(1, size)
         }
 
-        var percent: Int { loaded * 100 / size }
+        var percent: Int { current * 100 / size }
     }
 
     private(set) var packs: [Pack]
@@ -28,6 +30,7 @@ struct PackProgress: Equatable {
         guard let index = packs.firstIndex(where: { $0.id == id }), packs[index].state != .done else { return }
         let full = arrived || done || packs[index].state == .saving
         packs[index].loaded = full ? packs[index].size : min(packs[index].size, max(packs[index].loaded, bytes))
+        packs[index].current = full ? packs[index].size : min(packs[index].size, bytes)
         packs[index].state = done ? .done : full ? .saving : packs[index].loaded > 0 ? .loading : .waiting
     }
 

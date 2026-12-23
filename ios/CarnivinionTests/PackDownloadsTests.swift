@@ -40,7 +40,8 @@ final class PackProgressTests: XCTestCase {
         XCTAssertEqual(packs.packs.map(\.state), [.waiting, .waiting])
         packs.update("a", bytes: 60, arrived: false, done: false)
         packs.update("a", bytes: 5, arrived: false, done: false)   // iOS started the download over
-        XCTAssertEqual(packs.packs[0].percent, 60)
+        XCTAssertEqual(packs.packs[0].percent, 5)   // the pack says so (#131), the total stays
+        XCTAssertEqual(packs.bytes, 60)
         XCTAssertEqual(packs.current?.name, "Seaside")
         packs.update("a", bytes: 5, arrived: true, done: false)
         XCTAssertEqual(packs.packs[0].state, .saving)
@@ -61,8 +62,24 @@ final class PackProgressTests: XCTestCase {
         task.taskDescription = "a1/seaside.zip"
         downloads.urlSession(.shared, downloadTask: task, didWriteData: 5, totalBytesWritten: 5, totalBytesExpectedToWrite: 9)
         XCTAssertEqual(downloads.written, ["a1/seaside.zip": 5])
-        downloads.urlSession(.shared, task: task, didCompleteWithError: nil)
+        downloads.urlSession(.shared, task: task, didCompleteWithError: URLError(.cancelled))
         XCTAssertEqual(downloads.written, [:])
+    }
+
+    /// Packs come from the host that can go on with an interrupted file; the API is the second try (#131).
+    func testPackAddresses() throws {
+        var raw = URLRequest(url: try XCTUnwrap(URL(string: "https://raw.githubusercontent.com/a/b/HEAD/assets/my%20pack.zip")))
+        raw.setValue("Bearer x", forHTTPHeaderField: "Authorization")
+        let api = try XCTUnwrap(PackDownloads.fallback(raw))
+        XCTAssertEqual(api.url?.absoluteString, "https://api.github.com/repos/a/b/contents/assets/my%20pack.zip")
+        XCTAssertEqual(api.value(forHTTPHeaderField: "Authorization"), "Bearer x")
+        XCTAssertNil(PackDownloads.fallback(api))   // no third address
+    }
+
+    func testOnlyACompleteFileCounts() {
+        XCTAssertTrue(PackDownloads.complete(10, expected: 10))
+        XCTAssertFalse(PackDownloads.complete(9, expected: 10))
+        XCTAssertTrue(PackDownloads.complete(9, expected: -1))   // started by an older version: size unknown
     }
 
     func testPackNames() {

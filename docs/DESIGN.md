@@ -135,6 +135,7 @@ Use what exists. A new component needs a reason none of these fits.
 | A menu | **Stall or tent with "▾"** | the label ends in " ▾" ("More ▾", "Deutsch ▾", "Photo ▾") |
 | Delete | **Danger stall** | red text, two taps (`StallButtonStyle(danger: true)`) |
 | A card, type or filter to pick | **Wooden chip** | light wood, red when chosen (`woodChip(on:)`) – never for an action |
+| Many cards to pick | **Card grid** (`PickStage`) | tap picks one, a sideways slide several as in Photos, a hold opens the card; no (i) on the cards (owner 2026-12-23) |
 | Action that ends a form | **Wide button** | full width, at the bottom |
 | Action without a word | **Icon button** | 40 px circle, soft fill; red variant for delete |
 | Choice of 2–4 | **Segmented control** | soft track, chosen segment raised |

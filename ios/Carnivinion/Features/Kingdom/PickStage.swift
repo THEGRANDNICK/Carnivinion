@@ -1,19 +1,22 @@
 import SwiftUI
 
 /// Step 3 of "Selbst wählen": pick ten kingdom cards and any landscapes from the chosen boxes (web `renderPick`).
+/// A tap picks a card, a sideways slide several as in Photos, a hold opens the card (owner 2026-12-23).
 struct PickStage: View {
     @Environment(AppModel.self) private var model
     let flow: DrawFlow
     let width: CGFloat
     let open: (String) -> Void
     @State private var query = ""
+    @State private var holds = 0
+    private let gap = CGSize(width: 14, height: Theme.Space.l)
 
     var body: some View {
-        let pool = flow.pickPool
-        let engine = model.engine()
+        let sections = self.sections
         VStack(spacing: Theme.Space.m) {
             StageTitle(title: t("q3m"), lead: "\(flow.picks.count) / 10 \(t("q3ml"))")
-            FlowRow(items: flow.picks) { key in
+            // still during a slide: a new row here would push the cards away under the finger
+            FlowRow(items: flow.sliding?.picks ?? flow.picks) { key in
                 Button("\(model.cardName(key)) ✕") { flow.togglePick(key, landscape: false) }
                     .buttonStyle(StallButtonStyle())
             }
@@ -22,28 +25,68 @@ struct PickStage: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
-            ForEach(flow.boxes ?? [], id: \.self) { box in
-                let inBox = Set(engine.boxCards(box))
-                let cards = sorted(pool.kingdom.filter { inBox.contains($0) && matches($0) })
-                if !cards.isEmpty {
-                    section(cards, landscape: false) {
+            ForEach(sections, id: \.box) { section in
+                grid(section.cards, first: section.first) {
+                    if let box = section.box {
                         Emblem(box: box, size: 30)
                         Text(model.boxName(box))
+                    } else {
+                        Text(t("landsOpt"))
                     }
                 }
             }
-            let lands = pool.landscapes.filter(matches).sorted { model.cardName($0) < model.cardName($1) }
-            if !lands.isEmpty {
-                section(lands, landscape: true) { Text(t("landsOpt")) }
-            }
         }
+        .backgroundPreferenceValue(PickGrid.Key.self) { grids in
+            GeometryReader { geo in slideArea(sections.flatMap(\.cards), grids: grids, geo: geo) }
+        }
+        .onChange(of: query) { flow.endSlide() }   // other cards now: the slide's numbers no longer fit
+        .onDisappear {
+            flow.endSlide()
+            PileMenu.held = false
+        }
+        .sensoryFeedback(.impact, trigger: holds)
         .scrollDismissesKeyboard(.interactively)
     }
 
-    private func section(_ cards: [String], landscape: Bool, @ViewBuilder title: () -> some View) -> some View {
-        let columns = landscape ? 2 : 3
-        let gap: CGFloat = 14
-        let tile = (width - gap * CGFloat(columns - 1)) / CGFloat(columns) - 6
+    /// The cards of a box, or the landscapes (no box), and the number of its first card in the whole picker.
+    private struct Section {
+        let box: String?
+        let cards: [PickCard]
+        let first: Int
+    }
+
+    private var sections: [Section] {
+        let pool = flow.pickPool
+        let engine = model.engine()
+        var sections: [Section] = []
+        func add(_ box: String?, _ keys: [String]) {
+            guard !keys.isEmpty else { return }
+            let first = sections.last.map { $0.first + $0.cards.count } ?? 0
+            sections.append(Section(box: box, cards: keys.map { PickCard(key: $0, landscape: box == nil) }, first: first))
+        }
+        for box in flow.boxes ?? [] {
+            let inBox = Set(engine.boxCards(box))
+            add(box, sorted(pool.kingdom.filter { inBox.contains($0) && matches($0) }))
+        }
+        add(nil, pool.landscapes.filter(matches).sorted { model.cardName($0) < model.cardName($1) })
+        return sections
+    }
+
+    private func slideArea(_ cards: [PickCard], grids: [(PickGrid, Anchor<CGRect>)], geo: GeometryProxy) -> some View {
+        SlideSelect(hit: { point in
+            grids.lazy.compactMap { $0.0.card(at: point, in: geo[$0.1], gap: gap) }.first
+        }, start: { index in
+            PileMenu.held = true   // the finger's release on a card is no tap
+            flow.startSlide(over: cards, at: index)
+        }, move: { flow.slide(to: $0) }, end: {
+            flow.endSlide()
+            DispatchQueue.main.async { PileMenu.held = false }
+        })
+    }
+
+    private func grid(_ cards: [PickCard], first: Int, @ViewBuilder title: () -> some View) -> some View {
+        let columns = cards[0].landscape ? 2 : 3
+        let tile = (width - gap.width * CGFloat(columns - 1)) / CGFloat(columns) - 6
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 title()
@@ -53,8 +96,11 @@ struct PickStage: View {
             .foregroundStyle(Theme.text)
             .halo()
             .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: Theme.Space.l) {
-                ForEach(cards, id: \.self) { key in tileView(key, landscape: landscape, width: tile) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap.width), count: columns), spacing: gap.height) {
+                ForEach(cards, id: \.self) { card in tileView(card.key, landscape: card.landscape, width: tile) }
+            }
+            .anchorPreference(key: PickGrid.Key.self, value: .bounds) {
+                [(PickGrid(first: first, count: cards.count, columns: columns), $0)]
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,18 +117,14 @@ struct PickStage: View {
         .shadow(color: on ? Theme.gold : .clear, radius: 8)
         .scaleEffect(on ? 1.04 : 1)
         .animation(.spring(duration: 0.25), value: on)
-        .overlay(alignment: .topTrailing) {
-            Button { open(key) } label: {
-                Image(systemName: "info.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Theme.ink, Theme.paper)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .offset(x: 14, y: -14)
-            .accessibilityLabel(Text(verbatim: "Info"))
-        }
+        // simultaneous, so a slow drag still scrolls, as on the table; the tap skips the release after it
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+            guard !PileMenu.held else { return }
+            PileMenu.held = true
+            holds += 1
+            open(key)
+        })
+        .accessibilityAction(named: t("open")) { open(key) }
         .accessibilityAddTraits(on ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: on)
     }

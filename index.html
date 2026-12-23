@@ -339,8 +339,8 @@ nav.tabs button>svg{color:var(--muted)}
 .scanbox.live .scanframe{inset:22% 14%}
 .sheetx{position:sticky;top:10px;float:right;z-index:5;width:44px;height:44px;margin:10px 12px 4px 8px;border:0;border-radius:50%;font:800 1.15rem/1 "Alegreya Sans",sans-serif;color:var(--ink);background:var(--sunk);box-shadow:0 2px 4px rgba(0,0,0,.2);cursor:pointer}
 .sheet .inner{clear:none}
-.lockbtn,.infobtn,.pinfo{position:relative}
-.lockbtn::after,.infobtn::after,.pinfo::after{content:"";position:absolute;inset:-7px}
+.lockbtn,.pinfo{position:relative}
+.lockbtn::after,.pinfo::after{content:"";position:absolute;inset:-7px}
 .modecard[disabled]{opacity:.5;cursor:not-allowed}.modecard .needs{color:var(--debt);font-style:normal;font-weight:800}
 .tiebox{margin:12px 0 4px;padding:10px;border-radius:10px;background:var(--sunk);text-align:center}
 .viewsw button{white-space:nowrap}
@@ -514,10 +514,14 @@ button.row.achrow .badge{width:40px;height:40px;flex:none}
 .lockbtn svg{width:17px;height:17px}
 .lockbtn[aria-pressed="true"]{background:var(--rose);color:#fff}
 .tw .tile .marks{right:46px}
+.pickt{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pickt:not(.picked) .pcheck{display:none}
+/* the hold's twin for keyboard and screen reader: seen only while focused */
+.pickinfo{position:absolute;top:6px;right:6px;z-index:2;width:30px;height:30px;border-radius:50%;border:0;font:800 1rem Grenze,serif;color:#2B1E14;background:#E6BD86}
+.pickinfo:not(:focus-visible){opacity:0;pointer-events:none}
 .pickt .tile{transition:transform .12s, box-shadow .12s}
 .pickt.picked .tile{box-shadow:0 0 0 3px var(--leaf),var(--shadow);transform:translateY(-2px)}
 .pcheck{position:absolute;left:-6px;top:-6px;z-index:3;width:26px;height:26px;border-radius:50%;background:var(--leaf);color:#fff;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
-.infobtn{position:absolute;top:6px;right:6px;z-index:2;width:30px;height:30px;border-radius:50%;border:0;font:800 1rem Grenze,serif;color:#2B1E14;background:repeating-linear-gradient(100deg,rgba(90,55,20,.1) 0 2px,transparent 2px 6px),linear-gradient(#E6BD86,#BE8A55);box-shadow:0 2px 3px rgba(0,0,0,.4)}
 .tw.locked .tile{box-shadow:0 0 0 3px var(--rose),var(--shadow)}
 .tile .art.ph .band{height:100%}
 .ownGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;margin:18px 0}
@@ -1706,7 +1710,7 @@ function uiSound(kind){
 }
 document.addEventListener('click', e => {
   if(!e.target.closest) return;
-  const w = e.target.closest('.toggle,.seg button,.chip,.stepper button,.ownBtn,.plock,.lockbtn,.infobtn');
+  const w = e.target.closest('.toggle,.seg button,.chip,.stepper button,.ownBtn,.plock,.lockbtn');
   if(w){ if(w.matches('.toggle') && navigator.vibrate) navigator.vibrate(8); woodClick(w.matches('.toggle') ? w.checked : w.getAttribute('aria-pressed') !== 'true'); return; }
   if(e.target.closest('.bx.can')){ if(ST.flow.manual) uiSound('tin'); return; }
   if(e.target.closest('.tile,.pile,.pimg,.pickrow')){ uiSound('card'); return; }
@@ -2285,8 +2289,8 @@ function renderPick(){
   const byBox = boxes.map(id => [id, P.K.filter(x => boxTags(id).includes(x)).sort((a,b)=>costKey(a)-costKey(b)||nm(a).localeCompare(nm(b),lang))]);
   const q = PICKQ.trim().toLowerCase(), match = x => !q || C[x].n.some(n => n && n.toLowerCase().includes(q));
   const tileP = (x, land) => { const on = (land?pk.land:pk.s).includes(x);
-    return `<div class="tw pickt${on?' picked':''}">${tileHTML(x,[],{land}).replace('data-card=', land?'data-pickl=':'data-picks=')}<button class="infobtn" data-card="${esc(x)}" aria-label="Info">i</button>${on?'<span class="pcheck">✓</span>':''}</div>`; };
-  let h = `<h2 class="big">${t('q3m')}</h2><p class="lead">${pk.s.length} / 10 ${t('q3ml')}</p>
+    return `<div class="tw pickt${on?' picked':''}">${tileHTML(x,[],{land}).replace('data-card=', land?'data-pickl=':'data-picks=')}<span class="pcheck">✓</span><button class="pickinfo" data-card="${esc(x)}" aria-label="${esc(nm(x))}: ${t('open')}">i</button></div>`; };
+  let h = `<h2 class="big">${t('q3m')}</h2><p class="lead"><span id="pickn">${pk.s.length}</span> / 10 ${t('q3ml')}</p>
     <div class="round" style="justify-content:center;margin:8px 0">${pk.s.map(x=>`<button class="chip on" data-picks="${esc(x)}">${esc(nm(x))} ✕</button>`).join('')}</div>
     <input class="search" type="search" id="picksearch2" placeholder="${t('searchCards')}" value="${esc(PICKQ)}" style="margin-top:6px">`;
   byBox.forEach(([id, cards]) => { const cs = cards.filter(match); if(!cs.length) return;
@@ -2294,9 +2298,42 @@ function renderPick(){
   const lands = P.L.filter(match).sort((a,b)=>nm(a).localeCompare(nm(b),lang));
   if(lands.length) h += `<h2 class="sec">${t('landsOpt')} <small>${pk.land.length}</small></h2><div class="grid wide">${lands.map(x=>tileP(x,true)).join('')}</div>`;
   v.innerHTML = h;
+  // a slide under way never turns into scrolling when the finger goes down a row (Safari)
+  v.querySelectorAll('.grid').forEach(g => g.addEventListener('touchmove', e => { if(PSLIDE && PSLIDE.s && e.cancelable) e.preventDefault(); }, {passive:false}));
   const sI = document.getElementById('picksearch2');
   sI.addEventListener('input', e => { PICKQ = e.target.value; const pos = e.target.selectionStart; renderPick(); const n = document.getElementById('picksearch2'); n.focus(); n.setSelectionRange(pos,pos); });
 }
+// As in Photos (and the iOS app): a tap picks a card, a sideways slide all from the first to the one under the finger,
+// a hold opens it. Up and down scrolls: the browser takes that drag (touch-action) and cancels the pointer.
+let PICKHELD = 0, PICKT = null, PSLIDE = null;
+const pickKey = el => { const b = el.querySelector('[data-picks],[data-pickl]'); return [b.dataset.picks || b.dataset.pickl, !!b.dataset.pickl]; };
+function pickHold(el){ clearTimeout(PICKT); if(PICKHELD) return; PICKHELD = 1; PSLIDE = null; if(navigator.vibrate) navigator.vibrate(15); SHEETLIST = null; cardSheet(pickKey(el)[0]); }
+function pickSlide(to){
+  const s = PSLIDE, pk = ST.flow.picks, way = to < s.i ? -1 : 1, keys = [];
+  if(to === s.at) return; s.at = to;
+  for(let i = s.i; i !== to + way; i += way) keys.push(pickKey(s.els[i]));
+  const calc = (before, land) => { const ks = keys.filter(k => k[1] === land).map(k => k[0]);
+    return s.on ? [...new Set([...before, ...ks])] : before.filter(x => !ks.includes(x)); };
+  let kd = calc(s.s, false); if(kd.length > 10){ toast(t('max10')); kd = kd.slice(0, 10); }
+  pk.s = kd; pk.land = calc(s.land, true);
+  s.els.forEach(el => { const [k, land] = pickKey(el); el.classList.toggle('picked', (land ? pk.land : pk.s).includes(k)); });
+  document.getElementById('pickn').textContent = pk.s.length;
+}
+document.addEventListener('pointerdown', e => { clearTimeout(PICKT); if(!e.isPrimary) return; PICKHELD = 0; PSLIDE = null;
+  const el = e.target.closest && e.target.closest('.pickt'); if(!el || e.button) return;
+  const els = [...document.querySelectorAll('.pickt')]; PSLIDE = {el, els, i: els.indexOf(el), x: e.clientX, y: e.clientY};
+  PICKT = setTimeout(() => pickHold(el), 500); });
+document.addEventListener('pointermove', e => { const s = PSLIDE; if(!s || !e.isPrimary) return;
+  if(!s.s){ const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if(Math.max(dx, dy) < 10) return;
+    clearTimeout(PICKT); if(dy >= dx){ PSLIDE = null; return; }
+    const pk = ST.flow.picks, [k, land] = pickKey(s.el); PICKHELD = 1; s.s = pk.s; s.land = pk.land; s.on = !(land ? pk.land : pk.s).includes(k); pickSlide(s.i); }
+  const at = document.elementFromPoint(e.clientX, e.clientY), over = at && at.closest('.pickt'); if(over && s.els.includes(over)) pickSlide(s.els.indexOf(over)); });
+['pointerup','pointercancel'].forEach(ev => document.addEventListener(ev, e => { if(!e.isPrimary) return; clearTimeout(PICKT); const s = PSLIDE; PSLIDE = null;
+  if(s && s.s){ save(); keepScroll(renderPick); renderActionbar(); } }));
+// the release of a hold or slide is no tap, also not on the sheet that opened under the finger
+document.addEventListener('click', e => { if(PICKHELD && e.detail){ PICKHELD = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('.pickt')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { const el = e.target.closest && e.target.closest('.pickt'); if(el){ e.preventDefault(); if(!e.pointerType) PICKHELD = 0; pickHold(el); } });
 function finishManual(fill){
   const f = ST.flow, pk = f.picks || {s:[], land:[]};
   if(!fill && pk.s.length < 10) return;
@@ -3043,7 +3080,7 @@ function goHome(){
   closeSheet(); TAB = 'kingdom'; render(); window.scrollTo(0,0);
 }
 // held, the name shows the version, e.g. to say which one a bug was seen in (as in the iOS app); bump WEBVER with sw.js CACHE
-const WEBVER = 40; let BRANDT = null, BRANDHELD = false;
+const WEBVER = 41; let BRANDT = null, BRANDHELD = false;
 document.addEventListener('pointerdown', e => { BRANDHELD = false; if(!(e.target.closest && e.target.closest('.brand'))) return; clearTimeout(BRANDT); BRANDT = setTimeout(() => { BRANDHELD = true; if(navigator.vibrate) navigator.vibrate(15); toast(t('appVersion').replace('{v}', 'Web').replace('{b}', WEBVER)); }, 600); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(BRANDT)));
 document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.brand')) e.preventDefault(); });

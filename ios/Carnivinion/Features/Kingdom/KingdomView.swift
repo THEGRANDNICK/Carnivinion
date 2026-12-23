@@ -51,6 +51,7 @@ struct KingdomView: View {
         }
         .environment(\.cardZoom, zoom)
         .sheet(item: $shownCard) { CardPager(start: $0.id, keys: $0.all, zoom: zoom, source: $0.source).environment(model).environment(assets) }
+        .onChange(of: shownCard == nil) { _, closed in if closed { PileMenu.held = false } }   // the hold that opened a card in the picker is over
         .onChange(of: model.cardRequested, initial: true) {
             if let key = model.cardRequested, model.data.cards[key] != nil { shownCard = CardKey(id: key) }
             model.cardRequested = nil

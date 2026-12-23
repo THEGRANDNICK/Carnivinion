@@ -80,7 +80,8 @@ final class TableTests: XCTestCase {
     func testTheLogoIsThere() throws {
         XCTAssertNotNil(UIImage(named: "Logo"))
         let launch = try XCTUnwrap(Bundle.main.infoDictionary?["UILaunchScreen"] as? [String: Any])
-        XCTAssertNotNil(UIImage(named: try XCTUnwrap(launch["UIImageName"] as? String)))
+        XCTAssertEqual(launch["UIImageName"] as? String, "LaunchLogo")   // the splash's picture, or the crown jumps
+        XCTAssertNotNil(UIImage(named: "LaunchLogo"))
     }
 
     func testEveryBoxHasAnEmblem() {

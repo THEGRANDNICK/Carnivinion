@@ -106,7 +106,7 @@ One accent, one trim colour, three meanings, the rest parchment and night neutra
   - **Grenze** for card names on piles and tiles (`Font.card`).
 - Sizes: page title 30 pt, section title 20 pt, card title 16 pt, text 15 pt, secondary 13–14 pt, tags 11 pt capitals with wide spacing.
 - Changing numbers (costs, scores) use tabular figures.
-- **Text size is the user's choice** (iOS Dynamic Type): letters grow, boxes don't. Every layout holds at the largest size at 320 pt: rows may wrap, never clip or overlap. Only the app name, the language chip, the tab names and "Go!" stop growing at a size that fits (`chromeText()`), like Apple's bars; holding a tab or the chip then shows its name large (owner 2026-12-22).
+- **Text size is the user's choice** (iOS Dynamic Type): letters grow, boxes don't. Every layout holds at the largest size at 320 pt: rows may wrap, never clip or overlap. Only the app name, the language chip, the tab names and "Go!" stop growing at a size that fits (`chromeText()`), like Apple's bars; holding a tab or the chip then shows its name large (owner 2026-12-22). The splash is a picture and keeps one size; its version is meant to be quiet, below 4.5 : 1 (owner 2026-12-23).
 
 ## 7. Shape and depth
 
@@ -135,6 +135,7 @@ Use what exists. A new component needs a reason none of these fits.
 | A menu | **Stall or tent with "▾"** | the label ends in " ▾" ("More ▾", "Deutsch ▾", "Photo ▾") |
 | Delete | **Danger stall** | red text, two taps (`StallButtonStyle(danger: true)`) |
 | A card, type or filter to pick | **Wooden chip** | light wood, red when chosen (`woodChip(on:)`) – never for an action |
+| Many cards to pick | **Card grid** (`PickStage`) | tap picks one, a sideways slide several as in Photos, a hold opens the card; no (i) on the cards (owner 2026-12-23) |
 | Action that ends a form | **Wide button** | full width, at the bottom |
 | Action without a word | **Icon button** | 40 px circle, soft fill; red variant for delete |
 | Choice of 2–4 | **Segmented control** | soft track, chosen segment raised |

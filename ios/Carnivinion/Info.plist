@@ -40,7 +40,7 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 		<key>UIImageName</key>
-		<string>Logo</string>
+		<string>LaunchLogo</string>
 	</dict>
 </dict>
 </plist>

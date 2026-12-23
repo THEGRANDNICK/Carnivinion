@@ -54,6 +54,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-settings"].waitForExistence(timeout: 10))
         app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
         XCTAssertTrue(app.buttons["openLinkYes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["openLinkYes"].label.contains("owner/scores"), "the question does not name the group")
         keep("invite-asks")
         app.buttons["cancel"].tap()
         XCTAssertTrue(app.buttons["openLinkYes"].waitForNonExistence(timeout: 5))
@@ -136,6 +137,10 @@ final class SettingsUITests: XCTestCase {
         app.buttons["tourNext"].tap()
         sleep(1)
         keep("tour-2")
+        // a website link; the kingdom goes on the table and the tour goes on
+        app.open(try XCTUnwrap(URL(string: "https://carnivinion.duckdns.org/#c=gEAAtHSOQsA4q8lCGpN2yEfIAAA6")))
+        sleep(2)
+        XCTAssertTrue(skip.exists, "a shared kingdom ends the tour")
         app.open(try XCTUnwrap(URL(string: "carnivinion://join#y=eyJyIjoib3duZXIvc2NvcmVzIiwidCI6IngifQ")))
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         skip.tap()

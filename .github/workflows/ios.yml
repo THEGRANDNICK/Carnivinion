@@ -10,6 +10,8 @@ on:
       - "tools/**"
       - "index.html"
       - ".well-known/**"
+      - "_config.yml"
+      - "CNAME"
       - ".swiftlint.yml"
       - ".github/workflows/ios.yml"
   workflow_dispatch:

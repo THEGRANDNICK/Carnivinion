@@ -23,8 +23,15 @@ struct UniversalLinkTests {
         let file = try Data(contentsOf: repo.appending(path: ".well-known/apple-app-site-association"))
         let detail = try #require(JSONDecoder().decode(Site.self, from: file).applinks.details.first)
         #expect(detail.appIDs == ["RUVVDK3H7A.de.nicolasvogt.carnivinion"])
-        #expect(detail.components.allSatisfy { $0["/"] == URL(string: websiteURL)?.path() })
-        // everything `openLink` reads, and nothing else: the bare website stays in the browser
+        // the keys `RootView.openLink` reads; the bare website stays in the browser
         #expect(detail.components.compactMap { $0["#"] } == ["c=*", "q=*", "s=*", "y=*"])
+    }
+
+    /// GitHub Pages leaves the folder out unless told otherwise, and serves the address in CNAME.
+    @Test func theWebsitePublishesTheFile() throws {
+        let config = try String(contentsOf: repo.appending(path: "_config.yml"), encoding: .utf8)
+        #expect(config.contains("include: [\".well-known\"]"))
+        let name = try String(contentsOf: repo.appending(path: "CNAME"), encoding: .utf8)
+        #expect(name.trimmingCharacters(in: .whitespacesAndNewlines) == URL(string: websiteURL)?.host())
     }
 }

@@ -28,7 +28,11 @@ import BackgroundTasks
         task.progress.totalUnitCount = 10_000
         task.progress.completedUnitCount = Int64(fraction * 10_000)
         task.expirationHandler = { [weak self] in
-            Task { @MainActor in self?.end(success: false) }
+            Task { @MainActor in
+                // iOS may call this "failed", but only its display ends
+                self?.task?.updateTitle(t("assetsT"), subtitle: t("packsGoOn"))
+                self?.end(success: false)
+            }
         }
     }
 

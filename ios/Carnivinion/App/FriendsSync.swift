@@ -261,18 +261,26 @@ final class FriendsSync {
 
     // MARK: picture pack
 
-    private func request(_ path: String, repo: String, raw: Bool = false) throws -> URLRequest {
+    /// `raw`: the file itself, from the host that can send the rest of an interrupted download (`PackDownloads.fallback`).
+    nonisolated static func request(_ path: String, repo: String, token: String?, raw: Bool = false) throws -> URLRequest {
         // each part of the path encoded on its own, so a name with a space, ? or # stays one file
         let path = path.split(separator: "/").map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "" }
             .joined(separator: "/")
-        guard let token = Self.token, let url = URL(string: "https://api.github.com/repos/\(repo)/contents/\(path)") else {
+        guard let token, let url = URL(string: raw ? "https://raw.githubusercontent.com/\(repo)/HEAD/\(path)"
+                  : "https://api.github.com/repos/\(repo)/contents/\(path)") else {
             throw URLError(.userAuthenticationRequired)
         }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(raw ? "application/vnd.github.raw" : "application/vnd.github+json", forHTTPHeaderField: "Accept")
+        // iOS asks for packed answers by itself; for those the raw host sends the whole file again instead of the rest
+        if raw { request.setValue("identity", forHTTPHeaderField: "Accept-Encoding") }
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         return request
+    }
+
+    private func request(_ path: String, repo: String, raw: Bool = false) throws -> URLRequest {
+        try Self.request(path, repo: repo, token: Self.token, raw: raw)
     }
 
     /// Lists "assets" and keeps the files not loaded yet that fit the collection (web `assetCheck`). False when GitHub refused.
@@ -334,20 +342,22 @@ final class FriendsSync {
             }
             return total
         }
-        let arrived = await downloads.load(items)
+        _ = await downloads.load(items)
         importer.cancel()
         var total = await importer.value
         await importWaiting(model, assets: assets, total: &total)   // what came in last
         watch.cancel()
         let system = await watch.value
-        if #available(iOS 26, *) { (system as? SystemProgress)?.end(success: arrived) }
+        let missing = files.filter { model.settings.syncAssets[$0.path] != $0.sha }.count
+        if #available(iOS 26, *) { (system as? SystemProgress)?.end(success: missing == 0) }
         loading = false
         packs = nil
-        if arrived {
+        if missing == 0 {
             FairAudio.shared.fanfare()
             model.toast = t("assetsDone", ["n": "\(total.new)", "u": "\(total.updated)"])
         } else {
-            model.toast = t("syncFail")
+            model.toast = t("packsMissing", ["n": "\(missing)"])
+            todo = nil   // the button looks again and loads the rest
         }
     }
 
@@ -391,14 +401,16 @@ final class FriendsSync {
         [packs.current?.name, t("packsDone", ["n": "\(packs.done)", "m": "\(packs.packs.count)"])].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// Imports the files the background downloads left in `PackDownloads.folder`, then forgets them. Only `load` calls it.
+    /// Imports the files the background downloads checked and left in `PackDownloads.folder`, then forgets them. A pack
+    /// counts as loaded only when every picture was stored; else the next load gets it again. Only `load` calls it.
     private func importWaiting(_ model: AppModel, assets: Assets, total: inout (new: Int, updated: Int)) async {
         for (sha, file) in PackDownloads.waiting() {
+            defer { try? FileManager.default.removeItem(at: file) }
             let report = await assets.importFiles([file], names: AssetNames(data: model.data))
             total.new += report.new
             total.updated += report.updated
+            if report.failed.contains(where: { $0.1 == "rStorage" }) { continue }   // the iPhone is full
             model.settings.syncAssets["assets/" + file.lastPathComponent] = sha   // the folder `check` lists
-            try? FileManager.default.removeItem(at: file)
         }
         todo = todo?.filter { model.settings.syncAssets[$0.path] != $0.sha }
     }

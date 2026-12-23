@@ -7107,6 +7107,23 @@
         }
       }
     },
+    "packsGoOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lädt im Hintergrund weiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "goes on in the background"
+          }
+        }
+      }
+    },
     "packsMB": {
       "extractionState": "manual",
       "localizations": {
@@ -7120,6 +7137,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "{n} of {m} MB"
+          }
+        }
+      }
+    },
+    "packsMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es fehlen noch Pakete: {n}. Tippe auf „Bilder laden“, um den Rest zu holen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packs still missing: {n}. Tap “Load pictures” to get the rest."
           }
         }
       }

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Carnivinion
 
@@ -14,6 +15,36 @@ final class SyncCodeTests: XCTestCase {
         }
         XCTAssertNil(SyncCode.parse("https://carnivinion.de/#y=notbase64!"))
         XCTAssertNil(SyncCode.parse(""))
+    }
+
+    func testInviteLinkBringsRepositoryAndTokenBack() throws {
+        let link = try XCTUnwrap(SyncCode.link(repo: "owner/scores", token: "github_pat_x?y"))
+        XCTAssertEqual(link.scheme, "https")   // never plain http: the link holds the token
+        XCTAssertEqual(ShareCode.value(of: "y", in: link.absoluteString), code)
+        let parsed = SyncCode.parse(link.absoluteString)
+        XCTAssertEqual(parsed?.repo, "owner/scores")
+        XCTAssertEqual(parsed?.token, "github_pat_x?y")
+    }
+
+    /// A picture of the sheet for the design check, as `testPackListPicture`: only a connected device shows it.
+    @MainActor
+    func testInviteSheetPicture() throws {
+        let host = UIHostingController(rootView: SyncCodeSheet(repo: "owner/scores", token: "github_pat_x?y"))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 640)
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.layoutIfNeeded()
+        var drawn = false
+        let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            drawn = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        XCTAssertTrue(drawn, "the picture is empty")
+        let attachment = XCTAttachment(image: picture)
+        attachment.name = "invite-sheet"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testRepositoryIsCleanedLikeTheWebsite() {

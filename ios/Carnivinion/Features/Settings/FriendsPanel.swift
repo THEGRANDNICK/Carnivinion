@@ -286,17 +286,18 @@ struct ClaimSheet: View {
     }
 }
 
-/// "Sync-Code für Freunde" (web `syncCodeSheet`): friends scan it once and are in the same sync.
+/// "Sync-Code für Freunde" (web `syncCodeSheet`): friends scan it once, or tap the invite, and are in the same sync.
 struct SyncCodeSheet: View {
     let repo: String
+    var token = FriendsSync.token
 
     var body: some View {
         ParchmentSheet(title: t("syncCode")) {
             VStack(spacing: 12) {
                 Text("🔄 " + repo).font(.fair(18))
-                if let token = FriendsSync.token,
-                   let json = try? JSONSerialization.data(withJSONObject: ["r": repo, "t": token], options: [.sortedKeys]) {
-                    QRCodeView(text: websiteURL + "#y=" + ShareCode.base64URL([UInt8](json))).frame(width: 260, height: 260)
+                if let token, let link = SyncCode.link(repo: repo, token: token) {
+                    QRCodeView(text: link.absoluteString).frame(width: 260, height: 260)
+                    ShareLink(item: link, message: Text(t("inviteText"))) { Text(t("invite")) }.buttonStyle(StallButtonStyle())
                 }
                 Text(t("syncCodeHint")).font(.text(15)).multilineTextAlignment(.center)
             }

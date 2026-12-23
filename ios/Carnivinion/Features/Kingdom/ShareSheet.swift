@@ -2,7 +2,8 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 
 /// The website's address; share links open there, and the app reads them back when scanned.
-let websiteURL = "https://thegrandnick.github.io/Carnivinion/"
+/// Not the old github.io one: it redirects over plain http, where others in the network could read a sync link's token.
+let websiteURL = "https://carnivinion.duckdns.org/"
 
 /// "Teilen" on the table (web `share`): the kingdom as QR code and link, the same `#c=` code as the website,
 /// and "Favorit speichern" to keep it by name without playing it (web `favSheet`).

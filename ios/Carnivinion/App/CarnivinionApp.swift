@@ -117,7 +117,8 @@ struct RootView: View {
             let asks = ShareCode.value(of: "y", in: text) != nil || ShareCode.value(of: "s", in: text) != nil
             if asks { askedLink = text } else { Task { await openLink(text) } }
         }
-        .fairMenu(Binding(get: { askedLink != nil }, set: { if !$0 { askedLink = nil } }), title: t("openLinkAsk")) {
+        // on the very first start after the tour: two sheets at once would lose one
+        .fairMenu(Binding(get: { askedLink != nil && !tour }, set: { if !$0 { askedLink = nil } }), title: t("openLinkAsk")) {
             let text = askedLink
             return [FairChoice(id: "openLinkYes", title: t("openLinkYes")) { if let text { Task { await openLink(text) } } },
                     FairChoice(id: "cancel", title: t("cancel")) {}]
@@ -155,9 +156,11 @@ struct RootView: View {
                 .environment(model).environment(friends).environment(assets)
         }
         // the first-run tour; UI tests start with "-noTour"
-        .fullScreenCover(isPresented: Binding(get: { model.showsTour && model.splashDone && !ProcessInfo.processInfo.arguments.contains("-noTour") },
+        .fullScreenCover(isPresented: Binding(get: { tour && model.splashDone },
                                               set: { if !$0 { model.settings.tutSeen = true; model.tourAgain = false } })) { TourView() }
     }
+
+    private var tour: Bool { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") }
 
     /// A website link or `carnivinion://…` opened from outside, read like the website reads its address at start:
     /// `#y=` joins the friends sync, `#s=` merges results, `#c=` / `#q=` put a kingdom on the table.

@@ -73,8 +73,9 @@ struct TableSetup {
         if kingdom.shelters { piles += ["Necropolis", "Hovel", "Overgrown Estate"].map { Pile(card: $0, count: players) } }
         piles += extras.filter { !has($0, "Heirloom") }.map { Pile(card: $0, count: Self.extraCounts[$0] ?? 1) }
         let flags = Set(setupFlags)
-        let decks: [(String, Int)] = [("ruins", 10 * (players - 1)), ("spoils", 15), ("horse", 30), ("loot", 30), ("wish", 12),
-                                      ("imp", 13), ("ghost", 6)]
+        // Cart shows no number: its pile size is not previewed yet
+        let decks: [(String, Int)] = [("ruins", 10 * (players - 1)), ("spoils", 15), ("horse", 30), ("cart", 1), ("loot", 30),
+                                      ("wish", 12), ("imp", 13), ("ghost", 6)]
         for (flag, count) in decks where flags.contains(flag) {
             piles.append(Pile(card: flag == "ruins" ? "Ruins" : flag.prefix(1).uppercased() + flag.dropFirst(), count: count))
         }
@@ -100,7 +101,8 @@ struct TableSetup {
         var flags: [String] = []
         let checks: [(String, Bool)] = [
             ("heirloom", !heirlooms.isEmpty), ("ruins", any("Looter")), ("spoils", found("Spoils")), ("horse", found(#"\bHorses?\b"#)),
-            ("loot", found(#"\bLoot\b"#)), ("wish", found(#"\bWish\b"#)), ("boons", any("Fate") || found(#"\bBoons?\b"#)),
+            ("cart", found(#"\bCarts?\b"#)), ("loot", found(#"\bLoot\b"#)), ("wish", found(#"\bWish\b"#)),
+            ("boons", any("Fate") || found(#"\bBoons?\b"#)),
             ("hexes", any("Doom") || found(#"\bHex(es)?\b"#)), ("imp", found(#"\bImp\b"#)), ("ghost", found(#"\bGhost\b"#)),
             ("villagers", found("Villagers?")), ("coffers", found("Coffers?")),
             ("debt", cards.contains { data.cards[$0]?.dc != nil } || found(#"\bDebt\b"#)),

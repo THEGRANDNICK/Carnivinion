@@ -6291,6 +6291,23 @@
         }
       }
     },
+    "note.cart": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cart-Stapel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cart pile."
+          }
+        }
+      }
+    },
     "note.coffers": {
       "extractionState": "manual",
       "localizations": {

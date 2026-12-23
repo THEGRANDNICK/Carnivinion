@@ -1,0 +1,2 @@
+# GitHub Pages leaves out folders with a dot; iOS reads .well-known/apple-app-site-association to open share links in the app
+include: [".well-known"]

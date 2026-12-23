@@ -78,7 +78,7 @@ struct Emblem: View {
                     .background(Circle().fill(Color(hex: 0xFBF6E9)))
                     .overlay(Circle().strokeBorder(Theme.gold, lineWidth: ring))
             } else {
-                Image("emblem-\(box)").resizable().scaledToFit()
+                Image(Self.asset(box)).resizable().scaledToFit()
             }
         }
         .frame(width: size, height: size)
@@ -87,6 +87,9 @@ struct Emblem: View {
 }
 
 extension Emblem {
+    /// The drawn emblem of a box; the own boxes share one.
+    static func asset(_ box: String) -> String { "emblem-" + (CardData.isOwnBox(box) ? "custom" : box) }
+
     /// The box's icon as a bare symbol (its dark part), when the icon is one drawn on white and no box photo wins.
     @MainActor static func symbol(_ box: String, _ assets: Assets?) -> UIImage? {
         plainIcon(box, assets)?.symbol

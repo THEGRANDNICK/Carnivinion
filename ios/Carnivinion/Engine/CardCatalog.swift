@@ -9,6 +9,8 @@ struct CustomCard: Codable, Equatable, Identifiable {
     var c: String
     var t: [String]
     var d: String
+    /// The box it lies in: none is "My cards", "fan" the fan cards, else the name of an own box.
+    var b: String?
 
     /// The types offered in the editor (web `CTYPES`).
     static let types = ["Action", "Treasure", "Victory", "Attack", "Reaction", "Duration", "Night", "Reserve",
@@ -17,13 +19,21 @@ struct CustomCard: Codable, Equatable, Identifiable {
     static let landscapeTypes = ["Event", "Project", "Way", "Landmark", "Trait"]
 
     var key: String { "custom:" + id }
+    /// The id of its box (web `boxOfOwn`).
+    var boxID: String {
+        guard let b, !b.isEmpty else { return "custom" }
+        return b == "fan" ? b : "own:" + (b.addingPercentEncoding(withAllowedCharacters: Self.plainCharacters) ?? b)
+    }
+    /// What the web's `encodeURIComponent` leaves as it is.
+    private static let plainCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")
 
-    init(id: String, n: String, c: String, t: [String], d: String) {
+    init(id: String, n: String, c: String, t: [String], d: String, b: String? = nil) {
         self.id = id
         self.n = n
         self.c = c
         self.t = t
         self.d = d
+        self.b = b
     }
 
     init(from decoder: Decoder) throws {
@@ -33,6 +43,7 @@ struct CustomCard: Codable, Equatable, Identifiable {
         c = (try? box.decode(String.self, forKey: .c)) ?? (try? box.decode(Int.self, forKey: .c)).map(String.init) ?? ""
         t = try box.decodeIfPresent([String].self, forKey: .t) ?? []
         d = try box.decodeIfPresent(String.self, forKey: .d) ?? ""
+        b = try? box.decodeIfPresent(String.self, forKey: .b)
     }
 
     /// A new id like the web's `'c' + Date.now().toString(36)`.
@@ -42,19 +53,31 @@ struct CustomCard: Codable, Equatable, Identifiable {
 }
 
 extension CardData {
-    /// The card data with the custom cards as the box "custom" at the end (web `registerCustom`).
+    /// "My cards" and the players' named boxes: they exist on this device only.
+    static func isOwnBox(_ id: String) -> Bool { id == "custom" || id.hasPrefix("own:") }
+    /// The fan cards and the own boxes, shown apart from the printed expansions (owner 2026-12-23).
+    static func isExtraBox(_ id: String) -> Bool { id == "fan" || isOwnBox(id) }
+
+    /// The card data with the custom cards in their boxes: own boxes at the end, or among the fan cards (web `registerCustom`).
     func adding(_ custom: [CustomCard], boxName: [String?]) -> CardData {
         guard !custom.isEmpty else { return self }
         var cards = self.cards
-        var keys: [String] = []
+        var own: [String] = []   // the own boxes in the order of their first card
+        var names: [String: [String?]] = ["custom": boxName], keys: [String: [String]] = [:]
         for entry in custom {
             let land = entry.t.contains { CustomCard.landscapeTypes.contains($0) }
             cards[entry.key] = Card(n: [entry.n, entry.n], d: [entry.d, entry.d], x: nil, t: entry.t.isEmpty ? ["Action"] : entry.t,
                                     k: land ? "L" : "K", c: entry.c, p: nil, dc: nil, g: nil, q: nil)
-            if !keys.contains(entry.key) { keys.append(entry.key) }
+            let id = entry.boxID
+            if keys[id] == nil && id != "fan" { own.append(id) }
+            if names[id] == nil { names[id] = [entry.b, entry.b] }
+            if !keys[id, default: []].contains(entry.key) { keys[id, default: []].append(entry.key) }
         }
-        let box = Box(id: "custom", n: boxName, e: ["1": keys])
-        return CardData(cards: cards, boxes: boxes.filter { $0.id != "custom" } + [box], types: types, official: official,
+        let printed = boxes.filter { !Self.isOwnBox($0.id) }.map { box in
+            guard box.id == "fan" else { return box }
+            return Box(id: box.id, n: box.n, e: ["1": (box.e["1"] ?? []).filter { !$0.hasPrefix("custom:") } + (keys["fan"] ?? [])])
+        }
+        return CardData(cards: cards, boxes: printed + own.map { Box(id: $0, n: names[$0] ?? [], e: ["1": keys[$0] ?? []]) }, types: types, official: official,
                         groups: groups, expAlias: expAlias)
     }
 }

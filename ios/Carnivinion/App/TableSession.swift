@@ -49,11 +49,7 @@ final class TableSession {
         self.flow = flow
     }
 
-    /// Without the own cards: they exist on one phone only and would shift the numbers of the others.
-    private var codes: ShareCode {
-        ShareCode(cards: model.data.cards.keys.filter { !$0.hasPrefix("custom:") },
-                  boxes: model.data.boxes.map(\.id).filter { $0 != "custom" }) { [data = model.data] in data.cards[$0]?.q ?? 0 }
-    }
+    private var codes: ShareCode { ShareCode(data: model.data) }
 
     /// Nil also for a kingdom with cards only a newer app knows: a table with a card missing is not the same one.
     private func read(_ code: String) -> Kingdom? {

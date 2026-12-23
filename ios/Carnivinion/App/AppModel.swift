@@ -225,14 +225,25 @@ final class AppModel {
 
     // MARK: own cards
 
-    /// Adds or changes an own card; its box counts as owned from then on (web `savecustom`).
+    /// Adds or changes an own card; the box it is put into counts as owned, one switched off stays off when its card
+    /// is only edited (web `addCustom`).
     func saveCustom(_ card: CustomCard) {
+        var before: String?
         if let index = settings.custom.firstIndex(where: { $0.id == card.id }) {
+            before = settings.custom[index].boxID
             settings.custom[index] = card
         } else {
             settings.custom.append(card)
         }
-        settings.owned.insert("custom")
+        if before != card.boxID { settings.owned.insert(card.boxID) }
+    }
+
+    /// The box a typed name means: one there already, whatever its capitals, else a new one (web `namedBox`).
+    func box(named name: String) -> String? {
+        let same = { (other: String?) in other?.lowercased() == name.lowercased() }
+        if Self.customBoxName.contains(where: same) { return nil }
+        if same("fan") || data.boxes.first(where: { $0.id == "fan" })?.n.contains(where: same) ?? false { return "fan" }
+        return settings.custom.first { same($0.b) }?.b ?? name
     }
 
     func deleteCustom(_ id: String) { settings.custom.removeAll { $0.id == id } }

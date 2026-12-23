@@ -112,7 +112,7 @@ final class PackProgressTests: XCTestCase {
         let model = AppModel(data: .load(), directory: dir)
         XCTAssertEqual(model.packName("seaside-2.zip"), "Seaside 2")
         XCTAssertEqual(model.packName("cornucopia_guilds.zip"), model.boxName("cornucopia") + " + " + model.boxName("guilds"))
-        XCTAssertEqual(model.packName("fan.zip"), "Fan")
+        XCTAssertEqual(model.packName("fan.zip"), model.boxName("fan"))
     }
 
     /// A picture of the list for the design check: one pack done, one saving, two loading, the rest waiting.

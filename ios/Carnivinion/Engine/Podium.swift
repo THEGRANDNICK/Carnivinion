@@ -201,7 +201,7 @@ enum Podium {
                 all[name] = player
             }
         }
-        let boxes = owned.filter { $0 != "promo" && $0 != "custom" }
+        let boxes = owned.filter { !["promo", "fan", "custom"].contains($0) && !$0.hasPrefix("own:") }   // the widget has no CardData
         for name in all.keys { all[name]?.finish(boxes: boxes) }
         // titles only the best can hold
         if let high = all.values.compactMap(\.best).max() {

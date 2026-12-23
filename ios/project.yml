@@ -9,6 +9,7 @@ settings:
   base:
     MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
+    PULL_REQUEST: ""   # filled in by ci_scripts/ci_post_clone.sh
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: RUVVDK3H7A   # Apple team id (not secret), for device, Xcode Cloud and TestFlight builds
 targets:
@@ -25,6 +26,7 @@ targets:
         CFBundleDisplayName: Carnivinion
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        PullRequest: $(PULL_REQUEST)   # shown with the version (AppVersion)
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).pictures.*"]   # loading pictures, shown by iOS (SystemProgress)
         UILaunchScreen:   # the crown on the sky while the app starts; the app's own splash takes over from it
           UIColorName: LaunchBackground

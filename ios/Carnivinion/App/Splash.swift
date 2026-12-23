@@ -34,8 +34,8 @@ struct SplashView: View {
                         .opacity(named ? 1 : 0)
                         .alignmentGuide(.bottom) { $0[.lastTextBaseline] + 13 }   // as far from the bottom as the crown from the top
                 }
-            // small and quiet; "(beta)" goes with the first App Store release (owner 2026-12-23)
-            Text(verbatim: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") (beta)")
+            // small and quiet
+            Text(verbatim: "v\(AppVersion.text(Bundle.main.infoDictionary))")
                 .font(.text(13))
                 .foregroundStyle(Theme.muted.opacity(0.7))
                 .opacity(named ? 1 : 0)

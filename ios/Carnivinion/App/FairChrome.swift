@@ -130,10 +130,7 @@ struct FairHeader: View {
             // held: the app's version, e.g. to say which one a bug was seen in (owner 2026-12-19)
             .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
                 nameHeld = Date()
-                let info = Bundle.main.infoDictionary
-                let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-                let build = info?["CFBundleVersion"] as? String ?? "?"
-                model.toast = t("appVersion", ["v": version, "b": build])
+                model.toast = "Carnivinion \(AppVersion.text(Bundle.main.infoDictionary))"
             })
             .sensoryFeedback(.impact, trigger: nameHeld) { _, held in held != nil }
             .accessibilityLabel("Carnivinion")

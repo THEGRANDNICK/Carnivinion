@@ -39,7 +39,11 @@ struct PickStage: View {
         .backgroundPreferenceValue(PickGrid.Key.self) { grids in
             GeometryReader { geo in slideArea(sections.flatMap(\.cards), grids: grids, geo: geo) }
         }
-        .onDisappear { flow.endSlide() }
+        .onChange(of: query) { flow.endSlide() }   // other cards now: the slide's numbers no longer fit
+        .onDisappear {
+            flow.endSlide()
+            PileMenu.held = false
+        }
         .sensoryFeedback(.impact, trigger: holds)
         .scrollDismissesKeyboard(.interactively)
     }

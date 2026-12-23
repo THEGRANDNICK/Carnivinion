@@ -516,6 +516,9 @@ button.row.achrow .badge{width:40px;height:40px;flex:none}
 .tw .tile .marks{right:46px}
 .pickt{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pickt:not(.picked) .pcheck{display:none}
+/* the hold's twin for keyboard and screen reader: seen only while focused */
+.pickinfo{position:absolute;top:6px;right:6px;z-index:2;width:30px;height:30px;border-radius:50%;border:0;font:800 1rem Grenze,serif;color:#2B1E14;background:#E6BD86}
+.pickinfo:not(:focus-visible){opacity:0;pointer-events:none}
 .pickt .tile{transition:transform .12s, box-shadow .12s}
 .pickt.picked .tile{box-shadow:0 0 0 3px var(--leaf),var(--shadow);transform:translateY(-2px)}
 .pcheck{position:absolute;left:-6px;top:-6px;z-index:3;width:26px;height:26px;border-radius:50%;background:var(--leaf);color:#fff;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
@@ -2286,7 +2289,7 @@ function renderPick(){
   const byBox = boxes.map(id => [id, P.K.filter(x => boxTags(id).includes(x)).sort((a,b)=>costKey(a)-costKey(b)||nm(a).localeCompare(nm(b),lang))]);
   const q = PICKQ.trim().toLowerCase(), match = x => !q || C[x].n.some(n => n && n.toLowerCase().includes(q));
   const tileP = (x, land) => { const on = (land?pk.land:pk.s).includes(x);
-    return `<div class="tw pickt${on?' picked':''}">${tileHTML(x,[],{land}).replace('data-card=', land?'data-pickl=':'data-picks=')}<span class="pcheck">✓</span></div>`; };
+    return `<div class="tw pickt${on?' picked':''}">${tileHTML(x,[],{land}).replace('data-card=', land?'data-pickl=':'data-picks=')}<span class="pcheck">✓</span><button class="pickinfo" data-card="${esc(x)}" aria-label="${esc(nm(x))}: ${t('open')}">i</button></div>`; };
   let h = `<h2 class="big">${t('q3m')}</h2><p class="lead"><span id="pickn">${pk.s.length}</span> / 10 ${t('q3ml')}</p>
     <div class="round" style="justify-content:center;margin:8px 0">${pk.s.map(x=>`<button class="chip on" data-picks="${esc(x)}">${esc(nm(x))} ✕</button>`).join('')}</div>
     <input class="search" type="search" id="picksearch2" placeholder="${t('searchCards')}" value="${esc(PICKQ)}" style="margin-top:6px">`;
@@ -2295,6 +2298,8 @@ function renderPick(){
   const lands = P.L.filter(match).sort((a,b)=>nm(a).localeCompare(nm(b),lang));
   if(lands.length) h += `<h2 class="sec">${t('landsOpt')} <small>${pk.land.length}</small></h2><div class="grid wide">${lands.map(x=>tileP(x,true)).join('')}</div>`;
   v.innerHTML = h;
+  // a slide under way never turns into scrolling when the finger goes down a row (Safari)
+  v.querySelectorAll('.grid').forEach(g => g.addEventListener('touchmove', e => { if(PSLIDE && PSLIDE.s && e.cancelable) e.preventDefault(); }, {passive:false}));
   const sI = document.getElementById('picksearch2');
   sI.addEventListener('input', e => { PICKQ = e.target.value; const pos = e.target.selectionStart; renderPick(); const n = document.getElementById('picksearch2'); n.focus(); n.setSelectionRange(pos,pos); });
 }
@@ -2322,9 +2327,11 @@ document.addEventListener('pointermove', e => { const s = PSLIDE; if(!s || !e.is
   if(!s.s){ const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if(Math.max(dx, dy) < 10) return;
     clearTimeout(PICKT); if(dy >= dx){ PSLIDE = null; return; }
     const pk = ST.flow.picks, [k, land] = pickKey(s.el); PICKHELD = 1; s.s = pk.s; s.land = pk.land; s.on = !(land ? pk.land : pk.s).includes(k); pickSlide(s.i); }
-  const at = document.elementFromPoint(e.clientX, e.clientY), over = at && at.closest('.pickt'); if(over) pickSlide(s.els.indexOf(over)); });
+  const at = document.elementFromPoint(e.clientX, e.clientY), over = at && at.closest('.pickt'); if(over && s.els.includes(over)) pickSlide(s.els.indexOf(over)); });
 ['pointerup','pointercancel'].forEach(ev => document.addEventListener(ev, e => { if(!e.isPrimary) return; clearTimeout(PICKT); const s = PSLIDE; PSLIDE = null;
   if(s && s.s){ save(); keepScroll(renderPick); renderActionbar(); } }));
+// the release of a hold or slide is no tap, also not on the sheet that opened under the finger
+document.addEventListener('click', e => { if(PICKHELD && e.detail){ PICKHELD = 0; e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('.pickt')) e.preventDefault(); });
 document.addEventListener('contextmenu', e => { const el = e.target.closest && e.target.closest('.pickt'); if(el){ e.preventDefault(); if(!e.pointerType) PICKHELD = 0; pickHold(el); } });
 function finishManual(fill){
@@ -4395,7 +4402,6 @@ document.addEventListener('click', e => {
   if(d.tab){ if(busy) return; if(d.tab === 'saved') SAVEDTAB = 'podium'; TAB = d.tab; closeSheet(); render(); window.scrollTo(0,0); return; }
   if(d.goto){ if(busy) return; if(d.goto==='wheel'){ wheelResult = ST.flow.manual ? null : ST.flow.n; ST.flow.manual = false; } if(d.goto==='pick' && ST.current && ST.flow.manual && ST.flow.stage==='kingdom'){ goStage('kingdom'); return; } goStage(d.goto); return; }
   if(d.bx && ST.flow.manual && ST.flow.stage==='boxes'){ const b = ST.flow.boxes = ST.flow.boxes||[]; const i = b.indexOf(d.bx); if(i>=0){ b.splice(i,1); UNLOCKEDBOX.delete(d.bx); } else { b.push(d.bx); LOCKEDBOX.delete(d.bx); } if(navigator.vibrate) navigator.vibrate(8); uiSound('tin'); save(); renderBoxes(); renderActionbar(); renderTabs(); return; }
-  if((d.picks || d.pickl) && el.closest('.pickt') && PICKHELD && e.detail){ PICKHELD = 0; return; }   // the release of a hold or slide is no tap
   if(d.picks){ const pk = ST.flow.picks; const i = pk.s.indexOf(d.picks); if(i>=0) pk.s.splice(i,1); else { if(pk.s.length>=10){ toast(t('max10')); return; } pk.s.push(d.picks); } save(); renderPick(); renderActionbar(); return; }
   if(d.pickl){ const pk = ST.flow.picks; const i = pk.land.indexOf(d.pickl); if(i>=0) pk.land.splice(i,1); else pk.land.push(d.pickl); save(); renderPick(); return; }
   if(d.cycle){ cardSheet(d.cycle, +d.i); return; }

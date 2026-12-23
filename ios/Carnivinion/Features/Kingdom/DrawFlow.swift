@@ -371,7 +371,7 @@ final class DrawFlow {
 
     /// Every card from the first to this one follows the first; cards the finger went back over are as before the slide.
     func slide(to index: Int) {
-        guard let sliding else { return }
+        guard let sliding, sliding.cards.indices.contains(index) else { return }
         let start = sliding.start
         let range = sliding.cards[min(start, index)...max(start, index)]
         // from the first card on, so the ten are full where the finger got to

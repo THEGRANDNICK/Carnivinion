@@ -36,6 +36,10 @@ final class PickUITests: XCTestCase {
         let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Schließen", "Close"])).firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5), "a hold opens the card")
         keep("pick-hold")
+        close.tap()
+        sleep(1)
+        village.tap()   // the hold is over: the next tap picks
+        XCTAssertTrue(tile(["Village, ✓", "Dorf, ✓"]).waitForExistence(timeout: 3), "a tap after a hold picks")
     }
 
     private func openPicker(_ app: XCUIApplication) -> Bool {

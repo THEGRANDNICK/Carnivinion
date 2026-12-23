@@ -323,6 +323,8 @@ struct DrawFlowTests {
         flow.slide(to: 13)   // over the end of the kingdom cards into the landscapes: ten and no more
         #expect(flow.picks == ["k3", "k1", "k2", "k4", "k5", "k6", "k7", "k8", "k9", "k10"])
         #expect(flow.pickedLandscapes == ["k12", "k13"])
+        flow.slide(to: 14)   // a card the slide does not know: nothing happens
+        #expect(flow.pickedLandscapes == ["k12", "k13"])
         flow.endSlide()
         flow.startSlide(over: cards, at: 4)   // begun on a picked card: it deselects
         flow.slide(to: 2)

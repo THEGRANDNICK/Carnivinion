@@ -346,7 +346,7 @@ struct PodiumStandings: View {
             Text(name ?? " ").font(.text(12.5).weight(.bold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
                 .minimumScaleFactor(large ? 0.3 : 1)
             Text("\(place)")
-                .font(.fair(19))
+                .font(Figures.fair(19)).offset(y: -19 * Figures.fairDrop)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Theme.paleGold)
                 .frame(maxWidth: .infinity)

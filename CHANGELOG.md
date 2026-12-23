@@ -15,6 +15,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **See what is loading:** while the group's pictures load, a list shows every pack with its state and how many MB are in. On iOS 26 and later the progress also shows in the Dynamic Island and on the Lock Screen after leaving the app (#122). Device check: start a load, go to the Home Screen, lock the phone, come back.
 
 ### Changed
+- **Splash screen:** the crown and the name are centred together, and the version with "(beta)" stands small at the bottom. Device check: the launch screen may show the crown at its old place once until iOS refreshes its cache.
 - **Optionen tidied up:** explanations wait behind a small ⓘ; "More options" is gone because everything is always open; the promo cards are one pack in the collection (all or none, unfold it for single ones); all cards, recommended kingdoms, own and blocked cards and rulebooks share one box; importing pictures sits with the friends sync; the podium's settings are under Game and the player count under View. The group buttons hide while scrolling down. The website has the same.
 - **The background stands still** on every tab while scrolling; only the clouds, birds and the windmill move. Device check: switch between the tabs after scrolling, nothing jumps.
 - **Box picker:** Go deals at once without asking who won; a tap on an emblem ticks the box; the question and its hint are gone and the game mode sign sits top right, so the boxes start high up. A ticked tile stays see-through.

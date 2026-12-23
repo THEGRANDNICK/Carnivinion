@@ -28,7 +28,7 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).pictures.*"]   # loading pictures, shown by iOS (SystemProgress)
         UILaunchScreen:   # the crown on the sky while the app starts; the app's own splash takes over from it
           UIColorName: LaunchBackground
-          UIImageName: Logo
+          UIImageName: LaunchLogo   # the crown with room for the name below, so both together are centred
         CFBundleURLTypes:   # carnivinion://…#c=… opens a kingdom, #s= results, #y= the friends sync
           - CFBundleURLName: de.nicolasvogt.carnivinion
             CFBundleURLSchemes: [carnivinion]

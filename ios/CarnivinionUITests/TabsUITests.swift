@@ -28,6 +28,12 @@ final class TabsUITests: XCTestCase {
         app.buttons["tab-saved"].tap()
         let toHistory = app.buttons["toHistory"]
         XCTAssertTrue(toHistory.waitForExistence(timeout: 5), "no History stall on the Podium")
+        // the header's stalls stand as close together as the buttons under the podium's table: 8 points
+        let stalls = ["toHistory", "headerLanguage", "music"].map { app.buttons[$0].frame }
+        for (left, right) in zip(stalls, stalls.dropFirst()) {
+            XCTAssertLessThanOrEqual(right.minX - left.maxX, 8.5, "the header's buttons stand too far apart")
+        }
+        XCTAssertEqual(stalls[1].minX - stalls[0].maxX, stalls[2].minX - stalls[1].maxX, accuracy: 0.5, "uneven gaps in the header")
         toHistory.tap()
         let close = app.buttons["closeHistory"]
         XCTAssertTrue(close.waitForExistence(timeout: 5), "History did not open")

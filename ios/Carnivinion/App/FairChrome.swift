@@ -109,7 +109,7 @@ struct FairHeader: View {
     static let trim: CGFloat = rope + 26
 
     private var row: some View {
-        HStack(spacing: compact ? 14 : 10) {
+        HStack(spacing: Theme.Space.s) {
             // to the Kingdom tab; it no longer starts a new round, a tap by mistake lost the table (#35, U20): that is Go's job
             Button {
                 // the release of a hold only showed the version
@@ -214,8 +214,8 @@ struct FairHeader: View {
                                               topTrailingRadius: 4))
             .overlay(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
                                             topTrailingRadius: 4).strokeBorder(Theme.wood, lineWidth: 1.5))
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            .frame(minHeight: 44)
+            .contentShape(HitArea(dx: 2, dy: 0))   // 44 wide for the finger, without widening the gap between two stalls
     }
 }
 

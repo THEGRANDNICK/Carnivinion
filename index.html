@@ -96,9 +96,9 @@ header.top::after{content:"";position:absolute;left:50%;width:100vw;transform:tr
 @keyframes smoke{from{transform:translateY(0) scale(.6);opacity:.55}to{transform:translateY(-46px) scale(1.6);opacity:0}}
 @media (prefers-reduced-motion: reduce){.scene *{animation:none!important}}
 .scene svg{width:100%;height:100%;display:block}
-.bar{display:flex;align-items:center;gap:10px}
+.bar{display:flex;align-items:center;gap:8px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.hdrx{order:1;display:flex;gap:10px}.langsel{order:2}#musicbtn{order:3}
+.hdrx{order:1;display:flex;gap:8px}.langsel{order:2}#musicbtn{order:3}
 .hdrx .musicbtn{color:#A8322D!important;font-weight:900;gap:1px;display:flex;align-items:center;justify-content:center;width:auto;min-width:40px;padding:4px 7px 0}
 .hdrx .musicbtn svg{width:20px!important;height:20px!important}.hdrx .sortico{display:flex;align-items:center;gap:2px}.hdrx .sortico small{font-size:.8rem;font-weight:900}
 .hdrx .hcoin{flex:none;display:block;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F6D98E,#D6A032 60%,#A8791A);box-shadow:inset 0 0 0 1.5px #8A6420}
@@ -770,7 +770,7 @@ label.btn input{display:none}
 .btn.small::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,var(--rose) 0 9px,#F1E6C8 9px 18px)}
 .musicpop{position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 62px);right:calc(var(--side,16px) + 14px);width:250px;background:var(--surface);border-radius:12px;padding:10px 14px;box-shadow:0 0 0 2px var(--wood),0 10px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
 .musicpop[hidden]{display:none}
-@media(max-width:400px){.bar{gap:6px}.musicbtn{width:34px;height:34px}.musicbtn svg{width:19px;height:19px}.bar .seg button{padding:5px 8px}.brand{gap:6px}.brand img{width:28px;height:28px}nav.tabs button{font-size:.66rem;padding:7px 1px 8px}nav.tabs button svg{width:21px;height:21px}}
+@media(max-width:400px){.musicbtn{width:34px;height:34px}.musicbtn svg{width:19px;height:19px}.bar .seg button{padding:5px 8px}.brand{gap:6px}.brand img{width:28px;height:28px}nav.tabs button{font-size:.66rem;padding:7px 1px 8px}nav.tabs button svg{width:21px;height:21px}}
 @media(max-width:420px){.musicpop{left:12px;right:12px;width:auto}}
 .mp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}
 .mp-row input[type=range]{flex:1;accent-color:var(--rose)}

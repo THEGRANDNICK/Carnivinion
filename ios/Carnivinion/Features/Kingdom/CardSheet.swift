@@ -131,6 +131,9 @@ struct CardSheet: View {
         return shown.flatMap { items.contains($0) ? $0 : nil } ?? (items.contains(key) ? key : items.first ?? key)
     }
 
+    /// The Boons and Hexes are wide all through, so their sheet needs no room for an upright card.
+    private var wideDeck: Bool { model.data.cards[key]?.t.contains(where: CardData.decks.values.contains) ?? false }
+
     /// "Loot#Amphora" is shown as "Amphore" (web `itemName`).
     private func name(_ item: String) -> String {
         guard item.contains("#") else { return model.cardName(item) }
@@ -146,7 +149,8 @@ struct CardSheet: View {
                 FairAudio.shared.play(.card)
                 withAnimation(.snappy(duration: 0.25)) { shown = items[(index + 1) % items.count] }
             } label: {
-                picture(target).id(target).transition(.opacity)
+                // a pile can mix upright and wide cards (Flag Bearer and Flag): the place stays as tall, so nothing jumps
+                picture(target).frame(minHeight: wideDeck ? nil : Self.pictureHeight).id(target).transition(.opacity)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(name(target))

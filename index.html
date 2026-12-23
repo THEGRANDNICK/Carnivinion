@@ -211,7 +211,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .pstand{display:flex;flex-direction:column;align-items:center;gap:6px}
 .pname2{display:flex;flex-direction:column;align-items:center;font:700 1.1rem Grenze,serif;line-height:1.1}.pname2 small{font:700 .8rem "Alegreya Sans",sans-serif;color:var(--muted)}
 .pname2 .crown{width:34px;height:34px;color:#D6A032;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.pblock{width:100%;display:grid;place-items:center;border-radius:6px 6px 0 0;font:800 2rem Grenze,serif;color:#F6D98E;text-shadow:0 2px 2px rgba(0,0,0,.4);
+.pblock{width:100%;display:grid;place-items:center;border-radius:6px 6px 0 0;font:800 2rem Grenze,serif;font-variant-numeric:lining-nums;padding-bottom:.13em;color:#F6D98E;text-shadow:0 2px 2px rgba(0,0,0,.4);
   background:repeating-linear-gradient(180deg,transparent 0 22px,rgba(40,22,8,.35) 22px 23.5px),linear-gradient(#9A6B45,#6B4630);box-shadow:inset 0 3px 0 rgba(255,230,190,.25),0 6px 10px rgba(0,0,0,.3)}
 .p1 .pblock{height:120px;background:repeating-linear-gradient(180deg,transparent 0 22px,rgba(40,22,8,.3) 22px 23.5px),linear-gradient(#C9463E,#8E2723)}
 .p2 .pblock{height:84px}.p3 .pblock{height:60px}
@@ -567,7 +567,7 @@ label.btn input{display:none}
 .cam{width:18px;height:18px;flex:none}
 .tile.land .band{height:28px}
 .tile.land{min-height:92px}
-.coin,.debt,.pot{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%;font:800 .95rem/1 "Alegreya Sans",sans-serif;padding:0 4px}
+.coin,.debt,.pot{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%;font:800 .95rem/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums proportional-nums;padding:0 4px}
 .coin{background:radial-gradient(circle at 35% 30%,#FFE28A,var(--gold) 60%,#C98E12);color:var(--gold-ink);box-shadow:0 0 0 2px #C98E12 inset,0 2px 3px rgba(0,0,0,.25)}
 .debt{background:var(--debt);color:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .pot{background:var(--potion);color:#fff;min-width:20px;border-radius:40% 40% 50% 50%}
@@ -703,15 +703,24 @@ label.btn input{display:none}
 @media(min-width:900px){.pile.wide{--cw:170px}}
 .pname{position:relative;display:flex;min-height:18%;align-items:center;justify-content:center;padding:2px 3px;font:700 clamp(.62rem,12.5cqi,1.05rem)/1.05 Grenze,Georgia,serif;overflow-wrap:anywhere;hyphens:auto}
 .pname .pbg{position:absolute;inset:0;display:flex}.pname .pbg span{flex:1}
+.pname .onnight{color:#FBF6E9;text-shadow:0 0 2px #000,0 0 2px #000}
 .pname b{position:relative;font-weight:700;text-align:center;width:100%}
 .part{position:relative;flex:1;min-height:0;display:flex;background:#E9DFC6;overflow:hidden;border-top:1px solid rgba(43,30,20,.35);border-bottom:1px solid rgba(43,30,20,.35)}
 .part>span{flex:1;opacity:.55}
 .part img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-.part .em{position:absolute;left:50%;top:50%;width:44%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.9}
+.part .em{position:absolute;left:50%;top:50%;width:44%;height:auto;max-height:88%;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.9}
+.part .sym{position:absolute;left:50%;top:50%;width:80%;max-height:88%;transform:translate(-50%,-50%);font-variant-numeric:lining-nums proportional-nums}
 .ptype{font:800 clamp(.6rem,11.5cqi,.95rem)/1.1 "Alegreya Sans",sans-serif;padding:4px calc(clamp(20px,24cqi,32px) + 3px) 5px;text-align:center;color:#2B1E14;min-height:15%;display:flex;align-items:center;justify-content:center}
 .pcost{position:absolute;left:2px;bottom:2px;display:flex;gap:1px;z-index:1}
 .pile{container-type:inline-size}
 .pcost .coin,.pcost .debt,.pcost .pot{min-width:clamp(20px,24cqi,32px);height:clamp(20px,24cqi,32px);font-size:clamp(.66rem,12.5cqi,1.05rem);padding:0 2px}
+/* a type too long to stand beside the cost stands above it, over the card's whole width */
+.pcard:has(.pcost>:nth-child(2)) .ptype{padding-left:calc(2*clamp(20px,24cqi,32px) + 4px);padding-right:20cqi}
+@container (max-width:160px){.pcard:has(.pcost>*) .ptype.long,.pcard:has(.pcost>:nth-child(2)) .ptype{padding:3px 2px calc(clamp(20px,24cqi,32px) + 3px)}}
+@container (max-width:160px){.ptype.mid{font-size:clamp(.6rem,10.5cqi,.95rem)}}
+@container (max-width:92px){.pcard:has(.pcost>*) .ptype.mid{padding:3px 2px 23px}}
+@container (max-width:76px){.pcard:has(.pcost>*) .ptype.word{padding:3px 2px 23px}}
+@container (max-width:62px){.pcard:has(.pcost>*) .ptype{padding:3px 2px 23px}}
 .pem{position:absolute;right:4px;top:21%;z-index:2;width:clamp(20px,22%,28px);aspect-ratio:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .pem svg{width:100%;height:100%;display:block}
 .matpiece{position:relative;border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:rotate(var(--rot,0deg))}
@@ -728,7 +737,7 @@ label.btn input{display:none}
   box-shadow:0 3px 0 #8A6420,0 6px 0 #6E4F18,0 10px 12px rgba(0,0,0,.45),inset 0 0 0 3px rgba(120,80,10,.5)}
 .toklabel{font:800 clamp(.72rem,3vw,1rem)/1.05 Grenze,serif;color:#3A2606;text-align:center;padding:0 8px;text-shadow:0 1px 0 rgba(255,240,190,.6)}
 .tokstack img{width:100%;height:100%;object-fit:cover}.tokstack svg{width:80%;height:80%}
-.pcount{position:absolute;right:-10px;bottom:-12px;z-index:2;min-width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 .8rem/1 "Alegreya Sans",sans-serif;color:#FFF3DF;
+.pcount{position:absolute;right:-10px;bottom:-12px;z-index:2;min-width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 .8rem/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums proportional-nums;color:#FFF3DF;
   background:radial-gradient(circle at 35% 30%,#8A5E3C,#5A3B27);box-shadow:0 0 0 2px #D6A032,0 3px 5px rgba(0,0,0,.4)}
 .pmark{position:absolute;left:-4px;top:22%;z-index:2;background:#A8322D;color:#fff;font:800 .62rem/1.5 "Alegreya Sans",sans-serif;padding:0 6px;border-radius:2px;box-shadow:0 2px 3px rgba(0,0,0,.35);max-width:110%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pmark+.pmark{top:34%}
@@ -901,28 +910,28 @@ const BOX = Object.fromEntries(BOXES.map(b=>[b.id,b]));
 if(C['Harem']) C['Harem'].n = ['Farm','Farm'];
 const clone = o => JSON.parse(JSON.stringify(o));
 
-/* ---------- original box emblems (own designs) ---------- */
+/* ---------- original box emblems (own designs): colour, drawing in a 24 box, and how far down it moves to sit in the middle ---------- */
 const W = '#fff';
 const EMB = {
- dominion:['#4B3FC4', c=>`<path d="M3 17L5 7l4.5 5L12 5l2.5 7L19 7l2 10z" fill="${W}"/><rect x="3" y="18.5" width="18" height="2.6" rx="1.2" fill="${W}"/>`],
+ dominion:['#4B3FC4', c=>`<path d="M3 17L5 7l4.5 5L12 5l2.5 7L19 7l2 10z" fill="${W}"/><rect x="3" y="18.5" width="18" height="2.6" rx="1.2" fill="${W}"/>`, -1],
  intrigue:['#8E3FB5', c=>`<path d="M1.5 9c3.2-2.4 6.8-2.4 10.5 0 3.7-2.4 7.3-2.4 10.5 0 0 5.2-3 8.2-6.3 8.2-2.1 0-3.2-1.8-4.2-3.2-1 1.4-2.1 3.2-4.2 3.2C4.5 17.2 1.5 14.2 1.5 9z" fill="${W}"/><ellipse cx="7.4" cy="11.6" rx="2.2" ry="1.5" fill="${c}"/><ellipse cx="16.6" cy="11.6" rx="2.2" ry="1.5" fill="${c}"/>`],
- seaside:['#1C8FC2', c=>`<path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1" fill="none" stroke="${W}" stroke-width="2.4" stroke-linecap="round"/>`],
+ seaside:['#1C8FC2', c=>`<path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1" fill="none" stroke="${W}" stroke-width="2.4" stroke-linecap="round"/>`, -1],
  alchemy:['#2FA37A', c=>`<rect x="3" y="9" width="18" height="2.6" rx="1.2" fill="${W}"/><path d="M4.5 12h15l-1.4 6.2a3.6 3.6 0 0 1-3.5 2.8H9.4a3.6 3.6 0 0 1-3.5-2.8z" fill="${W}"/><circle cx="9" cy="5.5" r="1.8" fill="${W}"/><circle cx="14" cy="3.8" r="1.2" fill="${W}"/><circle cx="13" cy="7" r="1" fill="${W}"/>`],
- prosperity:['#E09A12', c=>`<rect x="4" y="15.5" width="15" height="4.4" rx="2.2" fill="${W}"/><rect x="6" y="10.6" width="15" height="4.4" rx="2.2" fill="${W}"/><rect x="3" y="5.7" width="15" height="4.4" rx="2.2" fill="${W}"/>`],
+ prosperity:['#E09A12', c=>`<rect x="4" y="15.5" width="15" height="4.4" rx="2.2" fill="${W}"/><rect x="6" y="10.6" width="15" height="4.4" rx="2.2" fill="${W}"/><rect x="3" y="5.7" width="15" height="4.4" rx="2.2" fill="${W}"/>`, -0.8],
  cornucopia:['#E0762A', c=>`<path d="M12 22V7" stroke="${W}" stroke-width="2" stroke-linecap="round"/><g fill="${W}"><ellipse cx="12" cy="4.6" rx="1.8" ry="3"/><ellipse cx="9.2" cy="9" rx="1.7" ry="3" transform="rotate(-35 9.2 9)"/><ellipse cx="14.8" cy="9" rx="1.7" ry="3" transform="rotate(35 14.8 9)"/><ellipse cx="9.2" cy="13.6" rx="1.7" ry="3" transform="rotate(-35 9.2 13.6)"/><ellipse cx="14.8" cy="13.6" rx="1.7" ry="3" transform="rotate(35 14.8 13.6)"/></g>`],
- hinterlands:['#5B8F3A', c=>`<path d="M1.5 20L8 8.5l4 6.5 3.2-4.5L22.5 20z" fill="${W}"/><path d="M8 8.5l1.9 3.4-1.9-.9-1.9.9z" fill="${c}"/>`],
+ hinterlands:['#5B8F3A', c=>`<path d="M1.5 20L8 8.5l4 6.5 3.2-4.5L22.5 20z" fill="${W}"/><path d="M8 8.5l1.9 3.4-1.9-.9-1.9.9z" fill="${c}"/>`, -2.25],
  darkAges:['#6B5A4C', c=>`<path d="M10 12.5h4l-1 9.5h-2z" fill="${W}"/><path d="M12 2c3.2 3 4.3 5.2 4.3 7.2a4.3 4.3 0 0 1-8.6 0c0-1.8 1-3 2-4 .1 1.5.6 2.4 1.5 2.4C11 5.6 11 4 12 2z" fill="${W}"/>`],
- guilds:['#B5553A', c=>`<path d="M2.5 7h14.5c0 2.6 2.1 4 4.5 4v1.4c-3.1 0-5 1.1-6 3.1V17h3v3.5H5.5V17h3v-1.5c-1-2-3-3.2-6-3.6z" fill="${W}"/>`],
+ guilds:['#B5553A', c=>`<path d="M2.5 7h14.5c0 2.6 2.1 4 4.5 4v1.4c-3.1 0-5 1.1-6 3.1V17h3v3.5H5.5V17h3v-1.5c-1-2-3-3.2-6-3.6z" fill="${W}"/>`, -1.75],
  adventures:['#C94B6D', c=>`<path d="M3 5.5l6-2.2 6 2.2 6-2.2v15.4l-6 2.2-6-2.2-6 2.2z" fill="${W}"/><path d="M5.5 16c2-1 3-3 5-3.5" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="1.8 1.6"/><path d="M13.5 8.5l4 4M17.5 8.5l-4 4" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`],
  empires:['#B8342E', c=>`<path d="M12 2.5L2.5 8h19z" fill="${W}"/><rect x="3" y="9" width="18" height="1.8" fill="${W}"/><g fill="${W}"><rect x="4.2" y="11.6" width="2.6" height="7.2"/><rect x="9" y="11.6" width="2.6" height="7.2"/><rect x="13.8" y="11.6" width="2.6" height="7.2"/><rect x="18.4" y="11.6" width="1.6" height="7.2"/></g><rect x="2" y="19.4" width="20" height="2.4" rx=".8" fill="${W}"/>`],
- nocturne:['#2A2F72', c=>`<path d="M5 4.5l3.2 2.2a7.5 7.5 0 0 1 7.6 0L19 4.5v10a7 7 0 0 1-14 0z" fill="${W}"/><circle cx="9.2" cy="12" r="2.6" fill="${c}"/><circle cx="14.8" cy="12" r="2.6" fill="${c}"/><circle cx="9.2" cy="12" r="1" fill="#F2B632"/><circle cx="14.8" cy="12" r="1" fill="#F2B632"/><path d="M12 14.6l-1.2 1.8h2.4z" fill="#F2B632"/>`],
+ nocturne:['#2A2F72', c=>`<path d="M5 4.5l3.2 2.2a7.5 7.5 0 0 1 7.6 0L19 4.5v10a7 7 0 0 1-14 0z" fill="${W}"/><circle cx="9.2" cy="12" r="2.6" fill="${c}"/><circle cx="14.8" cy="12" r="2.6" fill="${c}"/><circle cx="9.2" cy="12" r="1" fill="#F2B632"/><circle cx="14.8" cy="12" r="1" fill="#F2B632"/><path d="M12 14.6l-1.2 1.8h2.4z" fill="#F2B632"/>`, -1],
  renaissance:['#D1508F', c=>`<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.1-1.1 1.6-2.1-.5-1.1.1-2.4 1.5-2.4H18a3 3 0 0 0 3-3C21 7 17 3 12 3z" fill="${W}"/><g fill="${c}"><circle cx="7.4" cy="11.4" r="1.6"/><circle cx="9.8" cy="7.2" r="1.6"/><circle cx="14.6" cy="7.4" r="1.6"/><circle cx="17" cy="11" r="1.6"/></g>`],
- menagerie:['#34A6A2', c=>`<g fill="${W}"><path d="M12 12C9.4 5.4 3 4.2 3 8.2s4.2 5 9 3.8zM12 12c2.6-6.6 9-7.8 9-3.8s-4.2 5-9 3.8zM12 12c-3 1-6.8 3.2-5.8 6s5 0 5.8-6zM12 12c3 1 6.8 3.2 5.8 6s-5 0-5.8-6z"/></g><path d="M12 6.5v12" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`],
+ menagerie:['#34A6A2', c=>`<g fill="${W}"><path d="M12 12C9.4 5.4 3 4.2 3 8.2s4.2 5 9 3.8zM12 12c2.6-6.6 9-7.8 9-3.8s-4.2 5-9 3.8zM12 12c-3 1-6.8 3.2-5.8 6s5 0 5.8-6zM12 12c3 1 6.8 3.2 5.8 6s-5 0-5.8-6z"/></g><path d="M12 6.5v12" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`, -0.5],
  allies:['#6E62D8', c=>`<circle cx="9" cy="12" r="5.4" fill="none" stroke="${W}" stroke-width="2.6"/><circle cx="15" cy="12" r="5.4" fill="none" stroke="${W}" stroke-width="2.6"/>`],
- plunder:['#0E6E8C', c=>`<path d="M3 11h18v8.2a1.3 1.3 0 0 1-1.3 1.3H4.3A1.3 1.3 0 0 1 3 19.2z" fill="${W}"/><path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5z" fill="${W}"/><rect x="10.4" y="9.4" width="3.2" height="4.4" rx=".8" fill="${c}"/><path d="M3 11h18" stroke="${c}" stroke-width="1.2"/>`],
+ plunder:['#0E6E8C', c=>`<path d="M3 11h18v8.2a1.3 1.3 0 0 1-1.3 1.3H4.3A1.3 1.3 0 0 1 3 19.2z" fill="${W}"/><path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5z" fill="${W}"/><rect x="10.4" y="9.4" width="3.2" height="4.4" rx=".8" fill="${c}"/><path d="M3 11h18" stroke="${c}" stroke-width="1.2"/>`, -0.75],
  risingSun:['#E0564A', c=>`<g fill="${W}"><circle cx="12" cy="6.2" r="3.7"/><circle cx="17.5" cy="10.2" r="3.7"/><circle cx="15.4" cy="16.6" r="3.7"/><circle cx="8.6" cy="16.6" r="3.7"/><circle cx="6.5" cy="10.2" r="3.7"/></g><circle cx="12" cy="12" r="2.4" fill="#F2B632"/>`],
- arcana:['#7A3E9D', c=>`<path d="M3 7.5c3-1.6 6-1.6 9 .6 3-2.2 6-2.2 9-.6V19c-3-1.6-6-1.6-9 .6-3-2.2-6-2.2-9-.6z" fill="${W}"/><path d="M12 8.1v11.5" stroke="${c}" stroke-width="1.4"/><path d="M12 1.2l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="${W}"/>`],
- custom:['#8C5A2B', c=>`<path d="M20 3c-7 1.5-12 6.5-14 15l-1.5 3 2 1.2 1.3-2.6C12 17 15 14.5 18.5 12.5 15 16 12.3 19.3 10.5 23h2.6c2.6-3.4 6-6.5 8.9-10.8C23.5 9 23 5.2 20 3z" fill="${W}"/><path d="M3 21l4.5-1" stroke="${W}" stroke-width="1.6" stroke-linecap="round"/>`],
+ arcana:['#7A3E9D', c=>`<path d="M3 7.5c3-1.6 6-1.6 9 .6 3-2.2 6-2.2 9-.6V19c-3-1.6-6-1.6-9 .6-3-2.2-6-2.2-9-.6z" fill="${W}"/><path d="M12 8.1v11.5" stroke="${c}" stroke-width="1.4"/><path d="M12 1.2l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="${W}"/>`, 1.6],
+ custom:['#8C5A2B', c=>`<path d="M20 3c-7 1.5-12 6.5-14 15l-1.5 3 2 1.2 1.3-2.6C12 17 15 14.5 18.5 12.5 15 16 12.3 19.3 10.5 23h2.6c2.6-3.4 6-6.5 8.9-10.8C23.5 9 23 5.2 20 3z" fill="${W}"/><path d="M3 21l4.5-1" stroke="${W}" stroke-width="1.6" stroke-linecap="round"/>`, -1],
  promo:['#7C7F99', c=>`<path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3-4.6-4.4 6.3-.8z" fill="${W}"/>`],
 };
 function emblem(id, cls='em'){
@@ -930,7 +939,7 @@ function emblem(id, cls='em'){
   let img = null, icon = null; try{ img = PH.urls['box:'+id]; img = img && (TH.url[img] || img); icon = img ? null : assetFor('icon', id); }catch(err){}
   if(icon) return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><circle cx="20" cy="20" r="18.5" fill="#FBF6E9" stroke="#D6A032" stroke-width="2"/><image href="${icon}" x="7" y="7" width="26" height="26" preserveAspectRatio="xMidYMid meet"/></svg>`;
   if(img) return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><clipPath id="ce-${id}"><circle cx="20" cy="20" r="18"/></clipPath><circle cx="20" cy="20" r="18" fill="${e[0]}"/><image href="${img}" x="2" y="2" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#ce-${id})"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/></svg>`;
-  return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><circle cx="20" cy="20" r="18" fill="${e[0]}"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/><circle cx="20" cy="20" r="14.6" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="1.5 2"/><g transform="translate(8 8)">${e[1](e[0])}</g></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 40 40" role="img" aria-label="${esc(boxName(id))}"><title>${esc(boxName(id))}</title><circle cx="20" cy="20" r="18" fill="${e[0]}"/><circle cx="20" cy="20" r="18" fill="none" stroke="#D6A032" stroke-width="2.5"/><circle cx="20" cy="20" r="14.6" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="1.5 2"/><g transform="translate(8 ${8+(e[2]||0)})">${e[1](e[0])}</g></svg>`;
 }
 
 /* ---------- i18n ---------- */
@@ -2707,14 +2716,14 @@ const BASESYM = {Copper:['coin','#B8733A','1'],Silver:['coin','#BFC6CC','2'],Gol
 function baseSym(tag){
   if(tag.startsWith('@mat:')){ const kind = MATS[tag.slice(5)][2];
     if(kind==='mat') return `<svg class="sym" viewBox="0 0 40 40"><rect x="3" y="9" width="34" height="22" rx="3" fill="#C9A56B" stroke="#4E3321" stroke-width="1.5"/><rect x="7" y="13" width="26" height="14" rx="2" fill="none" stroke="#4E3321" stroke-opacity=".45" stroke-dasharray="2 2"/></svg>`;
-    if(kind==='tok') return `<svg class="sym" viewBox="0 0 40 40"><ellipse cx="20" cy="29" rx="13" ry="5" fill="#A8791A"/><rect x="7" y="17" width="26" height="12" fill="#C9912A"/><ellipse cx="20" cy="17" rx="13" ry="5" fill="#E2B63C" stroke="#8A6420"/><ellipse cx="20" cy="17" rx="8" ry="3" fill="none" stroke="#8A6420" stroke-opacity=".6"/></svg>`;
+    if(kind==='tok') return `<svg class="sym" viewBox="0 3 40 40"><ellipse cx="20" cy="29" rx="13" ry="5" fill="#A8791A"/><rect x="7" y="17" width="26" height="12" fill="#C9912A"/><ellipse cx="20" cy="17" rx="13" ry="5" fill="#E2B63C" stroke="#8A6420"/><ellipse cx="20" cy="17" rx="8" ry="3" fill="none" stroke="#8A6420" stroke-opacity=".6"/></svg>`;
     return `<svg class="sym" viewBox="0 0 40 40"><rect x="9" y="6" width="20" height="28" rx="2" fill="#3A3464" stroke="#2B1E14" transform="rotate(-8 19 20)"/><rect x="11" y="6" width="20" height="28" rx="2" fill="#4E4A7A" stroke="#2B1E14"/><path d="M16 14l5 6-5 6M21 14l5 6-5 6" stroke="#D6A032" stroke-width="1.6" fill="none"/></svg>`; }
   const b = BASESYM[tag]; if(!b) return '';
   const [kind, col, val] = b;
-  if(kind==='coin') return `<svg class="sym" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="${col}" stroke="#4E3321" stroke-width="1.5"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/><text x="20" y="21" text-anchor="middle" dominant-baseline="central" font-family="Grenze Gotisch,serif" font-weight="800" font-size="19" fill="#2B1E14">${val}</text></svg>`;
-  if(kind==='vp') return `<svg class="sym" viewBox="0 0 40 44"><path d="M4 4h32v18c0 10-8 16-16 20C12 38 4 32 4 22z" fill="${col}" stroke="#2B1E14" stroke-width="1.5"/><text x="20" y="22" text-anchor="middle" dominant-baseline="central" font-family="Grenze Gotisch,serif" font-weight="800" font-size="${val.length>1?15:19}" fill="#fff">${val}</text></svg>`;
+  if(kind==='coin') return `<svg class="sym" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="${col}" stroke="#4E3321" stroke-width="1.5"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/><text x="20" y="18.7" text-anchor="middle" dominant-baseline="central" font-family="Grenze Gotisch,serif" font-weight="800" font-size="19" fill="#2B1E14">${val}</text></svg>`;
+  if(kind==='vp') return `<svg class="sym" viewBox="0 1 40 44"><path d="M4 4h32v18c0 10-8 16-16 20C12 38 4 32 4 22z" fill="${col}" stroke="#2B1E14" stroke-width="1.5"/><text x="20" y="${val.length>1?20:19.7}" text-anchor="middle" dominant-baseline="central" font-family="Grenze Gotisch,serif" font-weight="800" font-size="${val.length>1?15:19}" fill="#fff">${val}</text></svg>`;
   if(kind==='pot') return `<svg class="sym" viewBox="0 0 40 40"><path d="M16 5h8v9l9 16a4 4 0 0 1-3.5 6h-19A4 4 0 0 1 7 30l9-16z" fill="${col}" stroke="#2B1E14" stroke-width="1.5"/><path d="M11 25h18" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`;
-  return `<svg class="sym" viewBox="0 0 40 40"><path d="M9 12h22l-2 24H11z" fill="${col}" stroke="#2B1E14" stroke-width="1.5"/><path d="M7 12h26M16 12V7h8v5M16 17v14M24 17v14" stroke="#EDE2C6" stroke-width="1.6" fill="none"/></svg>`;
+  return `<svg class="sym" viewBox="0 1.5 40 40"><path d="M9 12h22l-2 24H11z" fill="${col}" stroke="#2B1E14" stroke-width="1.5"/><path d="M7 12h26M16 12V7h8v5M16 17v14M24 17v14" stroke="#EDE2C6" stroke-width="1.6" fill="none"/></svg>`;
 }
 function matHTML(o, kind, photo){
   const name = nm(o.tag);
@@ -2733,13 +2742,14 @@ function pileHTML(o){
   const band = cols.map(x=>`<span style="background:var(--t-${x})"></span>`).join('');
   const name = c ? nm(o.tag) : o.name;
   const photo = o.tag && photoFor(o.tag);
+  const longest = Math.max(...types.map(x => typeName(x).length));
   const single = !o.count || o.count <= 1;
   const isMat = o.tag && o.tag.startsWith('@mat:') ? MATS[o.tag.slice(5)][2] : null;
   if(isMat === 'mat' || isMat === 'tok') return matHTML(o, isMat, photo);
   const btn = `<button class="pile${single?' single':''}${o.wide?' wide':''}" ${o.tag?`data-card="${esc(o.tag)}"`:''} style="--rot:${hashRot(o.tag||o.name)}deg${o.delay!=null?`;animation-delay:${o.delay}ms`:''}" aria-label="${esc(name)}${o.count?`, ${o.count}`:''}">
-    <span class="pcard"><span class="pname"><span class="pbg">${band}</span><b>${esc(name)}</b></span>
-      <span class="part">${photo?`<img src="${photo}" alt="" loading="lazy">`:`${band}${o.tag&&CARDBOX[o.tag]?emblem(CARDBOX[o.tag]):(o.tag?baseSym(o.tag):'')}`}</span>
-      <span class="ptype">${esc(types.map(typeName).join(' – '))}</span>
+    <span class="pcard"><span class="pname"><span class="pbg">${band}</span><b${cols.includes('night')?' class="onnight"':''}>${esc(name)}</b></span>
+      <span class="part">${photo?`<img src="${photo}" alt="" loading="lazy">`:o.tag&&CARDBOX[o.tag]?band+emblem(CARDBOX[o.tag]):o.tag&&baseSym(o.tag)||band}</span>
+      <span class="ptype${longest>8?' long mid word':longest>6?' mid word':longest>4?' word':''}">${esc(types.map(typeName).join(' – '))}</span>
       ${c?`<span class="pcost">${costHTML(o.tag)}</span>`:''}</span>
     ${photo && o.tag && CARDBOX[o.tag] ? `<span class="pem">${emblem(CARDBOX[o.tag],'')}</span>` : photo && o.tag && BASESYM[o.tag] && assetFor('icon','basecards') ? `<span class="pem"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="#FBF6E9" stroke="#D6A032" stroke-width="2"/><image href="${assetFor('icon','basecards')}" x="7" y="7" width="26" height="26" preserveAspectRatio="xMidYMid meet"/></svg></span>` : ''}
     ${(o.marks||[]).map(m=>`<span class="pmark">${esc(m)}</span>`).join('')}

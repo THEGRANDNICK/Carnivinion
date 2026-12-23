@@ -116,7 +116,7 @@ struct PodiumWidgetView: View {
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text("\(place.percent) %").font(.custom("Alegreya Sans", size: 11).bold()).foregroundStyle(muted)
             Text("\(number)")
-                .font(.custom("Grenze Gotisch", size: 22).weight(.heavy))
+                .font(Figures.fair(22)).offset(y: -22 * Figures.fairDrop)
                 .foregroundStyle(Color(red: 0.96, green: 0.85, blue: 0.56))
                 .frame(maxWidth: .infinity)
                 .frame(height: [56, 42, 32][number - 1])

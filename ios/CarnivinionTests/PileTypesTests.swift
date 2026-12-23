@@ -13,7 +13,11 @@ final class PileTypesTests: XCTestCase {
     func testTypesStayWhole() throws {
         for size in [DynamicTypeSize.large, .xxxLarge] {
             try check("Disciple", types: 2, width: 69, size)       // Aktion, Reisender on the smallest pile of an iPhone SE
+            try check("Estate", types: 1, width: 69, size)         // Punkt: the shield gives way, not the word
+            try check("Curse", types: 1, width: 69, size)
             try check("Stronghold", types: 4, width: 148.5, size)  // four types; the last one was left out
+            try check("Necropolis", types: 2, width: 79, size)     // Unterschlupf: above the cost, not tiny beside it
+            try check("Courser", types: 2, width: 100, size)       // Belohnung
         }
     }
 
@@ -60,7 +64,8 @@ final class PileTypesTests: XCTestCase {
             .environment(model).environment(Assets(directory: folder)).dynamicTypeSize(size))
         XCTAssertEqual(lines.count, types, "\(card) at \(size): a type is broken or left out")
         // each of these types ends in a letter, higher than the dots of "…"
-        XCTAssertFalse(lines.contains { $0 < 0.4 }, "\(card) at \(size): a type is cut")
+        XCTAssertFalse(lines.contains { $0.end < 0.4 }, "\(card) at \(size): a type is cut")
+        XCTAssertFalse(lines.contains { $0.points < 5.5 }, "\(card) at \(size): a type is too small to read")
     }
 
     private func pixels(_ view: some View, scale: CGFloat = 8) throws -> (grey: [UInt8], width: Int, height: Int) {
@@ -80,8 +85,9 @@ final class PileTypesTests: XCTestCase {
         }
     }
 
-    /// The lines of text at the card's bottom, right of the coin: for each, how high its last letter is, as a share of the line.
-    private func typeLines(_ view: some View) throws -> [Double] {
+    /// The lines of text at the card's bottom, right of the coin: for each, how high its last letter is, as a share of the line,
+    /// and how high the line is.
+    private func typeLines(_ view: some View) throws -> [(end: Double, points: Double)] {
         let (grey, width, height) = try pixels(view)
         let columns = width * 36 / 100..<width * 95 / 100
         let ink = { (x: Int, y: Int) in grey[y * width + x] < 110 }
@@ -96,7 +102,7 @@ final class PileTypesTests: XCTestCase {
             let used = columns.filter { x in line.contains { ink(x, $0) } }
             let last = used.suffix(max(1, used.count / 12))
             let rows = line.filter { y in last.contains { ink($0, y) } }
-            return Double((rows.last ?? 0) - (rows.first ?? 0)) / Double(line.count)
+            return (Double((rows.last ?? 0) - (rows.first ?? 0)) / Double(line.count), Double(line.count) / 8)
         }
     }
 }

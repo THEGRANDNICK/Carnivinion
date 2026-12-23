@@ -251,9 +251,10 @@ struct CardWidgetView: View {
 
     private func badge(_ value: String, fill: Color, text: Color) -> some View {
         Text(value)
-            .font(.custom("Grenze Gotisch", size: 14).weight(.heavy))
+            .font(Figures.fair(14))
             .foregroundStyle(text)
             .minimumScaleFactor(0.6)
+            .offset(y: -14 * Figures.fairDrop)
             .frame(width: 24, height: 24)
             .background {
                 if fill == gold {   // the coin as metal, as in the app's CostCoin

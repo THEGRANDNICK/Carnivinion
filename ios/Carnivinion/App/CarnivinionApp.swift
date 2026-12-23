@@ -118,9 +118,9 @@ struct RootView: View {
             if asks { askedLink = text } else { Task { await openLink(text) } }
         }
         // on the very first start after the tour: two sheets at once would lose one
-        .fairMenu(Binding(get: { askedLink != nil && !tour }, set: { if !$0 { askedLink = nil } }), title: t("openLinkAsk")) {
+        .fairMenu(Binding(get: { askedLink != nil && !tour }, set: { if !$0 { askedLink = nil } }), title: t(invitedTo == nil ? "openLinkAsk" : "joinAsk")) {
             let text = askedLink
-            return [FairChoice(id: "openLinkYes", title: t("openLinkYes")) { if let text { Task { await openLink(text) } } },
+            return [FairChoice(id: "openLinkYes", title: t("openLinkYes"), detail: joinDetail) { if let text { Task { await openLink(text) } } },
                     FairChoice(id: "cancel", title: t("cancel")) {}]
         }
         // the friends' results: shortly after start, and a moment after each change so several go in one write
@@ -162,6 +162,17 @@ struct RootView: View {
 
     private var tour: Bool { model.showsTour && !ProcessInfo.processInfo.arguments.contains("-noTour") }
 
+    /// The group a waiting sync link leads to; anyone can send such a link, so the question names it (web `syncInvited`).
+    private var invitedTo: String? {
+        askedLink.flatMap { ShareCode.value(of: "y", in: $0) }.flatMap(SyncCode.parse).flatMap { SyncCode.repo($0.repo) }
+    }
+
+    private var joinDetail: String {
+        guard let repo = invitedTo else { return "" }
+        let old = model.settings.syncRepo
+        return "🔄 \(repo)\n" + t("joinHint") + (old.isEmpty || old == repo ? "" : " " + t("joinLeaves", ["r": old]))
+    }
+
     /// A website link or `carnivinion://…` opened from outside, read like the website reads its address at start:
     /// `#y=` joins the friends sync, `#s=` merges results, `#c=` / `#q=` put a kingdom on the table.
     private func openLink(_ text: String) async {
@@ -170,6 +181,7 @@ struct RootView: View {
         } else if let code = ShareCode.value(of: "s", in: text) {
             if model.mergeScores(code) != nil { model.tab = .podium } else { model.toast = t("scanFail") }
         } else if let kingdom = ShareCode(data: model.data).kingdom(from: text) {
+            if tour { model.tourAgain = true }   // the first game would end the first-run tour
             model.play(kingdom)
         } else {
             model.toast = t("scanFail")

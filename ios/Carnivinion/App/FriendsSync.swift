@@ -76,7 +76,7 @@ final class FriendsSync {
             model.toast = t("syncNeed")
             return false
         }
-        guard !syncing else { return false }
+        while syncing { try? await Task.sleep(for: .milliseconds(100)) }   // the sync at start must not swallow an invite
         // a sync already working stays as it was when the new one does not work (web keeps only the tombstones)
         let before = (token: Self.token, repo: model.settings.syncRepo, state: model.settings.sync, assets: model.settings.syncAssets)
         // the merge goes in before the upload: if the upload is refused, the other group's games go out again

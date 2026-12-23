@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["RUVVDK3H7A.de.nicolasvogt.carnivinion"],
+        "components": [
+          { "#": "c=*", "comment": "a shared kingdom" },
+          { "#": "q=*", "comment": "a shared kingdom, older code" },
+          { "#": "s=*", "comment": "shared results" },
+          { "#": "y=*", "comment": "an invite to the friends sync" }
+        ]
+      }
+    ]
+  }
+}

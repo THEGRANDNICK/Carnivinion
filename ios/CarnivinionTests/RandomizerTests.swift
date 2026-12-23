@@ -44,7 +44,7 @@ final class RandomizerTests: XCTestCase {
     }
 
     func testFanCardsAreDealtOnlyWhenChosen() {
-        XCTAssertTrue(engine().boxCards("fan").isEmpty)
+        XCTAssertTrue(engine { $0.owned = Settings().owned }.boxCards("fan").isEmpty)
         XCTAssertEqual(engine { $0.owned = ["fan"] }.boxCards("fan"), ["Archivist (Fan)"])
         XCTAssertEqual(data.cards["Archivist (Fan)"]?.q, 4)   // after the cards codes already shared know
     }

@@ -113,7 +113,7 @@ struct PileCard: View {
         let room = card.map { CostCoin.width(of: $0, size: coin) + 5 } ?? 4
         // a type that would have to shrink a lot beside the cost stands above it, over the card's whole width (web `.ptype.long`)
         let longest = types.map { model.typeName($0).count }.max() ?? 0
-        let word = CGFloat(longest) * 0.54 * typeSizeOnCard * 0.8   // its width at four fifths of its size
+        let word = CGFloat(longest) * 0.54 * typeSizeOnCard * 0.7   // its width a good deal smaller
         let trailing = width - 2 * room < word && room > coin * 1.5 ? coin : room   // two badges: up to the count on the right
         let above = card != nil && width - room - trailing < word
         let shape = RoundedRectangle(cornerRadius: 6)
@@ -157,11 +157,12 @@ struct PileCard: View {
                         }
                 } else if let box = model.data.boxID(of: pile.card) {
                     // on the pile's fixed cream; smaller on a low landscape card where the text needs the room
-                    let share = wide && (typeSize > .large || width < 200) ? 0.28 : above ? 0.36 : 0.44
+                    let share = wide && (typeSize > .large || width < 200) ? 0.28 : above ? (types.count > 2 ? 0.28 : 0.36) : 0.44
                     Emblem(box: box, size: width * share, tint: Theme.ink)
                         .opacity(0.9)
                 } else {
-                    BaseSymbol(tag: pile.card).frame(width: width * 0.62, height: width * 0.62)
+                    let side = width * (above ? 0.4 : 0.62)
+                    BaseSymbol(tag: pile.card).frame(width: side, height: side)
                         .frame(maxHeight: .infinity).clipped()   // a rare wide pile: kept inside its art box
                 }
             }

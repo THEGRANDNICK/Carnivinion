@@ -13,6 +13,8 @@ final class PileTypesTests: XCTestCase {
     func testTypesStayWhole() throws {
         for size in [DynamicTypeSize.large, .xxxLarge] {
             try check("Disciple", types: 2, width: 69, size)       // Aktion, Reisender on the smallest pile of an iPhone SE
+            try check("Estate", types: 1, width: 69, size)         // Punkt beside the cost, not squeezed by the shield
+            try check("Curse", types: 1, width: 69, size)
             try check("Stronghold", types: 4, width: 148.5, size)  // four types; the last one was left out
             try check("Necropolis", types: 2, width: 79, size)     // Unterschlupf: above the cost, not tiny beside it
             try check("Courser", types: 2, width: 100, size)       // Belohnung

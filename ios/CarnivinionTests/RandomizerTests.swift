@@ -133,6 +133,14 @@ final class RandomizerTests: XCTestCase {
         XCTAssertTrue(engine.unmetRules(kingdom.supply, extra: mode.rules).isEmpty, mode.id)
     }
 
+    /// "When you trash this, … put it into your hand" (Frontier, Fortress) trashes nothing from the hand.
+    func testOnlyTrashersMeetTheTrashRules() {
+        for rule in ["trash", "trashCurse"] {
+            for key in ["Frontier", "Fortress"] { XCTAssertFalse(engine().meets(rule, key), "\(rule): \(key)") }
+            for key in ["Chapel", "Raze"] { XCTAssertTrue(engine().meets(rule, key), "\(rule): \(key)") }
+        }
+    }
+
     func testEachKingdomRuleHolds() throws {
         for rule in ["buy", "village", "trash", "draw", "spread"] {
             // without the seen rotation: late in a rotation too few fresh cards may be left, then the note says so

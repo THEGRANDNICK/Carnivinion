@@ -1531,8 +1531,8 @@ function wheelRange(){
 const RULES = {
   buy: x => /\+\d+ Buys?\b/.test(C[x].d[0]),
   village: x => /\+[2-9] Actions/.test(C[x].d[0]) || /Villagers?/.test(C[x].d[0]),
-  trash: x => /trash[^.<]{0,60}hand/i.test(C[x].d[0]),
-  trashCurse: x => /trash[^.<]{0,60}hand/i.test(C[x].d[0]) && !/trash (?:a |an |up to \d+ )?(?:Copper|Treasure)/i.test(C[x].d[0]),
+  trash: x => /trash(?! this,)[^.<]{0,60}hand/i.test(C[x].d[0]),
+  trashCurse: x => /trash(?! this,)[^.<]{0,60}hand/i.test(C[x].d[0]) && !/trash (?:a |an |up to \d+ )?(?:Copper|Treasure)/i.test(C[x].d[0]),
   draw: x => /\+[2-9] Cards/.test(C[x].d[0]),
 };
 function unmetRules(sel, extra){

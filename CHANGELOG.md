@@ -32,6 +32,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
+- The trashing rule and the "Cursed" mode no longer count Frontier, Fortress and Cage as cards that trash from the hand.
 - A kingdom shared from a phone with own cards shows friends the right cards: own cards moved the numbers of the newest ones (Arcana) in links and QR codes (#146).
 - Every card's picture is equally large when opened: cards of a pile or group (Potter, Knights, Castles …) were drawn smaller than single cards (#142).
 - **Cards without pictures:** numbers on coins, shields, costs, pile counts, the podium and the widgets all have one height and sit in the middle (3, 5, 7 and 9 hung low); the shield, token and bin symbols and the box emblems are centred. On the website too, where a stripe of the card's colour also pushed the symbol aside. A type too long to stand beside the cost ("Unterschlupf", or any type beside coin and debt) stands above it: on the website the cost covered it, in the app it got tiny. On the website the names of Night cards are light on their dark band, as in the app.

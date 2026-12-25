@@ -8,6 +8,7 @@ struct BoxStage: View {
     @Environment(\.verticalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     let flow: DrawFlow
+    let wish: () -> Void
     /// A hit can's emblem flies into the row of drawn boxes (#20).
     @Namespace private var flight
 
@@ -31,6 +32,17 @@ struct BoxStage: View {
                     }
                     .padding(.leading, 6)
                     .padding(.top, -6)
+                    Button(action: wish) {
+                        Label(t("wishBar"), systemImage: "magnifyingglass")
+                            .font(.text(16)).foregroundStyle(Theme.muted)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: 760, minHeight: 44, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 22).fill(Theme.surface))
+                    }
+                    .buttonStyle(PressStyle())
+                    .padding(.horizontal, 4)
+                    .accessibilityIdentifier("wishBar")
                     boxGrids
                         // the question is gone from the screen; VoiceOver still says what the tiles are for
                         .accessibilityElement(children: .contain)

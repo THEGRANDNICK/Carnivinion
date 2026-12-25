@@ -5,6 +5,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 ## Unreleased
 
 ### New
+- **Describe a game:** say what you would like ("a lot of interaction like Masquerade, attacks but nice reactions") in the search bar above the expansions or under "More", in German or English. The app asks how many expansions and which ones, then finds ten cards that fit, with what each one does and which go well together (#152). Works offline; the website too. Device check: type a few wishes of your own, also with the largest text size.
 - **Boxes for own cards:** every own card goes into "My cards", the fan cards or a box with a name of your own, switched on and off like an expansion. "New card" now asks where it comes from: made in the app, or designed in one of the two card generators and brought in as files; with the new generator's "Editable files" the name, cost, types and text are filled in (#146). The website too. Device check: export a card in both generators, pick the files (also a .zip) on the iPhone.
 - **Fan cards:** the box is in the collection, with Archivist (Fan) by rinkworks; off until switched on. Fan and own boxes stand below the printed expansions, apart from them.
 - **Invite friends by link:** "Send invite" under the sync QR code sends a link (WhatsApp, Messages …). The friend taps it, the website asks "Join this group?" and connects, or opens the app on an iPhone. Share links now go straight to the https address. Device check: send an invite to a second iPhone, open it with and without the app, and on Android.
@@ -33,7 +34,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
-- The trashing rule and the "Cursed" mode no longer count Frontier, Fortress and Cage as cards that trash from the hand.
+- The trashing rule and the "Cursed" mode no longer count Frontier, Fortress, Cage, Fool's Gold, Market Square and Old Witch as cards that trash from the hand.
 - A kingdom shared from a phone with own cards shows friends the right cards: own cards moved the numbers of the newest ones (Arcana) in links and QR codes (#146).
 - Every card's picture is equally large when opened: cards of a pile or group (Potter, Knights, Castles …) were drawn smaller than single cards (#142).
 - **Cards without pictures:** numbers on coins, shields, costs, pile counts, the podium and the widgets all have one height and sit in the middle (3, 5, 7 and 9 hung low); the shield, token and bin symbols and the box emblems are centred. On the website too, where a stripe of the card's colour also pushed the symbol aside. A type too long to stand beside the cost ("Unterschlupf", or any type beside coin and debt) stands above it: on the website the cost covered it, in the app it got tiny. On the website the names of Night cards are light on their dark band, as in the app.

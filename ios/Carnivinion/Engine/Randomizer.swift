@@ -130,9 +130,9 @@ struct Randomizer<G: RandomNumberGenerator> {
         switch rule {
         case "buy": return found(#"\+\d+ Buys?\b"#, [])
         case "village": return found(#"\+[2-9] Actions"#, []) || found("Villagers?", [])
-        case "trash": return found("trash[^.<]{0,60}hand", .caseInsensitive)
+        case "trash": return found("trash(?! this,)[^.<]{0,60}hand", .caseInsensitive)
         case "trashCurse":
-            return found("trash[^.<]{0,60}hand", .caseInsensitive)
+            return found("trash(?! this,)[^.<]{0,60}hand", .caseInsensitive)
                 && !found("trash (?:a |an |up to \\d+ )?(?:Copper|Treasure)", .caseInsensitive)
         case "draw": return found(#"\+[2-9] Cards"#, [])
         default: return true

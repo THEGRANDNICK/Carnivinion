@@ -3406,7 +3406,7 @@ function goHome(){
   closeSheet(); TAB = 'kingdom'; render(); window.scrollTo(0,0);
 }
 // held, the name shows the version, e.g. to say which one a bug was seen in (as in the iOS app); bump WEBVER with sw.js CACHE
-const WEBVER = 41; let BRANDT = null, BRANDHELD = false;
+const WEBVER = 42; let BRANDT = null, BRANDHELD = false;
 document.addEventListener('pointerdown', e => { BRANDHELD = false; if(!(e.target.closest && e.target.closest('.brand'))) return; clearTimeout(BRANDT); BRANDT = setTimeout(() => { BRANDHELD = true; if(navigator.vibrate) navigator.vibrate(15); toast(t('appVersion').replace('{v}', 'Web').replace('{b}', WEBVER)); }, 600); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(BRANDT)));
 document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.brand')) e.preventDefault(); });
@@ -5004,8 +5004,23 @@ document.addEventListener('pointerdown', e => { if(POPOPEN && !e.target.closest(
 document.getElementById('scrim').addEventListener('click', ()=>{ if(CAP){ CAP=null; render(); } closeSheet(); });
 document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.id==='newname'){ e.preventDefault(); document.querySelector('[data-act=addperson]').click(); return; } if(e.key==='Escape') closeSheet(); if(document.getElementById('sheet').classList.contains('open') && SHEETLIST){ if(e.key==='ArrowRight') navSheet(1); if(e.key==='ArrowLeft') navSheet(-1); } });
 { let sx = 0, sy = 0; const sh = document.getElementById('sheet');
-  sh.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
-  sh.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if(Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)*1.5) navSheet(dx < 0 ? 1 : -1); }, {passive:true}); }
+  sh.addEventListener('touchstart', e => { sx = e.touches.length > 1 ? NaN : e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});   // two fingers never turn to the next card
+  sh.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if(Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)*1.5) navSheet(dx < 0 ? 1 : -1); }, {passive:true});
+  // two fingers lift a card's picture off the sheet, larger and following them; it springs back when one lets go (as in the iOS app)
+  let pic = null, big = null, p0 = null;
+  const pinch = e => { const [a, b] = e.touches; return {x:(a.clientX + b.clientX)/2, y:(a.clientY + b.clientY)/2, d:Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1}; };
+  const drop = () => { if(big){ big.remove(); pic.style.visibility = ''; big = null; } };
+  sh.addEventListener('touchstart', e => {
+    const img = e.touches.length === 2 && [...e.touches].every(x => x.target.closest('.pimg')) && sh.querySelector('.sheetphoto'); if(!img) return;
+    e.preventDefault(); drop(); pic = img; p0 = pinch(e);
+    const r = pic.getBoundingClientRect(); big = pic.cloneNode();
+    big.style.cssText = `position:fixed;z-index:99;margin:0;max-width:none;max-height:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;transform-origin:${p0.x - r.left}px ${p0.y - r.top}px;pointer-events:none`;
+    document.body.append(big); pic.style.visibility = 'hidden';
+  }, {passive:false});
+  sh.addEventListener('touchmove', e => { if(!big || e.touches.length < 2) return; const p = pinch(e);
+    big.style.transform = `translate(${p.x - p0.x}px,${p.y - p0.y}px) scale(${Math.min(4, Math.max(1, p.d / p0.d))})`; }, {passive:true});
+  ['touchend','touchcancel'].forEach(ev => sh.addEventListener(ev, e => { if(!big || e.touches.length > 1) return; const b = big;
+    b.style.transition = 'transform .25s ease-out'; b.style.transform = 'none'; setTimeout(() => { if(big === b) drop(); }, 260); }, {passive:true})); }
 
 
 /* ---------- medieval fair backdrop (static, drawn once) ---------- */

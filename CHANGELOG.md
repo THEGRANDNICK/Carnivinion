@@ -5,6 +5,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 ## Unreleased
 
 ### New
+- **Look closer at a card:** two fingers on the picture in a card's sheet lift it off, up to four times as large and following the fingers; it springs back when you let go (#155). The website too. Device check: how it feels, on a single card and on a pile, and that swiping to the next card and pulling the sheet down still work.
 - **Describe a game:** say what you would like ("a lot of interaction like Masquerade, attacks but nice reactions") in the search bar above the expansions or under "More", in German or English. The app asks how many expansions and which ones, then finds ten cards that fit, with what each one does and which go well together (#152). Works offline; the website too. Device check: type a few wishes of your own, also with the largest text size.
 - **Boxes for own cards:** every own card goes into "My cards", the fan cards or a box with a name of your own, switched on and off like an expansion. "New card" now asks where it comes from: made in the app, or designed in one of the two card generators and brought in as files; with the new generator's "Editable files" the name, cost, types and text are filled in (#146). The website too. Device check: export a card in both generators, pick the files (also a .zip) on the iPhone.
 - **Fan cards:** the box is in the collection, with Archivist (Fan) by rinkworks; off until switched on. Fan and own boxes stand below the printed expansions, apart from them.

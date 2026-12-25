@@ -1,0 +1,77 @@
+import XCTest
+
+/// Two fingers enlarge a card's picture; it springs back and nothing else happens (#155).
+final class PinchUITests: XCTestCase {
+    func testPinchEnlargesThePictureAndItSpringsBack() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
+        app.launch()
+        let piles = app.buttons.matching(identifier: "tablePile")
+        for _ in 0..<5 where !piles.firstMatch.waitForExistence(timeout: 6) {
+            app.buttons["tab-go"].tap()
+            let noResult = app.buttons["askResNo"]
+            if noResult.waitForExistence(timeout: 2) { noResult.tap() }
+        }
+        XCTAssertTrue(piles.firstMatch.waitForExistence(timeout: 10))
+        sleep(2)   // the cards settle on the table
+        (piles.allElementsBoundByIndex.first { $0.isHittable } ?? piles.firstMatch).tap()
+        // the simulator has no card pictures: take one of its sample photos
+        let button = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
+        let photo = button(["Foto ▾", "Photo ▾"])
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        photo.tap()
+        let gallery = app.buttons["fromGallery"]
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5))
+        gallery.tap()
+        let sample = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Foto'")).firstMatch
+        XCTAssertTrue(sample.waitForExistence(timeout: 20), "no sample photos")
+        sample.tap()
+        let picture = app.descendants(matching: .any).matching(identifier: "cardPicture").firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 15))
+        sleep(1)
+        keep(XCUIScreen.main.screenshot(), "pinch-0-before")
+        let rest = picture.frame, title = app.navigationBars.firstMatch.identifier
+        let edge = CGPoint(x: 5, y: rest.midY)   // beside the picture: covered only while it is enlarged
+        let paper = color(at: edge, in: XCUIScreen.main.screenshot())
+        // `pinch` returns when the fingers are up, so the pictures of the pinch are taken beside it
+        var during: [XCUIScreenshot] = []
+        let done = expectation(description: "screenshots")
+        DispatchQueue.global().async {
+            for _ in 0..<12 {
+                during.append(XCUIScreen.main.screenshot())
+                usleep(200_000)
+            }
+            done.fulfill()
+        }
+        picture.pinch(withScale: 3, velocity: 1)
+        wait(for: [done], timeout: 30)
+        for (index, shot) in during.enumerated() { keep(shot, "pinch-1-during-\(index)") }
+        XCTAssertTrue(during.contains { distance(color(at: edge, in: $0), paper) > 60 }, "the picture never grew past its place")
+        sleep(1)
+        let after = XCUIScreen.main.screenshot()
+        keep(after, "pinch-2-after")
+        XCTAssertLessThan(distance(color(at: edge, in: after), paper), 20, "the picture did not spring back")
+        XCTAssertEqual(picture.frame, rest)
+        XCTAssertEqual(app.navigationBars.firstMatch.identifier, title, "the pinch left the card")
+    }
+
+    private func color(at point: CGPoint, in shot: XCUIScreenshot) -> [Int] {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let image = shot.image
+        guard let picture = image.cgImage,
+              let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return [0, 0, 0] }
+        context.draw(picture, in: CGRect(x: -point.x, y: point.y - image.size.height + 1, width: image.size.width, height: image.size.height))
+        return pixel.prefix(3).map(Int.init)
+    }
+
+    private func distance(_ a: [Int], _ b: [Int]) -> Int { zip(a, b).map { abs($0 - $1) }.reduce(0, +) }
+
+    private func keep(_ shot: XCUIScreenshot, _ name: String) {
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

@@ -3,6 +3,7 @@ import XCTest
 /// Two fingers enlarge a card's picture; it springs back and nothing else happens (#155).
 final class PinchUITests: XCTestCase {
     func testPinchEnlargesThePictureAndItSpringsBack() throws {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
         app.launch()
@@ -24,8 +25,10 @@ final class PinchUITests: XCTestCase {
         XCTAssertTrue(gallery.waitForExistence(timeout: 5))
         gallery.tap()
         let sample = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Foto'")).firstMatch
-        XCTAssertTrue(sample.waitForExistence(timeout: 20), "no sample photos")
-        sample.tap()
+        XCTAssertTrue(sample.waitForExistence(timeout: 60), "no sample photos")   // the first start of the photo picker is slow
+        sleep(2)
+        // the picker runs in a process of its own and calls its photos "not hittable": tap the place instead
+        sample.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let picture = app.descendants(matching: .any).matching(identifier: "cardPicture").firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 15))
         sleep(1)

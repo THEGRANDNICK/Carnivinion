@@ -408,7 +408,7 @@ final class DrawFlow {
 
     /// The kingdom found for a described game goes on the table (web `wishPlay`).
     func play(_ found: WishResult) {
-        guard !busy, model.deal(boxes: found.boxes, picked: (found.cards, []), wish: true) else { return }
+        guard !busy, model.deal(boxes: found.boxes, picked: (found.cards, []), avoid: found.avoid) else { return }
         showCurrent()
         celebration += 1
         FairAudio.shared.fanfare()

@@ -61,21 +61,27 @@ struct WishSheet: View {
     // MARK: the boxes
 
     @ViewBuilder private var choice: some View {
-        if !wish.order.isEmpty || !wish.cards.isEmpty || !wish.not.isEmpty {
+        if !(wish.order + wish.cards + wish.not + wish.out).isEmpty {
             heading("wishGot")
             WrapLayout(spacing: 8, leading: true) {
                 ForEach(wish.order, id: \.self) { label in
                     let much = wish.want[label] ?? .some
                     chip(t("wl_" + label) + (much == .some ? "" : ": " + t("wm_" + much.rawValue)) + " ✕", on: true) { wish.drop(label) }
                 }
-                ForEach(wish.cards, id: \.self) { card in chip(model.cardName(card) + " ✕", on: true) { wish.cards.removeAll { $0 == card } } }
+                ForEach(wish.cards, id: \.self) { card in
+                    chip(model.cardName(card) + " ✕", on: true) { wish.cards.removeAll { $0 == card } }
+                }
                 ForEach(wish.not, id: \.self) { card in
                     chip("\(model.cardName(card)): \(t("wm_none")) ✕", on: true) { wish.not.removeAll { $0 == card } }
+                }
+                ForEach(wish.out, id: \.self) { box in
+                    chip("\(model.boxName(box)): \(t("wm_none")) ✕", on: true) { wish.out.removeAll { $0 == box } }
                 }
             }
         }
         if !wish.missing.isEmpty {
-            Text(t("wishMiss", ["n": wish.missing.map(model.cardName).joined(separator: ", ")])).font(.text(15)).foregroundStyle(Theme.muted)
+            Text(t("wishMiss", ["n": wish.missing.map(model.cardName).joined(separator: ", ")]))
+                .font(.text(15)).foregroundStyle(Theme.muted)
         }
         heading("wishN")
         WrapLayout(spacing: 8, leading: true) {
@@ -86,6 +92,7 @@ struct WishSheet: View {
         WrapLayout(spacing: 8, leading: true) {
             ForEach(model.playableBoxes, id: \.self) { box in
                 chip(model.boxName(box), on: boxes.contains(box)) {
+                    wish.out.removeAll { $0 == box }
                     if boxes.contains(box) { boxes.removeAll { $0 == box } } else { boxes.append(box) }
                 }
             }
@@ -136,7 +143,8 @@ struct WishSheet: View {
     /// What a card brings, the wished things first.
     private func does(_ card: String, _ found: WishResult) -> String {
         let labels = (found.labels[card] ?? []).filter { !["easy", "hard"].contains($0) || wish.want[$0] != nil }.sorted()
-        return (labels.filter { wish.want[$0] != nil } + labels.filter { wish.want[$0] == nil }).prefix(4).map { t("wl_" + $0) }.joined(separator: " · ")
+        return (labels.filter { wish.want[$0] != nil } + labels.filter { wish.want[$0] == nil }).prefix(4)
+            .map { t("wl_" + $0) }.joined(separator: " · ")
     }
 
     // MARK: parts

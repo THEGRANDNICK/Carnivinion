@@ -2694,15 +2694,15 @@ function bmPicker(){
 const WISH = {
   // label → the words for it (German and English, folded: lower case, no accents); the labels' names are S.wl_<label>
   words: {
-    attack:'attac?k|angriff|angreif|aggress|fies|gemeine|\\bmean\\b|nasty|brutal|bose[nrs]?\\b|angrif',
+    attack:'attac?k|angriff|angreif|aggress|fies|gemeine|nasty|brutal|bose[nrs]?\\b|angrif',
     social:'interac|interakt|miteinander|gegenseitig|each other|social|einmisch',
     react:'react|reakt|defen[cs]|verteidig|abwehr|schutz|protect|counter|konter',
-    curse:'curs|fluch|fluche|ruin(s|en)\\b|\\bjunk|witch|hexe',
+    curse:'curs|fluch|fluche|ruin(s|en)\\b|\\bjunk|\\bwitch|hexe',
     discard:'discard|abwerf|abwurf',
-    steal:'steal|stehl|klau|thie[fv]|\\brob|raub|\\bdieb',
+    steal:'steal|stehl|klau|thie[fv]|\\brob(s|bing|bery|bers?)?\\b|raub|\\bdieb',
     village:'village|dorf|\\baktionen\\b|(extra|more|many|plus) actions',
     draw:'\\bdraw|zieh|big hands?|gro(ss|s)e hand',
-    trash:'trash|entsorg|thin(ning)?\\b|verschlank|schlankes? deck',
+    trash:'trash|entsorg|\\bthin(ning)?\\b|verschlank|schlankes? deck',
     buy:'\\bbuys?\\b|\\bkaufe?n?\\b',
     gain:'\\bgain|workshop|werkstatt|karten nehmen',
     money:'money|\\bgold|\\bcoins?\\b|\\bgeld|munze|treasure|schatz|schatze',
@@ -2711,20 +2711,23 @@ const WISH = {
     duration:'duration|dauerkart',
     night:'\\bnight|\\bnacht',
     luck:'luck|random|chaos|chaot|gluck|zufall|gambl|surpris|uberrasch|risk|riski|risik',
-    easy:'easy|simple|beginner|einfach|anfanger|einsteiger|kids|kinder|new players?|neue spieler',
-    hard:'complex|complicat|komplex|kompliziert|anspruchsvoll|expert|schwierig|challeng|tricky',
+    easy:'easy|simple|beginner|einfache[snrm]?\\b|einfach(?=\\s*($|sein|zu|gehalten|spielbar))|anfanger|einsteiger|kids|kinder|new players?|neue spieler',
+    hard:'complex|complicat|komplex|kompliziert|anspruchsvoll|expert|schwierig|challeng|tricky|difficult|\\bhard (game|cards|kingdom)|\\bschwere?[snr]?\\b',
     balance:'balanc|well.?rounded|ausgewogen|ausgeglichen|\\brundes\\b|abwechslung|vielseitig|variet|von allem',
     peace:'peace|friedlich|harmoni',
   },
-  // how much: the word in front of a label, up to the next comma; the last one before it counts
+  // how much: the word in front of a label, up to the next comma; the last one before it counts, but "not" stays one
   much: {
     few:'\\b((not|nicht|without|ohne|no) (\\w+ )?(too|so|zu|allzu) (many|much|heavy|viele?n?|stark\\w*)|few|fewer|less|a bit|wenige?[rn]?|kaum|hardly|bisschen)\\b',
-    none:'\\b(no|not|without|never|dont|don.t|avoid|hate|ohne|keine?[nrms]?|nicht|nie)\\b',
+    none:'\\b(no more|no|not|nothing|without|never|dont|don.t|avoid|hates?|ohne|kein\\w*|nichts?|nie|hass\\w*)\\b',
     many:'\\b(lots?|many|much|heavy|heavily|full|tons?|very|really|mostly|especially|strong|plenty|more|viele?[nrs]?|sehr|richtig|mehr|besonders|starke?[nrs]?|haufen|nur|only)\\b',
-    some:'\\b(some|nice|good|with|like|mit|paar|einige|schone?[nrs]?|gute?[nrs]?|tolle?[nrs]?)\\b',
+    some:'\\b((no|not a|kein) problem|some|nice|good|with|like|mit|paar|einige|schone?[nrs]?|gute?[nrs]?|tolle?[nrs]?)\\b',
   },
+  // "Angriffe mag ich nicht", "angriffsfrei": a not that stands behind
+  after:'\\b(nicht|nie|not|never)( so| bitte| please| wanted| gewunscht)?\\s*$',
+  free:'^\\w*[- ]?(frei|los|free)\\b',
   // card names that are everyday words: read as words, not as the card
-  common:'village|dorf|witch|hexe|schatz|change|search|suche|page|fool|count|improve|replace|expand|tools|fee|opfer|tausch|austausch|wandel|swap|develop|experiment|fortschritt|vision|mine|inn|port|platz|medium|guide|collection|abenteuer|haven|market|markt|charm|sage|town|city|stadt|crew|gear',
+  common:'village|dorf|witch|hexe|schatz|change|search|suche|page|fool|count|improve|replace|expand|tools|fee|opfer|tausch|austausch|wandel|swap|develop|experiment|fortschritt|vision|mine|inn|port|platz|medium|guide|collection|abenteuer|haven|market|markt|charm|sage|town|city|stadt|crew|gear|construct|verhandlung',
   number:'(\\d+|one|two|three|four|five|eine?r?|zwei|drei|vier|funf) (box|boxen|boxes|expansions?|erweiterung(en)?)\\b',
   types: {attack:'Attack', react:'Reaction', points:'Victory', money:'Treasure', duration:'Duration', night:'Night'},
   cards: {
@@ -2750,7 +2753,7 @@ const WISH = {
   // two labels that make each other better; the reason is S.wp_<a>_<b>
   pairs: [['attack','guard'],['curse','trash'],['discard','refill'],['draw','village'],['money','buy'],['combo','village']],
 };
-const wishNorm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+const wishNorm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[’‘]/g, "'");
 // What a kingdom card does: the labels it has.
 function wishLabels(x){
   const c = C[x], d = c.d[0] || '', len = d.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').length, out = new Set();
@@ -2761,24 +2764,24 @@ function wishLabels(x){
   if(len >= 220) out.add('hard'); else if(len <= 90 && !out.has('combo') && !out.has('duration') && !out.has('night')) out.add('easy');
   return out;
 }
-// A wish in the player's words: {want: {label: 'many'|'some'|'few'|'none'}, cards, missing, not, boxes, n}.
+// A wish in the player's words: {want: {label: 'many'|'some'|'few'|'none'}, cards, missing, not, boxes, out, n}; `not` cards and `out` boxes stay out.
 function readWish(text){
-  const w = {want:{}, cards:[], not:[], boxes:[], n:null}, common = new RegExp('^(' + WISH.common + ')$'), word = new RegExp(Object.values(WISH.words).join('|'));
+  const w = {want:{}, cards:[], not:[], boxes:[], out:[], n:null}, found = [], common = new RegExp('^(' + WISH.common + ')$'), word = new RegExp(Object.values(WISH.words).join('|'));
   let s = ' ' + wishNorm(text).replace(/§/g, ' ') + ' ';
   const num = s.match(new RegExp(WISH.number));
   if(num) w.n = +num[1] || {two:2,zwei:2,three:3,drei:3,four:4,vier:4,five:5,funf:5}[num[1]] || 1;
   BOXES.filter(b => b.id !== 'dominion' && !extraBox(b.id)).forEach(b => b.n.slice(0, 2).forEach(n => { const k = ' ' + wishNorm(n) + ' ', at = s.replace(/[^a-z0-9]/g, ' ').indexOf(k);
-    if(at >= 0){ if(!w.boxes.includes(b.id)) w.boxes.push(b.id); s = s.slice(0, at + 1) + '_'.repeat(k.length - 2) + s.slice(at + k.length - 1); } }));
-  // card names, longest first, typos allowed in long ones ("mascarade"): each becomes §<number>§ in the text
-  const names = {}, found = [];
+    if(at >= 0) s = s.slice(0, at + 1) + `§${found.push({b:b.id}) - 1}§` + s.slice(at + k.length - 1); }));
+  // then card names, longest first, typos allowed in long ones ("mascarade"): each box and card becomes §<number>§ in the text
+  const names = Object.create(null);
   Object.keys(DATA.cards).filter(isK).forEach(x => C[x].n.slice(0, 2).forEach(n => { if(n) names[norm2(n)] = x; }));
   const take = (key, len) => { if(names[key]) return names[key]; if(len > 2 || key.length < 7 || word.test(key)) return null;
     const near = Object.keys(names).filter(n => Math.abs(n.length - key.length) <= 2 && n[0] === key[0]).map(n => [lev(n, key), n]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1))[0];
-    return near && near[0] <= (key.length < 8 ? 1 : 2) ? names[near[1]] : null; };
+    return near && near[0] <= (key.length < 9 ? 1 : 2) ? names[near[1]] : null; };
   for(let len = 4; len >= 1; len--){
     const re = new RegExp(`(?<![a-z0-9§])[a-z0-9]+(?:[ '-]+[a-z0-9]+){${len - 1}}(?![a-z0-9§])`, 'g');
     let m; while((m = re.exec(s))){ const key = m[0].replace(/[^a-z0-9]/g, ''), x = common.test(key) ? null : take(key, len);
-      if(x){ const mark = `§${found.push(x) - 1}§`; s = s.slice(0, m.index) + mark + s.slice(m.index + m[0].length); re.lastIndex = m.index + mark.length; }
+      if(x){ const mark = `§${found.push({x}) - 1}§`; s = s.slice(0, m.index) + mark + s.slice(m.index + m[0].length); re.lastIndex = m.index + mark.length; }
       else re.lastIndex = m.index + m[0].match(/^[a-z0-9]+/)[0].length; }
   }
   // what is said about a thing holds up to the next comma or "but"; "and" carries it on
@@ -2787,19 +2790,25 @@ function readWish(text){
     const ev = [], scan = (re, make) => { for(const m of part.matchAll(new RegExp(re, 'g'))) ev.push([m.index, m[0].length, make(m)]); };
     Object.entries(WISH.much).forEach(([much, re]) => scan(re, () => ({much})));
     Object.entries(WISH.words).forEach(([l, re]) => scan(re, () => ({l})));
-    scan('§(\\d+)§', m => ({x: found[+m[1]]}));
+    scan('§(\\d+)§', m => found[+m[1]]);
+    scan('\\b(and|und|or|oder)\\b', () => ({and:1}));
     ev.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-    let much = 'some', end = 0; const said = [];
-    ev.forEach(([at, len, e]) => { if(e.much){ if(at < end) return; much = e.much; end = at + len; } else said.push(Object.assign(e, {much, at})); });
-    // "Angriffe mag ich nicht": a "not" with nothing after it means what came before
-    if(much === 'none' && said.length && said.every(e => e.at < end)) said.forEach(e => { e.much = 'none'; });
-    said.forEach(e => { if(e.l) put(e.l, e.much); else { const list = e.much === 'none' ? w.not : w.cards; if(!list.includes(e.x)) list.push(e.x); } });
+    let much = 'some', end = 0, open = false; const said = [], after = new RegExp(WISH.after).test(part), free = new RegExp(WISH.free);   // open: a "not" still waits for its thing
+    ev.forEach(([at, len, e]) => {
+      if(e.and){ if(open) much = 'some'; open = false; }
+      else if(e.much){ if(at < end) return; end = at + len;
+        if(!open || e.much === 'none' || e.much === 'few') much = e.much; else if(e.much === 'many') much = 'few';   // "nicht viele"; "don't like" stays a not
+        open = much === 'none'; }
+      else { said.push(Object.assign({}, e, {much: after ? (much === 'many' ? 'few' : 'none') : free.test(part.slice(at + len)) ? 'none' : much})); open = false; }
+    });
+    said.forEach(e => { if(e.l) put(e.l, e.much); else { const no = e.much === 'none', v = e.x || e.b, list = e.x ? (no ? w.not : w.cards) : (no ? w.out : w.boxes); if(!list.includes(v)) list.push(v); } });
   });
   if(w.want.peace){ if(w.want.peace !== 'none') w.want.attack = 'none'; delete w.want.peace; }
-  // a card nobody owns stands for what it does: "like Masquerade" is a wish for interaction
-  const own = ownedBoxes().flatMap(boxTags); w.missing = w.cards.filter(x => !own.includes(x)); w.cards = w.cards.filter(x => own.includes(x));
+  w.cards = w.cards.filter(x => !w.not.includes(x)); w.boxes = w.boxes.filter(b => !w.out.includes(b));
+  // a card nobody owns, or a blocked one, stands for what it does: "like Masquerade" is a wish for interaction
+  const own = ownedBoxes().flatMap(boxTags).filter(x => !ST.blocked.includes(x)); w.missing = w.cards.filter(x => !own.includes(x)); w.cards = w.cards.filter(x => own.includes(x));
   w.missing.forEach(x => wishLabels(x).forEach(l => { if(WISH.words[l] && !w.want[l] && !['easy','hard'].includes(l)) w.want[l] = 'some'; }));
-  w.boxes = w.boxes.filter(b => ownedBoxes().includes(b));
+  ['boxes','out'].forEach(k => { w[k] = w[k].filter(b => ownedBoxes().includes(b)); });
   return w;
 }
 // How well a set of cards fits the wish: what was asked for, a playable base, good pairs, a spread of costs.
@@ -2812,7 +2821,8 @@ function wishScore(sel, w, labels, boxes){
     else if(much === 'few') sum += c(l) ? 6 - 6 * (c(l) - 1) : 0;
   });
   const req = ST.s.req || {}, want = w.want;
-  Object.entries(WISH.base).forEach(([l, need]) => { if(!want[l]) sum += (want.balance ? 8 : 5) * Math.min(c(l), need) / need; if(req[l] && !c(l)) sum -= 10; });
+  Object.entries(WISH.base).forEach(([l, need]) => { if(!want[l]) sum += (want.balance ? 8 : 5) * Math.min(c(l), need) / need; if(req[l] && !c(l)) sum -= 20; });
+  if(ST.s.reactPair && c('attack') && !sel.some(x => has(x, 'Reaction'))) sum -= 20;
   WISH.pairs.forEach(([a, b]) => { if(c(a) && c(b)) sum += 3; });
   const cost = {}; sel.forEach(x => { const k = costKey(x); cost[k] = (cost[k] || 0) + 1; });
   if(!sel.some(x => coin(x) <= 3 && !C[x].dc) || !sel.some(x => coin(x) >= 5 || C[x].dc)) sum -= 5;
@@ -2820,14 +2830,14 @@ function wishScore(sel, w, labels, boxes){
   boxes.forEach(b => { if(!sel.some(x => CARDBOX[x] === b)) sum -= 6; });
   return sum;
 }
-// The boxes and the ten cards that fit a wish best, of a few tries: `n` boxes (null: up to three), `pref` among them.
+// The boxes and the ten cards that fit a wish best (and what the extra piles must `avoid`), of a few tries: `n` boxes (null: up to three), `pref` among them.
 function findWish(w, n, pref){
-  const own = ownedBoxes(), named = w.cards.slice(0, 10);
+  const own = ownedBoxes().filter(b => !w.out.includes(b)), blocked = new Set([...ST.blocked, ...w.not]), named = w.cards.filter(x => !blocked.has(x)).slice(0, 10), avoid = [...w.not, ...w.out.flatMap(boxTags)];
   const must = [...new Set([...pref, ...named.map(x => own.find(b => boxTags(b).includes(x)))])].filter(b => own.includes(b));
-  const count = n || (pref.length ? must.length : Math.max(3, must.length)), blocked = new Set([...ST.blocked, ...w.not]), labels = {};
+  const count = n || (pref.length ? must.length : Math.max(3, must.length)), labels = {};
   const none = Object.keys(w.want).filter(l => w.want[l] === 'none'), noAttack = ST.s.noAttacks && !w.want.attack;
   const cardsOf = {}; own.forEach(b => { cardsOf[b] = boxTags(b).filter(x => { if(!isK(x) || blocked.has(x)) return false; labels[x] = labels[x] || wishLabels(x);
-    return named.includes(x) || !(noAttack && labels[x].has('attack')) && !none.some(l => labels[x].has(l)); }); });
+    if(named.includes(x) || !(noAttack && labels[x].has('attack')) && !none.some(l => labels[x].has(l))) return true; avoid.push(x); return false; }); });
   let best = null;
   for(let round = 0; round < 8; round++){
     const boxes = [...must], pool = () => [...new Set(boxes.flatMap(b => cardsOf[b]))];
@@ -2839,7 +2849,7 @@ function findWish(w, n, pref){
       const next = [...sel]; next[named.length + rnd(10 - named.length)] = x;
       const s2 = wishScore(next, w, labels, boxes); if(s2 > score){ sel = next; score = s2; }
     }
-    if(!best || score > best.score) best = {boxes, cards:sel, score, labels};
+    if(!best || score > best.score) best = {boxes, cards:sel, score, labels, avoid};
   }
   return best;
 }
@@ -2859,7 +2869,7 @@ function wishSheet(){
       ${row(t('wishEx').split('|').map(x => chip(`data-wadd="${esc(x)}"`, x)))}${foot('wishnext', t('wishNext'))}`;
   } else if(WQ.step === 2){
     const own = ownedBoxes(), said = Object.entries(w.want).map(([l, m]) => chip(`data-wdrop="${l}"`, t('wl_' + l) + (m === 'some' ? '' : ': ' + t('wm_' + m)) + ' ✕', true))
-      .concat(w.cards.map(x => chip(`data-wdropc="${esc(x)}"`, nm(x) + ' ✕', true)), w.not.map(x => chip(`data-wdropc="${esc(x)}"`, `${nm(x)}: ${t('wm_none')} ✕`, true)));
+      .concat(w.cards.map(x => chip(`data-wdropc="${esc(x)}"`, nm(x) + ' ✕', true)), w.not.map(x => chip(`data-wdropc="${esc(x)}"`, `${nm(x)}: ${t('wm_none')} ✕`, true)), w.out.map(b => chip(`data-wdropc="${b}"`, `${boxName(b)}: ${t('wm_none')} ✕`, true)));
     h = `${said.length ? `<h4>${t('wishGot')}</h4>${row(said)}` : ''}${w.missing.length ? `<p class="hint">${t('wishMiss').replace('{n}', esc(w.missing.map(nm).join(', ')))}</p>` : ''}
       <h4>${t('wishN')}</h4>${row([chip('data-wn="0"', t('wishAny'), !WQ.n)].concat(Array.from({length:Math.min(6, own.length)}, (_, i) => chip(`data-wn="${i + 1}"`, i + 1, WQ.n === i + 1))))}
       <h4>${t('wishPref')}</h4>${row(own.map(b => chip(`data-wbox="${b}"`, boxName(b), WQ.pref.includes(b))))}
@@ -2875,7 +2885,7 @@ function wishSheet(){
   const q = document.getElementById('wishq'); if(q){ q.addEventListener('input', () => { WQ.text = q.value; }); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 function wishNext(){
-  const w = readWish(WQ.text); WQ.miss = !(Object.keys(w.want).length || w.cards.length || w.not.length || w.boxes.length);
+  const w = readWish(WQ.text); WQ.miss = !(Object.keys(w.want).length || w.cards.length || w.not.length || w.boxes.length || w.out.length);
   if(!WQ.miss) Object.assign(WQ, {step:2, w, n:w.n, pref:w.boxes});
   wishSheet();
 }
@@ -2885,8 +2895,10 @@ function wishFind(){
   Object.assign(WQ, {step:3, res:f}); uiSound('card'); wishSheet();
 }
 function wishPlay(){
-  const f = WQ.res; WQ = {step:1, text:WQ.text}; closeSheet(); TAB = 'kingdom';
-  if(dealCards(f.boxes, {s:f.cards, land:[]}, {manual:true, mode:'normal'})){ ST.flow = {stage:'kingdom', n:f.boxes.length, boxes:f.boxes}; goStage('kingdom', true); fanfare(); }
+  const f = WQ.res, blocked = ST.blocked; WQ = {step:1, text:WQ.text}; closeSheet(); TAB = 'kingdom'; clearTimeout(AUTOT); AUTONEXT = null;
+  ST.blocked = [...blocked, ...f.avoid];   // a Bane or the Ferryman's pile keeps to the wish too
+  const ok = dealCards(f.boxes, {s:f.cards, land:[]}, {manual:true, mode:'normal'}); ST.blocked = blocked;
+  if(ok){ save(); ST.flow = {stage:'kingdom', n:f.boxes.length, boxes:f.boxes}; goStage('kingdom', true); fanfare(); }
 }
 function dailySheet(){
   const o = dailyKingdom(); if(!o) return; const i = OFFICIAL.indexOf(o), bx = [...new Set(o.s.concat(o.l).map(x=>CARDBOX[x]).filter(Boolean))];
@@ -3526,7 +3538,7 @@ function moreTab(){
     else if(st === 'wheel' || st === 'boxes') rows = row('manual', t('manual'));
     else rows = row('share', t('share'), !!ST.current) + row('manual', t('st2')) + row('morewheel', t('toWheel'));
   }
-  rows = row('wish', t('wishT')) + rows + row('history', t('history')) + row('scan', t('scan'));
+  rows = row('wish', t('wishT'), !busy) + rows + row('history', t('history')) + row('scan', t('scan'));
   openSheet(`<div class="inner"><h3>${t('more')}</h3><div class="langlist morelist2">${rows}</div></div>`);
 }
 
@@ -4828,9 +4840,9 @@ document.addEventListener('click', e => {
   if(d.editcustom){ DRAFTS = [{cc:ST.custom.find(x => x.id === d.editcustom)}]; DRAFTN = 0; customSheet(); return; }
   if(d.wadd){ WQ.text = WQ.text.trim().replace(/,$/, ''); WQ.text += (WQ.text ? ', ' : '') + d.wadd; wishSheet(); return; }
   if(d.wdrop){ delete WQ.w.want[d.wdrop]; keepSheet(wishSheet); return; }
-  if(d.wdropc){ ['cards','not'].forEach(k => { WQ.w[k] = WQ.w[k].filter(x => x !== d.wdropc); }); keepSheet(wishSheet); return; }
+  if(d.wdropc){ ['cards','not','out'].forEach(k => { WQ.w[k] = WQ.w[k].filter(x => x !== d.wdropc); }); keepSheet(wishSheet); return; }
   if(d.wn !== undefined){ WQ.n = +d.wn || null; keepSheet(wishSheet); return; }
-  if(d.wbox){ WQ.pref = WQ.pref.includes(d.wbox) ? WQ.pref.filter(x => x !== d.wbox) : [...WQ.pref, d.wbox]; keepSheet(wishSheet); return; }
+  if(d.wbox){ WQ.w.out = WQ.w.out.filter(x => x !== d.wbox); WQ.pref = WQ.pref.includes(d.wbox) ? WQ.pref.filter(x => x !== d.wbox) : [...WQ.pref, d.wbox]; keepSheet(wishSheet); return; }
   if(d.cbox !== undefined){ document.querySelectorAll('[data-cbox]').forEach(b => { b.setAttribute('aria-pressed', b === el); b.classList.toggle('on', b === el); });
     const f = document.getElementById('cc-b'); f.hidden = d.cbox !== '+'; if(!f.hidden) f.focus(); return; }
   if(d.ctype){ const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', on); el.classList.toggle('on', on); return; }
@@ -4850,7 +4862,7 @@ document.addEventListener('click', e => {
     case 'more': moreSheet(); break;
     case 'go': goPress(); break;
     case 'daily': dailySheet(); break;
-    case 'wish': WQ.miss = false; wishSheet(); break;
+    case 'wish': if(busy) break; WQ.miss = false; { const own = ownedBoxes().flatMap(boxTags); if(WQ.step > 1 && (WQ.res ? WQ.res.cards : WQ.w.cards).some(x => !own.includes(x) || ST.blocked.includes(x))) WQ = {step:1, text:WQ.text}; } wishSheet(); break;
     case 'wishback': WQ.step = 1; wishSheet(); break;
     case 'wishnext': wishNext(); break;
     case 'wishboxes': WQ.step = 2; wishSheet(); break;

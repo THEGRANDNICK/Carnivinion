@@ -4,6 +4,8 @@ import Foundation
 struct WishData: Decodable {
     let words: [String: String]   // label → the words for it, as a pattern
     let much: [String: String]    // few, none, many, some → the words for it
+    let after: String
+    let free: String
     let common: String
     let number: String
     let types: [String: String]
@@ -25,9 +27,11 @@ struct Wish: Equatable {
     var missing: [String] = []
     var not: [String] = []
     var boxes: [String] = []
+    /// Boxes that stay out.
+    var out: [String] = []
     var count: Int?
 
-    var isEmpty: Bool { want.isEmpty && cards.isEmpty && not.isEmpty && boxes.isEmpty }
+    var isEmpty: Bool { want.isEmpty && cards.isEmpty && not.isEmpty && boxes.isEmpty && out.isEmpty }
 
     mutating func put(_ label: String, _ much: Much) {
         let rank: [Much: Int] = [.some: 1, .few: 2, .many: 3, .none: 4]
@@ -47,6 +51,8 @@ struct WishResult: Equatable {
     var cards: [String]
     var score: Double
     var labels: [String: Set<String>]
+    /// What the extra piles (a Bane, the Ferryman's card) must not be.
+    var avoid: [String]
 }
 
 /// Two cards of a kingdom that make each other better; `key` is the reason's string.
@@ -61,7 +67,7 @@ struct WishPair: Equatable, Identifiable {
 private struct WishReader {
     let data: CardData
     var text: String
-    var found: [String] = []
+    var found: [Word] = []
     var wish = Wish()
 
     init(data: CardData, text: String) {
@@ -70,7 +76,8 @@ private struct WishReader {
     }
 
     static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased().replacingOccurrences(of: "ß", with: "ss")
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased()
+            .replacingOccurrences(of: "ß", with: "ss").replacingOccurrences(of: "[’‘]", with: "'", options: .regularExpression)
     }
     static func bare(_ text: String) -> String { fold(text).filter { $0.isASCII && ($0.isLetter || $0.isNumber) } }
 
@@ -91,8 +98,8 @@ private struct WishReader {
             for name in box.n.compactMap({ $0 }) {
                 let pattern = "(?<![a-z0-9])" + NSRegularExpression.escapedPattern(for: Self.fold(name)) + "(?![a-z0-9])"
                 guard let hit = Self.matches(pattern, in: text).first else { continue }
-                if !wish.boxes.contains(box.id) { wish.boxes.append(box.id) }
-                text = (text as NSString).replacingCharacters(in: hit.range, with: "_")
+                found.append(.box(box.id))
+                text = (text as NSString).replacingCharacters(in: hit.range, with: "§\(found.count - 1)§")
             }
         }
     }
@@ -112,7 +119,7 @@ private struct WishReader {
                 guard Self.matches("^(\(data.wish.common))$", in: name).isEmpty else { continue }
                 let typo = length <= 2 && name.count >= 7 && Self.matches(words, in: name).isEmpty
                 guard let key = names[name] ?? (typo ? near(name, names) : nil) else { continue }
-                found.append(key)
+                found.append(.card(key))
                 text = (text as NSString).replacingCharacters(in: hit.range(at: 1), with: "§\(found.count - 1)§")
                 free = hit.range(at: 1).location
             }
@@ -122,7 +129,7 @@ private struct WishReader {
     private func near(_ name: String, _ names: [String: String]) -> String? {
         let close = names.keys.filter { abs($0.count - name.count) <= 2 && $0.first == name.first }
             .map { (Self.distance(Array($0), Array(name)), $0) }.min { $0 < $1 }
-        return close.flatMap { $0.0 <= (name.count < 8 ? 1 : 2) ? names[$0.1] : nil }
+        return close.flatMap { $0.0 <= (name.count < 9 ? 1 : 2) ? names[$0.1] : nil }
     }
 
     /// How many letters differ (web `lev`).
@@ -136,7 +143,7 @@ private struct WishReader {
         return last[b.count]
     }
 
-    private enum Word { case much(Wish.Much), label(String), card(String) }
+    enum Word { case much(Wish.Much), and, label(String), card(String), box(String) }
     private struct Event { let range: NSRange, word: Word }
 
     /// What is said about a thing holds up to the next comma or "but"; "and" carries it on.
@@ -162,33 +169,57 @@ private struct WishReader {
             guard let much = Wish.Much(rawValue: much) else { continue }
             events += Self.matches(pattern, in: part).map { Event(range: $0.range, word: .much(much)) }
         }
-        for (label, pattern) in data.wish.words { events += Self.matches(pattern, in: part).map { Event(range: $0.range, word: .label(label)) } }
+        for (label, pattern) in data.wish.words {
+            events += Self.matches(pattern, in: part).map { Event(range: $0.range, word: .label(label)) }
+        }
+        events += Self.matches("\\b(and|und|or|oder)\\b", in: part).map { Event(range: $0.range, word: .and) }
         for hit in Self.matches("§(\\d+)§", in: part) {
             guard let index = Int((part as NSString).substring(with: hit.range(at: 1))) else { continue }
-            events.append(Event(range: hit.range, word: .card(found[index])))
+            events.append(Event(range: hit.range, word: found[index]))
         }
         return events.sorted { ($0.range.location, -$0.range.length) < ($1.range.location, -$1.range.length) }
     }
 
     private mutating func readPart(_ part: String) {
-        var much = Wish.Much.some, end = 0, said: [(event: Event, much: Wish.Much)] = []
+        let after = !Self.matches(data.wish.after, in: part).isEmpty   // "Angriffe mag ich nicht"
+        var much = Wish.Much.some, end = 0, open = false   // open: a "not" still waits for its thing
         for event in events(part) {
-            if case .much(let next) = event.word {
-                if event.range.location >= end { (much, end) = (next, event.range.upperBound) }
-            } else {
-                said.append((event, much))
+            switch event.word {
+            case .and:
+                if open { much = .some }
+                open = false
+            case .much(let next):
+                guard event.range.location >= end else { continue }
+                end = event.range.upperBound
+                much = open ? Self.negated(next) : next
+                open = much == .none
+            case .label, .card, .box:
+                let rest = (part as NSString).substring(from: event.range.upperBound)
+                if after {
+                    take(event.word, much == .many ? .few : .none)
+                } else {
+                    take(event.word, Self.matches(data.wish.free, in: rest).isEmpty ? much : .none)   // "angriffsfrei"
+                }
+                open = false
             }
         }
-        // "Angriffe mag ich nicht": a "not" with nothing after it means what came before
-        let after = much == .none && said.allSatisfy { $0.event.range.location < end }
-        for (event, much) in said {
-            let much = after ? Wish.Much.none : much
-            switch event.word {
-            case .label(let label): wish.put(label, much)
-            case .card(let key) where much == .none: if !wish.not.contains(key) { wish.not.append(key) }
-            case .card(let key): if !wish.cards.contains(key) { wish.cards.append(key) }
-            case .much: break
-            }
+    }
+
+    /// "nicht viele" is few, "don't like" stays a not.
+    private static func negated(_ next: Wish.Much) -> Wish.Much {
+        switch next {
+        case .many, .few: return .few
+        case .some, .none: return .none
+        }
+    }
+
+    private mutating func take(_ word: Word, _ much: Wish.Much) {
+        func add(_ item: String, to list: inout [String]) { if !list.contains(item) { list.append(item) } }
+        switch word {
+        case .label(let label): wish.put(label, much)
+        case .card(let key): if much == .none { add(key, to: &wish.not) } else { add(key, to: &wish.cards) }
+        case .box(let id): if much == .none { add(id, to: &wish.out) } else { add(id, to: &wish.boxes) }
+        case .much, .and: break
         }
     }
 }
@@ -204,11 +235,13 @@ extension Randomizer {
         reader.readCards()
         reader.readWords()
         var wish = reader.wish
-        let boxes = ownedBoxes(), own = Set(boxes.flatMap(boxCards))
+        let boxes = ownedBoxes(), own = Set(boxes.flatMap(boxCards)).subtracting(settings.blocked)
+        wish.cards.removeAll { wish.not.contains($0) }
+        wish.boxes.removeAll { wish.out.contains($0) || !boxes.contains($0) }
+        wish.out.removeAll { !boxes.contains($0) }
         wish.missing = wish.cards.filter { !own.contains($0) }
         wish.cards.removeAll { !own.contains($0) }
-        wish.boxes.removeAll { !boxes.contains($0) }
-        // a card nobody owns stands for what it does: "like Masquerade" is a wish for interaction
+        // a card nobody owns, or a blocked one, stands for what it does: "like Masquerade" is a wish for interaction
         for label in wish.missing.flatMap({ wishLabels($0).sorted() })
         where data.wish.words[label] != nil && wish.want[label] == nil && !["easy", "hard"].contains(label) { wish.put(label, .some) }
         return wish
@@ -223,7 +256,8 @@ extension Randomizer {
         labels.formUnion(data.wish.cards.filter { $0.value.contains(key) }.keys)
         let length = text.replacingOccurrences(of: "<[^>]*>", with: " ", options: .regularExpression)
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).utf16.count
-        if length >= 220 { labels.insert("hard") } else if length <= 90, labels.isDisjoint(with: ["combo", "duration", "night"]) { labels.insert("easy") }
+        if length >= 220 { labels.insert("hard") }
+        if length <= 90, labels.isDisjoint(with: ["combo", "duration", "night"]) { labels.insert("easy") }
         return labels
     }
 
@@ -232,22 +266,25 @@ extension Randomizer {
         var count: [String: Double] = [:]
         for card in cards { for label in labels[card] ?? [] { count[label, default: 0] += 1 } }
         var sum = -4 * Double(cards.filter { labels[$0]?.isSubset(of: ["easy", "hard"]) ?? true }.count)   // every card has a reason
-        for (label, much) in wish.want {
-            let n = count[label] ?? 0
-            switch much {
-            case .many: sum += 20 * min(n, 5) / 5
-            case .some: if label != "balance" { sum += 12 * min(n, 3) / 3 - 2 * max(0, n - 5) }
-            case .few: sum += n > 0 ? 6 - 6 * (n - 1) : 0
-            case .none: break
-            }
-        }
+        for (label, much) in wish.want where label != "balance" { sum += points(much, count[label] ?? 0) }
         for (label, need) in data.wish.base {
             let n = count[label] ?? 0
             if wish.want[label] == nil { sum += (wish.want["balance"] == nil ? 5 : 8) * min(n, Double(need)) / Double(need) }
-            if n == 0, settings.rules.contains(label) { sum -= 10 }
+            if n == 0, settings.rules.contains(label) { sum -= 20 }
         }
+        if settings.reactionWithAttack, count["attack"] != nil, !cards.contains(where: { has($0, "Reaction") }) { sum -= 20 }
         for pair in data.wish.pairs where count[pair[0]] != nil && count[pair[1]] != nil { sum += 3 }
         return sum + spread(cards) - 6 * Double(boxes.filter { box in !cards.contains { data.boxID(of: $0) == box } }.count)
+    }
+
+    /// What `n` cards of a wished kind are worth.
+    private func points(_ much: Wish.Much, _ n: Double) -> Double {
+        switch much {
+        case .many: return 20 * min(n, 5) / 5
+        case .some: return 12 * min(n, 3) / 3 - 2 * max(0, n - 5)
+        case .few: return n > 0 ? 6 - 6 * (n - 1) : 0
+        case .none: return 0
+        }
     }
 
     private func spread(_ keys: [String]) -> Double {
@@ -260,12 +297,15 @@ extension Randomizer {
 
     /// The boxes and the ten cards that fit a wish best, of a few tries: `count` boxes (nil: up to three), `prefer` among them.
     mutating func find(_ wish: Wish, count: Int?, prefer: [String]) -> WishResult? {
-        let own = ownedBoxes(), named = Array(wish.cards.prefix(10))
+        let own = ownedBoxes().filter { !wish.out.contains($0) }
+        let named = Array(wish.cards.filter { !settings.blocked.contains($0) && !wish.not.contains($0) }.prefix(10))
         var must: [String] = []
         for box in prefer + named.compactMap({ card in own.first { boxCards($0).contains(card) } })
         where own.contains(box) && !must.contains(box) { must.append(box) }
         let size = count ?? (prefer.isEmpty ? max(3, must.count) : must.count)
         let (cards, labels) = wishPool(wish, named: named, boxes: own)
+        let all = own.flatMap(boxCards).filter { isKingdom($0) && !settings.blocked.contains($0) }
+        let avoid = Array(Set(all + wish.not + wish.out.flatMap(boxCards)).subtracting(cards.values.joined()))
         var best: WishResult?
         for _ in 0..<8 {
             var boxes = must
@@ -285,7 +325,9 @@ extension Randomizer {
                 let better = wishScore(next, wish, labels: labels, boxes: boxes)
                 if better > score { (set, score) = (next, better) }
             }
-            if score > best?.score ?? -.infinity { best = WishResult(boxes: boxes, cards: set, score: score, labels: labels) }
+            if score > best?.score ?? -.infinity {
+                best = WishResult(boxes: boxes, cards: set, score: score, labels: labels, avoid: avoid)
+            }
         }
         return best
     }

@@ -65,6 +65,9 @@ final class TableTests: XCTestCase {
             XCTAssertEqual(table.aside, [Pile(card: "Cart", count: 40)], "\(supply) \(landscapes)")
             XCTAssertTrue(table.notes.contains { $0.key == "note.cart" })
         }
+        // Gambler brings its Study too
+        let gambler = TableSetup(data: Self.data, kingdom: Kingdom(boxes: ["arcana"], supply: ["Gambler"], landscapes: []), players: 3)
+        XCTAssertEqual(gambler.aside, [Pile(card: "Mathematics"), Pile(card: "Cart", count: 40)])
         XCTAssertFalse(t("note.cart").hasPrefix("note."))
     }
 

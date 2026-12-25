@@ -76,16 +76,18 @@ final class AppModel {
     var currentGame: Game? { history.first { $0.id == currentGameID } }
 
     /// Deals the cards for the drawn boxes, keeping the locked cards of the current kingdom.
+    /// `wish`: the picked ten come from "Describe a game"; the landscapes are drawn as always.
     /// With `picked` the cards chosen by hand are dealt (web "Selbst wählen"); the rest of the ten is filled at random.
     @discardableResult
-    func deal(boxes: [String], picked: (supply: [String], landscapes: [String])? = nil) -> Bool {
+    func deal(boxes: [String], picked: (supply: [String], landscapes: [String])? = nil, wish: Bool = false) -> Bool {
         var engine = self.engine()
+        if wish { engine.settings.mode = "normal" }   // the wish says what is dealt, not the game mode
         let current = currentGame?.kingdom
         let keepSupply = picked?.supply ?? current?.locked.filter { current?.supply.contains($0) ?? false } ?? []
         let keepLand = picked?.landscapes ?? current?.locked.filter { current?.landscapes.contains($0) ?? false } ?? []
         do {
             let (kingdom, note) = try engine.deal(boxes: boxes, keepSupply: keepSupply, keepLandscapes: keepLand,
-                                                  manual: picked != nil, exactLandscapes: picked != nil)
+                                                  manual: picked != nil, exactLandscapes: picked != nil && !wish)
             seen = engine.seen
             dropUnplayed()
             let game = Game(kingdom: kingdom)

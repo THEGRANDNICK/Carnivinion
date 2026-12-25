@@ -1,0 +1,157 @@
+import SwiftUI
+
+/// "Describe a game" (web `wishSheet`): the wish in the players' own words, then how many and which boxes,
+/// then the ten cards found, with what each one does and which go well together.
+struct WishSheet: View {
+    enum Step { case text, boxes, result }
+
+    @Environment(AppModel.self) private var model
+    @Environment(Assets.self) private var assets
+    @Environment(\.dismiss) private var dismiss
+    let play: (WishResult) -> Void
+    @State private var step = Step.text
+    @State private var text = ""
+    @State private var missed = false
+    @State private var wish = Wish()
+    @State private var count: Int?
+    @State private var boxes: [String] = []
+    @State private var found: WishResult?
+    @State private var shown: CardKey?
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        ParchmentSheet(title: t(step == .result ? "wishFound" : "wishT")) {
+            switch step {
+            case .text: question
+            case .boxes: choice
+            case .result: if let found { result(found) }
+            }
+        }
+        .sheet(item: $shown) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
+        .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+    }
+
+    // MARK: the wish
+
+    @ViewBuilder private var question: some View {
+        TextField(t("wishBar"), text: $text, prompt: Text(t("wishPh")), axis: .vertical)
+            .lineLimit(3...8)
+            .fairField()
+            .focused($typing)
+            .onAppear { typing = true }
+            .accessibilityIdentifier("wishText")
+        if missed { Text(t("wishNone")).font(.text(15)).foregroundStyle(Theme.redText) }
+        WrapLayout(spacing: 8, leading: true) {
+            ForEach(t("wishEx").components(separatedBy: "|"), id: \.self) { word in
+                chip(word) { text = text.isEmpty ? word : text + ", " + word }
+            }
+        }
+        buttons { Button(t("wishNext")) { read() }.buttonStyle(StallButtonStyle(current: true)).accessibilityIdentifier("wishNext") }
+    }
+
+    private func read() {
+        wish = model.engine().readWish(text)
+        missed = wish.isEmpty
+        guard !missed else { return }
+        (count, boxes) = (wish.count, wish.boxes)
+        typing = false
+        step = .boxes
+    }
+
+    // MARK: the boxes
+
+    @ViewBuilder private var choice: some View {
+        if !wish.order.isEmpty || !wish.cards.isEmpty || !wish.not.isEmpty {
+            heading("wishGot")
+            WrapLayout(spacing: 8, leading: true) {
+                ForEach(wish.order, id: \.self) { label in
+                    let much = wish.want[label] ?? .some
+                    chip(t("wl_" + label) + (much == .some ? "" : ": " + t("wm_" + much.rawValue)) + " ✕", on: true) { wish.drop(label) }
+                }
+                ForEach(wish.cards, id: \.self) { card in chip(model.cardName(card) + " ✕", on: true) { wish.cards.removeAll { $0 == card } } }
+                ForEach(wish.not, id: \.self) { card in
+                    chip("\(model.cardName(card)): \(t("wm_none")) ✕", on: true) { wish.not.removeAll { $0 == card } }
+                }
+            }
+        }
+        if !wish.missing.isEmpty {
+            Text(t("wishMiss", ["n": wish.missing.map(model.cardName).joined(separator: ", ")])).font(.text(15)).foregroundStyle(Theme.muted)
+        }
+        heading("wishN")
+        WrapLayout(spacing: 8, leading: true) {
+            chip(t("wishAny"), on: count == nil) { count = nil }
+            ForEach(1...max(1, min(6, model.playableBoxes.count)), id: \.self) { n in chip("\(n)", on: count == n) { count = n } }
+        }
+        heading("wishPref")
+        WrapLayout(spacing: 8, leading: true) {
+            ForEach(model.playableBoxes, id: \.self) { box in
+                chip(model.boxName(box), on: boxes.contains(box)) {
+                    if boxes.contains(box) { boxes.removeAll { $0 == box } } else { boxes.append(box) }
+                }
+            }
+        }
+        buttons {
+            Button("‹ " + t("wishT")) { step = .text }.buttonStyle(StallButtonStyle())
+            Button(t("wishFind")) { find() }.buttonStyle(StallButtonStyle(current: true)).accessibilityIdentifier("wishFind")
+        }
+    }
+
+    private func find() {
+        var engine = model.engine()
+        guard let result = engine.find(wish, count: count, prefer: boxes) else {
+            model.toast = t("notEnough")
+            return
+        }
+        found = result
+        step = .result
+        FairAudio.shared.play(.card)
+    }
+
+    // MARK: the cards
+
+    @ViewBuilder private func result(_ found: WishResult) -> some View {
+        let engine = model.engine(), cards = engine.byCost(found.cards, name: model.cardName)
+        Text(found.boxes.map(model.boxName).joined(separator: " · ")).font(.text(15)).foregroundStyle(Theme.muted)
+        VStack(spacing: 0) {
+            ForEach(cards, id: \.self) { card in
+                Button { shown = CardKey(id: card, all: cards) } label: { CatalogRow(key: card, detail: does(card, found)) }
+                    .buttonStyle(.plain)
+            }
+        }
+        heading("wishWhy")
+        ForEach(engine.wishPairs(found).prefix(4)) { pair in
+            Text("• " + t(pair.key, ["a": model.cardName(pair.a), "b": model.cardName(pair.b)])).font(.text(16))
+        }
+        buttons {
+            Button("‹ " + t("st2")) { step = .boxes }.buttonStyle(StallButtonStyle())
+            Button(t("wishAgain")) { find() }.buttonStyle(StallButtonStyle())
+            Button(t("playThis")) {
+                dismiss()
+                play(found)
+            }
+            .buttonStyle(StallButtonStyle(current: true)).accessibilityIdentifier("wishPlay")
+        }
+    }
+
+    /// What a card brings, the wished things first.
+    private func does(_ card: String, _ found: WishResult) -> String {
+        let labels = (found.labels[card] ?? []).filter { !["easy", "hard"].contains($0) || wish.want[$0] != nil }.sorted()
+        return (labels.filter { wish.want[$0] != nil } + labels.filter { wish.want[$0] == nil }).prefix(4).map { t("wl_" + $0) }.joined(separator: " · ")
+    }
+
+    // MARK: parts
+
+    private func heading(_ key: String) -> some View {
+        Text(t(key)).font(.text(17, relativeTo: .headline).weight(.bold)).accessibilityAddTraits(.isHeader)
+    }
+
+    private func chip(_ title: String, on: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button { FairAudio.shared.play(.tap); action() } label: { Text(title).woodChip(on: on) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func buttons(@ViewBuilder _ content: () -> some View) -> some View {
+        WrapLayout(spacing: Theme.Space.s) { content() }.frame(maxWidth: .infinity).padding(.top, Theme.Space.s)
+    }
+}

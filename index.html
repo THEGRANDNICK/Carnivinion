@@ -317,6 +317,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .langrow{display:flex;justify-content:space-between;align-items:center;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--sunk);color:var(--ink);font-size:1.05rem}
 .langrow span{font-weight:800;color:var(--muted)}
 .langrow:disabled{opacity:.45;cursor:default}
+.wishbar{display:block;max-width:760px;margin:12px auto 2px;text-align:left;color:var(--muted);cursor:pointer}
+.wish .round{display:flex;flex-wrap:wrap;gap:8px}.search.wishtext{border-radius:14px;resize:vertical;background:var(--sunk);box-shadow:none;margin-bottom:10px}.wish h4{margin:16px 0 8px}.wish .lbl small{display:block;color:var(--muted);font-weight:600}.wishwhy{margin:0;padding-left:20px}.wishwhy li{margin:4px 0}
 .gridtop{display:flex;align-items:flex-start;gap:10px;padding:14px 4px 0 6px}.gridtop .modechiprow{margin:0}
 .dailysign{border:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;max-width:55%;padding:5px 12px;border-radius:6px;color:#F6D98E;background:linear-gradient(#8A5E3C,#4E3321);box-shadow:0 0 0 2px #D6A032,0 3px 6px rgba(0,0,0,.3);transform:rotate(1deg)}
 .dailysign small{font-size:.7rem;font-weight:700;opacity:.85}.dailysign b{color:#fff;font-family:'Grenze Gotisch',serif;font-size:1.05rem;line-height:1.1}
@@ -1050,6 +1052,17 @@ const S = {
  startCurse:["Each player starts with 7 Copper and 3 Curses (from the box, not the supply).","Jeder startet mit 7 Kupfer und 3 Flüchen (aus der Schachtel, nicht aus dem Vorrat)."],
  startSilver:["Each player starts with 7 Copper, 1 Silver and 3 Estates.","Jeder startet mit 7 Kupfer, 1 Silber und 3 Anwesen."],
  startSilverShel:["Each player starts with 7 Copper, 1 Silver and the 3 Shelters.","Jeder startet mit 7 Kupfer, 1 Silber und den 3 Unterschlüpfen."],
+ wishT:["Describe a game","Spiel beschreiben"], wishBar:["What game would you like?","Was für ein Spiel wollt ihr?"], wishPh:["Lots of interaction like Masquerade, attacks but nice reactions …","Viel Interaktion wie Maskerade, Angriffe, aber schöne Reaktionen …"],
+ wishEx:["lots of interaction|many attacks|nice reactions|no attacks|well rounded|combos|lots of money|easy","viel Interaktion|viele Angriffe|schöne Reaktionen|ohne Angriffe|ausgewogen|Kombos|viel Geld|einfach"],
+ wishNone:["No wish found in this text. Try the words below or a card name.","In diesem Text war kein Wunsch zu finden. Probier die Wörter unten oder einen Kartennamen."], wishNext:["Next","Weiter"], wishGot:["Your wish","Euer Wunsch"],
+ wishMiss:["Not in your collection: {n}. Similar cards are used instead.","Nicht in deiner Sammlung: {n}. Dafür kommen ähnliche Karten."], wishN:["How many expansions?","Wie viele Erweiterungen?"], wishAny:["Any","Egal"], wishPref:["Which ones should be in?","Welche sollen dabei sein?"],
+ wishFind:["Find cards","Karten finden"], wishAgain:["Other cards","Andere Karten"], wishFound:["Your kingdom","Euer Königreich"], wishWhy:["What goes well together","Was gut zusammenpasst"],
+ wm_many:["lots","viel"], wm_few:["few","wenig"], wm_none:["none","ohne"],
+ wl_attack:["Attacks","Angriffe"], wl_social:["Interaction","Interaktion"], wl_react:["Reactions","Reaktionen"], wl_guard:["Defence","Abwehr"], wl_curse:["Junk for others","Flüche & Ballast"], wl_discard:["Makes others discard","Andere werfen ab"], wl_refill:["Refills the hand","Füllt die Hand"], wl_steal:["Hits others' decks","Greift Decks an"],
+ wl_village:["Extra Actions","Mehr Aktionen"], wl_draw:["Card draw","Karten ziehen"], wl_trash:["Trashing","Entsorgen"], wl_buy:["Extra Buys","Mehr Käufe"], wl_gain:["Gains cards","Nimmt Karten"], wl_money:["Money","Geld"], wl_combo:["Combos","Kombos"], wl_points:["Points","Punkte"],
+ wl_duration:["Duration","Dauer"], wl_night:["Night","Nacht"], wl_luck:["Luck","Glück"], wl_easy:["Easy","Einfach"], wl_hard:["Demanding","Anspruchsvoll"], wl_balance:["Well rounded","Ausgewogen"],
+ wp_attack_guard:["{b} helps against the attack of {a}.","{b} hilft gegen den Angriff von {a}."], wp_curse_trash:["{a} hands out junk, {b} gets rid of it.","{a} verteilt Ballast, {b} wird ihn wieder los."], wp_discard_refill:["{a} makes players discard, {b} makes up for it.","{a} lässt abwerfen, {b} gleicht das aus."],
+ wp_draw_village:["{b} gives the Actions to play {a} more often.","{b} gibt die Aktionen, um {a} öfter zu spielen."], wp_money_buy:["{a} brings money, {b} the Buys to spend it.","{a} bringt Geld, {b} die Käufe dazu."], wp_combo_village:["{b} keeps the turn going for combos with {a}.","{b} hält den Zug für Kombos mit {a} am Laufen."],
  matsT:["Mats & tokens","Tableaus & Marker"], customT:["My own cards","Eigene Karten"], customBox:["My cards","Eigene Karten"],
  newCard:["New card","Neue Karte"], editCard:["Edit card","Karte bearbeiten"], cardName:["Name","Name"], cardCost:["Cost","Kosten"], cardTypes:["Types","Typen"], cardText:["Card text","Kartentext"],
  saveCard:["Save card","Karte speichern"], deleteCard:["Delete","Löschen"], customHint:["The cards of a box are shuffled in like any other expansion; switch the box on or off in your collection. Add a picture after saving.","Die Karten einer Box werden wie jede Erweiterung mitgemischt; an und aus schaltest du die Box in deiner Sammlung. Ein Bild kannst du nach dem Speichern hinzufügen."],
@@ -1531,8 +1544,8 @@ function wheelRange(){
 const RULES = {
   buy: x => /\+\d+ Buys?\b/.test(C[x].d[0]),
   village: x => /\+[2-9] Actions/.test(C[x].d[0]) || /Villagers?/.test(C[x].d[0]),
-  trash: x => /trash(?! this,)[^.<]{0,60}hand/i.test(C[x].d[0]),
-  trashCurse: x => /trash(?! this,)[^.<]{0,60}hand/i.test(C[x].d[0]) && !/trash (?:a |an |up to \d+ )?(?:Copper|Treasure)/i.test(C[x].d[0]),
+  trash: x => /trash(?!ed| this,| this from| a curse)[^.<]{0,60}hand/i.test(C[x].d[0]),
+  trashCurse: x => /trash(?!ed| this,| this from| a curse)[^.<]{0,60}hand/i.test(C[x].d[0]) && !/trash (?:a |an |up to \d+ )?(?:Copper|Treasure)/i.test(C[x].d[0]),
   draw: x => /\+[2-9] Cards/.test(C[x].d[0]),
 };
 function unmetRules(sel, extra){
@@ -1632,7 +1645,7 @@ function dealCards(boxes, keep, opts){
   if(new Set([...P.K, ...keepS]).size < 10){ toast(t('notEnough')); return false; }
   // game mode: only cards that fit; top up with others if there are too few
   let themeNote = '';
-  const M = modeFor(ST.s.mode || 'normal'), theme = M.theme;
+  const M = modeFor(opts.mode || ST.s.mode || 'normal'), theme = M.theme;
   if(M.id === 'official' && !opts.manual) return dealOfficial(boxes);
   if(M.noAttacks){ P.K = P.K.filter(x => !has(x,'Attack')); keepS = keepS.filter(x => !has(x,'Attack')); }
   if(new Set([...P.K, ...keepS]).size < 10){ toast(t('notEnoughMode')); return false; }
@@ -2676,6 +2689,205 @@ function bmPicker(){
     <div class="sheetactions" style="justify-content:center"><button class="btn small" data-act="bmback">‹ ${esc(nm('@mat:blackmarket'))}</button></div></div>`);
   const s = document.getElementById('bmsearch'); s.addEventListener('input', e => { BMQ = e.target.value; const pos = e.target.selectionStart, y = document.getElementById('sheet').scrollTop; bmPicker(); const n = document.getElementById('bmsearch'); n.focus(); n.setSelectionRange(pos, pos); document.getElementById('sheet').scrollTop = y; });
 }
+/* --- describe a game: what each kingdom card does, the words players use for it, and what goes well together --- */
+// types, RULES and the card's text tell most of it, also for new cards; `cards` adds what they cannot show
+const WISH = {
+  // label → the words for it (German and English, folded: lower case, no accents); the labels' names are S.wl_<label>
+  words: {
+    attack:'attac?k|angriff|angreif|aggress|fies|gemeine|\\bmean\\b|nasty|brutal|bose[nrs]?\\b|angrif',
+    social:'interac|interakt|miteinander|gegenseitig|each other|social|einmisch',
+    react:'react|reakt|defen[cs]|verteidig|abwehr|schutz|protect|counter|konter',
+    curse:'curs|fluch|fluche|ruin(s|en)\\b|\\bjunk|witch|hexe',
+    discard:'discard|abwerf|abwurf',
+    steal:'steal|stehl|klau|thie[fv]|\\brob|raub|\\bdieb',
+    village:'village|dorf|\\baktionen\\b|(extra|more|many|plus) actions',
+    draw:'\\bdraw|zieh|big hands?|gro(ss|s)e hand',
+    trash:'trash|entsorg|thin(ning)?\\b|verschlank|schlankes? deck',
+    buy:'\\bbuys?\\b|\\bkaufe?n?\\b',
+    gain:'\\bgain|workshop|werkstatt|karten nehmen',
+    money:'money|\\bgold|\\bcoins?\\b|\\bgeld|munze|treasure|schatz|schatze',
+    combo:'combo|kombo|kombi|synerg|chain|\\bkette|engine|zusammenspiel|correlation',
+    points:'victory|\\bpoints?\\b|punkt|\\bvp\\b',
+    duration:'duration|dauerkart',
+    night:'\\bnight|\\bnacht',
+    luck:'luck|random|chaos|chaot|gluck|zufall|gambl|surpris|uberrasch|risk|riski|risik',
+    easy:'easy|simple|beginner|einfach|anfanger|einsteiger|kids|kinder|new players?|neue spieler',
+    hard:'complex|complicat|komplex|kompliziert|anspruchsvoll|expert|schwierig|challeng|tricky',
+    balance:'balanc|well.?rounded|ausgewogen|ausgeglichen|\\brundes\\b|abwechslung|vielseitig|variet|von allem',
+    peace:'peace|friedlich|harmoni',
+  },
+  // how much: the word in front of a label, up to the next comma; the last one before it counts
+  much: {
+    few:'\\b((not|nicht|without|ohne|no) (\\w+ )?(too|so|zu|allzu) (many|much|heavy|viele?n?|stark\\w*)|few|fewer|less|a bit|wenige?[rn]?|kaum|hardly|bisschen)\\b',
+    none:'\\b(no|not|without|never|dont|don.t|avoid|hate|ohne|keine?[nrms]?|nicht|nie)\\b',
+    many:'\\b(lots?|many|much|heavy|heavily|full|tons?|very|really|mostly|especially|strong|plenty|more|viele?[nrs]?|sehr|richtig|mehr|besonders|starke?[nrs]?|haufen|nur|only)\\b',
+    some:'\\b(some|nice|good|with|like|mit|paar|einige|schone?[nrs]?|gute?[nrs]?|tolle?[nrs]?)\\b',
+  },
+  // card names that are everyday words: read as words, not as the card
+  common:'village|dorf|witch|hexe|schatz|change|search|suche|page|fool|count|improve|replace|expand|tools|fee|opfer|tausch|austausch|wandel|swap|develop|experiment|fortschritt|vision|mine|inn|port|platz|medium|guide|collection|abenteuer|haven|market|markt|charm|sage|town|city|stadt|crew|gear',
+  number:'(\\d+|one|two|three|four|five|eine?r?|zwei|drei|vier|funf) (box|boxen|boxes|expansions?|erweiterung(en)?)\\b',
+  types: {attack:'Attack', react:'Reaction', points:'Victory', money:'Treasure', duration:'Duration', night:'Night'},
+  cards: {
+    social:['Masquerade','Council Room','Governor','Bishop','Vault','Contraband','War Chest','Advisor','Envoy','Tribute','Possession','Smugglers','Duchess','Embargo','Tournament','Chariot Race','Monkey','Goatherd','Messenger','Lost City','Embassy','Soothsayer','Jester','Spy','Swindler','Ambassador','Thief','Noble Brigand','Pirate Ship','Pirate','Falconer','Black Cat','Mapmaker','Stowaway','Cutthroat',"Fool's Gold",'Tools','Lurker','Sacred Grove','Gladiator - Fortune','Temple','Wild Hunt',"Farmers' Market",'Shaman','Fool','Flag Bearer','Treasurer','Ill-Gotten Gains','Margrave','Rogue','Knights','Gatekeeper','Trade Route','Graverobber','Black Market','Oracle','Torturer','Mountebank'],
+    react:['Lighthouse','Guardian'],
+    guard:['Moat','Lighthouse','Guardian','Secret Chamber','Diplomat','Horse Traders','Beggar','Caravan Guard','Guard Dog','Watchtower','Trader'],
+    curse:['Witch','Sea Hag','Familiar','Mountebank','Torturer','Swindler','Ill-Gotten Gains','Jester','Soothsayer','Young Witch','Swamp Hag','Giant','Barbarian','Old Witch','Idol','Siren','Trickster','Charlatan',"Witch's Hut",'Cauldron','Blockade','Sea Witch','Black Cat','Coven','Replace','Snake Witch','Kitsune','Cultist','Marauder','Embargo','Ambassador','Augurs',"Witch's Apprentice",'Catapult - Rocks','Wizards','Skulk','Tormentor','Vampire','Werewolf'],
+    discard:['Militia','Goons','Margrave','Ghost Ship','Legionary','Torturer','Cutpurse','Minion','Urchin','Taxman','Villain','Raider','Pillage','Footpad','Berserker','Skirmisher','Cutthroat','Ninja','Samurai','Frigate','Clerk','Catapult - Rocks','Clashes'],
+    refill:['Library','Jack of All Trades','Watchtower','Cursed Village','First Mate','Ronin','Archivist (Fan)','Tunnel','Faithful Hound','Weaver','Trail','Village Green','Horse Traders','Menagerie','Shanty Town','Diplomat','Guard Dog','Siren'],
+    steal:['Thief','Bandit','Pirate Ship','Saboteur','Noble Brigand','Rogue','Knights','Giant','Corsair','Barbarian','Swindler','Cardinal','Jester'],
+    attack:['Augurs','Clashes','Wizards','Ill-Gotten Gains','Barbarian','Knights'],
+    village:['Hamlet','Encampment - Plunder','Settlers - Bustling Village','Golem','Herald','Conclave'],
+    draw:['Masquerade','Torturer','Warehouse','Library','Scrying Pool','City Quarter','Watchtower','Apothecary','Carnival','Advisor','Envoy','Hunter','Seer','Cursed Village','First Mate','Ronin','Magnate','Storyteller','Crossroads','Marquis','Journeyman','Hunting Party','Townsfolk','Wizards','Odysseys','Artist','Archive','Encampment - Plunder','Sauna - Avanto','Siren','Swamp Shacks','Research','Mapmaker'],
+    trash:['Sentry','Lookout','Doctor','Loan','Sentinel','Rebuild','Ambassador','Island','Sanctuary','Bounty Hunter','Displace','Monastery','Temple','Crystal Ball','Hermit','Catapult - Rocks','Sauna - Avanto','Wizards','Augurs'],
+    buy:['Gladiator - Fortune'],
+    gain:['Workshop','Artisan','Armory','Ironworks','University','Engineer','Charm','Talisman','Haggler','Horn of Plenty','Altar','Feast','Cobbler',"Devil's Workshop",'Sculptor','Inventor','Groom','Falconer','Carpenter','Border Village','Stonemason','Hermit','Vampire','War Chest','Quartermaster','Berserker','Craftsman','Blockade','Anvil','Weaver','Wheelwright','Specialist','Tools','Silver Mine','Potter','River Shrine','Smugglers','Jester','Importer','Treasure Trove','Bandit','Kiln','Displace','Duplicate','Jack of All Trades','Squire','Gold Mine'],
+    combo:['Throne Room',"King's Court",'Procession','Crown','Royal Carriage','Golem','Scepter','Mastermind','Flagship','Daimyo','Specialist',"King's Cache",'Counterfeit','Tiara','Conspirator','Bridge','Highway','Quarry','Necromancer','Band of Misfits','Overlord','Captain','Prince','First Mate','Herald','Vassal','Scheme','Inventor','Conclave','Storyteller','Swamp Shacks','Kiln','Royal Galley','Riverboat','Shop','Courier','Peddler','Minion','Tactician','Horn of Plenty','Cultist','Market Square','Fortress','Bridge Troll'],
+    points:['Bishop','Monument','Goons','Chariot Race','Temple','Wild Hunt','Groundskeeper','Sacrifice','Collection',"Farmers' Market",'Encampment - Plunder','Patrician - Emporium','Investment','Rebuild','Odysseys','Clashes'],
+    luck:['Mystic','Wishing Well','Vassal','Golem','Harvest','Tribute','Chariot Race','Swindler','Jester','Sacred Grove','Bard','Tracker','Pixie','Idol','Blessed Village','Fool','Leprechaun','Skulk','Cursed Village','Black Market','Sack of Loot','Jewelled Egg','Pickaxe','Knights','Venture','Herald','Ironmonger','Magpie','Fortune Hunter','Treasure Map','Courier','Search','Cutthroat'],
+  },
+  // what a kingdom needs to play well, wished for or not: label → how many
+  base: {village:2, draw:3, trash:1, buy:1, gain:1},
+  // two labels that make each other better; the reason is S.wp_<a>_<b>
+  pairs: [['attack','guard'],['curse','trash'],['discard','refill'],['draw','village'],['money','buy'],['combo','village']],
+};
+const wishNorm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+// What a kingdom card does: the labels it has.
+function wishLabels(x){
+  const c = C[x], d = c.d[0] || '', len = d.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').length, out = new Set();
+  Object.entries(WISH.types).forEach(([l, ty]) => { if(has(x, ty)) out.add(l); });
+  ['village','draw','trash','buy'].forEach(l => { if(RULES[l](x)) out.add(l); });
+  if(/\+[2-9] Coin/.test(d)) out.add('money');
+  Object.entries(WISH.cards).forEach(([l, list]) => { if(list.includes(x)) out.add(l); });
+  if(len >= 220) out.add('hard'); else if(len <= 90 && !out.has('combo') && !out.has('duration') && !out.has('night')) out.add('easy');
+  return out;
+}
+// A wish in the player's words: {want: {label: 'many'|'some'|'few'|'none'}, cards, missing, not, boxes, n}.
+function readWish(text){
+  const w = {want:{}, cards:[], not:[], boxes:[], n:null}, common = new RegExp('^(' + WISH.common + ')$'), word = new RegExp(Object.values(WISH.words).join('|'));
+  let s = ' ' + wishNorm(text).replace(/§/g, ' ') + ' ';
+  const num = s.match(new RegExp(WISH.number));
+  if(num) w.n = +num[1] || {two:2,zwei:2,three:3,drei:3,four:4,vier:4,five:5,funf:5}[num[1]] || 1;
+  BOXES.filter(b => b.id !== 'dominion' && !extraBox(b.id)).forEach(b => b.n.slice(0, 2).forEach(n => { const k = ' ' + wishNorm(n) + ' ', at = s.replace(/[^a-z0-9]/g, ' ').indexOf(k);
+    if(at >= 0){ if(!w.boxes.includes(b.id)) w.boxes.push(b.id); s = s.slice(0, at + 1) + '_'.repeat(k.length - 2) + s.slice(at + k.length - 1); } }));
+  // card names, longest first, typos allowed in long ones ("mascarade"): each becomes §<number>§ in the text
+  const names = {}, found = [];
+  Object.keys(DATA.cards).filter(isK).forEach(x => C[x].n.slice(0, 2).forEach(n => { if(n) names[norm2(n)] = x; }));
+  const take = (key, len) => { if(names[key]) return names[key]; if(len > 2 || key.length < 7 || word.test(key)) return null;
+    const near = Object.keys(names).filter(n => Math.abs(n.length - key.length) <= 2 && n[0] === key[0]).map(n => [lev(n, key), n]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1))[0];
+    return near && near[0] <= (key.length < 8 ? 1 : 2) ? names[near[1]] : null; };
+  for(let len = 4; len >= 1; len--){
+    const re = new RegExp(`(?<![a-z0-9§])[a-z0-9]+(?:[ '-]+[a-z0-9]+){${len - 1}}(?![a-z0-9§])`, 'g');
+    let m; while((m = re.exec(s))){ const key = m[0].replace(/[^a-z0-9]/g, ''), x = common.test(key) ? null : take(key, len);
+      if(x){ const mark = `§${found.push(x) - 1}§`; s = s.slice(0, m.index) + mark + s.slice(m.index + m[0].length); re.lastIndex = m.index + mark.length; }
+      else re.lastIndex = m.index + m[0].match(/^[a-z0-9]+/)[0].length; }
+  }
+  // what is said about a thing holds up to the next comma or "but"; "and" carries it on
+  const RANK = {some:1, few:2, many:3, none:4}, put = (l, much) => { if(!w.want[l] || RANK[much] > RANK[w.want[l]]) w.want[l] = much; };
+  s.split(/[.,;:!?()\n]|\b(?:but|aber|sondern)\b/).forEach(part => {
+    const ev = [], scan = (re, make) => { for(const m of part.matchAll(new RegExp(re, 'g'))) ev.push([m.index, m[0].length, make(m)]); };
+    Object.entries(WISH.much).forEach(([much, re]) => scan(re, () => ({much})));
+    Object.entries(WISH.words).forEach(([l, re]) => scan(re, () => ({l})));
+    scan('§(\\d+)§', m => ({x: found[+m[1]]}));
+    ev.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    let much = 'some', end = 0; const said = [];
+    ev.forEach(([at, len, e]) => { if(e.much){ if(at < end) return; much = e.much; end = at + len; } else said.push(Object.assign(e, {much, at})); });
+    // "Angriffe mag ich nicht": a "not" with nothing after it means what came before
+    if(much === 'none' && said.length && said.every(e => e.at < end)) said.forEach(e => { e.much = 'none'; });
+    said.forEach(e => { if(e.l) put(e.l, e.much); else { const list = e.much === 'none' ? w.not : w.cards; if(!list.includes(e.x)) list.push(e.x); } });
+  });
+  if(w.want.peace){ if(w.want.peace !== 'none') w.want.attack = 'none'; delete w.want.peace; }
+  // a card nobody owns stands for what it does: "like Masquerade" is a wish for interaction
+  const own = ownedBoxes().flatMap(boxTags); w.missing = w.cards.filter(x => !own.includes(x)); w.cards = w.cards.filter(x => own.includes(x));
+  w.missing.forEach(x => wishLabels(x).forEach(l => { if(WISH.words[l] && !w.want[l] && !['easy','hard'].includes(l)) w.want[l] = 'some'; }));
+  w.boxes = w.boxes.filter(b => ownedBoxes().includes(b));
+  return w;
+}
+// How well a set of cards fits the wish: what was asked for, a playable base, good pairs, a spread of costs.
+function wishScore(sel, w, labels, boxes){
+  const n = {}; sel.forEach(x => labels[x].forEach(l => { n[l] = (n[l] || 0) + 1; }));
+  const c = l => n[l] || 0, idle = x => ![...labels[x]].some(l => l !== 'easy' && l !== 'hard'); let sum = -4 * sel.filter(idle).length;   // every card has a reason
+  Object.entries(w.want).forEach(([l, much]) => {
+    if(much === 'many') sum += 20 * Math.min(c(l), 5) / 5;
+    else if(much === 'some' && l !== 'balance') sum += 12 * Math.min(c(l), 3) / 3 - 2 * Math.max(0, c(l) - 5);
+    else if(much === 'few') sum += c(l) ? 6 - 6 * (c(l) - 1) : 0;
+  });
+  const req = ST.s.req || {}, want = w.want;
+  Object.entries(WISH.base).forEach(([l, need]) => { if(!want[l]) sum += (want.balance ? 8 : 5) * Math.min(c(l), need) / need; if(req[l] && !c(l)) sum -= 10; });
+  WISH.pairs.forEach(([a, b]) => { if(c(a) && c(b)) sum += 3; });
+  const cost = {}; sel.forEach(x => { const k = costKey(x); cost[k] = (cost[k] || 0) + 1; });
+  if(!sel.some(x => coin(x) <= 3 && !C[x].dc) || !sel.some(x => coin(x) >= 5 || C[x].dc)) sum -= 5;
+  sum -= 2 * Math.max(0, Math.max(...Object.values(cost)) - 4);
+  boxes.forEach(b => { if(!sel.some(x => CARDBOX[x] === b)) sum -= 6; });
+  return sum;
+}
+// The boxes and the ten cards that fit a wish best, of a few tries: `n` boxes (null: up to three), `pref` among them.
+function findWish(w, n, pref){
+  const own = ownedBoxes(), named = w.cards.slice(0, 10);
+  const must = [...new Set([...pref, ...named.map(x => own.find(b => boxTags(b).includes(x)))])].filter(b => own.includes(b));
+  const count = n || (pref.length ? must.length : Math.max(3, must.length)), blocked = new Set([...ST.blocked, ...w.not]), labels = {};
+  const none = Object.keys(w.want).filter(l => w.want[l] === 'none'), noAttack = ST.s.noAttacks && !w.want.attack;
+  const cardsOf = {}; own.forEach(b => { cardsOf[b] = boxTags(b).filter(x => { if(!isK(x) || blocked.has(x)) return false; labels[x] = labels[x] || wishLabels(x);
+    return named.includes(x) || !(noAttack && labels[x].has('attack')) && !none.some(l => labels[x].has(l)); }); });
+  let best = null;
+  for(let round = 0; round < 8; round++){
+    const boxes = [...must], pool = () => [...new Set(boxes.flatMap(b => cardsOf[b]))];
+    for(const b of shuffle(own.filter(b => !must.includes(b)))){ if(boxes.length >= count && pool().length >= 10) break; boxes.push(b); }
+    const all = pool(); if(all.length < 10) return null;
+    let sel = [...named, ...preferUnseen(all.filter(x => !named.includes(x)))].slice(0, 10), score = wishScore(sel, w, labels, boxes);
+    for(let i = 0; i < 700 && named.length < 10; i++){
+      const x = pick(all); if(sel.includes(x)) continue;
+      const next = [...sel]; next[named.length + rnd(10 - named.length)] = x;
+      const s2 = wishScore(next, w, labels, boxes); if(s2 > score){ sel = next; score = s2; }
+    }
+    if(!best || score > best.score) best = {boxes, cards:sel, score, labels};
+  }
+  return best;
+}
+// Why these cards: the pairs with one card for each side.
+function wishPairs(cards, labels){
+  const used = new Set(), one = (l, not) => { const f = cards.filter(x => x !== not && labels[x].has(l)); const x = f.find(y => !used.has(y)) || f[0]; if(x) used.add(x); return x; };
+  return WISH.pairs.map(([a, b]) => { const x = one(a), y = x && one(b, x); return y && {key:'wp_' + a + '_' + b, a:x, b:y}; }).filter(Boolean);
+}
+// the sheet's three steps: the wish, how many and which boxes, the ten cards with their reasons
+let WQ = {step:1, text:''};
+function wishSheet(){
+  const chip = (attr, label, on) => `<button class="chip${on ? ' on' : ''}" ${attr} aria-pressed="${!!on}">${esc(label)}</button>`, w = WQ.w, row = list => `<div class="round">${list.join('')}</div>`;
+  const foot = (act, label, more='') => `<div class="sheetactions" style="justify-content:center">${more}<button class="btn primary" data-act="${act}">${label}</button></div>`;
+  let h;
+  if(WQ.step === 1){
+    h = `<textarea class="search wishtext" id="wishq" rows="3" placeholder="${t('wishPh')}" aria-label="${t('wishBar')}">${esc(WQ.text)}</textarea>${WQ.miss ? `<p class="hint" role="status">${t('wishNone')}</p>` : ''}
+      ${row(t('wishEx').split('|').map(x => chip(`data-wadd="${esc(x)}"`, x)))}${foot('wishnext', t('wishNext'))}`;
+  } else if(WQ.step === 2){
+    const own = ownedBoxes(), said = Object.entries(w.want).map(([l, m]) => chip(`data-wdrop="${l}"`, t('wl_' + l) + (m === 'some' ? '' : ': ' + t('wm_' + m)) + ' ✕', true))
+      .concat(w.cards.map(x => chip(`data-wdropc="${esc(x)}"`, nm(x) + ' ✕', true)), w.not.map(x => chip(`data-wdropc="${esc(x)}"`, `${nm(x)}: ${t('wm_none')} ✕`, true)));
+    h = `${said.length ? `<h4>${t('wishGot')}</h4>${row(said)}` : ''}${w.missing.length ? `<p class="hint">${t('wishMiss').replace('{n}', esc(w.missing.map(nm).join(', ')))}</p>` : ''}
+      <h4>${t('wishN')}</h4>${row([chip('data-wn="0"', t('wishAny'), !WQ.n)].concat(Array.from({length:Math.min(6, own.length)}, (_, i) => chip(`data-wn="${i + 1}"`, i + 1, WQ.n === i + 1))))}
+      <h4>${t('wishPref')}</h4>${row(own.map(b => chip(`data-wbox="${b}"`, boxName(b), WQ.pref.includes(b))))}
+      ${foot('wishfind', t('wishFind'), `<button class="btn small" data-act="wishback">‹ ${t('wishT')}</button>`)}`;
+  } else {
+    const f = WQ.res, want = Object.keys(w.want), why = x => [...f.labels[x]].filter(l => !['easy','hard'].includes(l) || want.includes(l)).sort((a, b) => want.includes(b) - want.includes(a)).slice(0, 4).map(l => t('wl_' + l)).join(' · ');
+    h = `<p class="hint">${f.boxes.map(b => esc(boxName(b))).join(' · ')}</p>
+      <div class="panel">${sortTags(f.cards).map(x => `<button class="row bmrow" data-card="${esc(x)}">${emblem(CARDBOX[x])}<span class="lbl">${esc(nm(x))}<small>${why(x)}</small></span><span class="bmcost">${costHTML(x)}</span></button>`).join('')}</div>
+      <h4>${t('wishWhy')}</h4><ul class="wishwhy">${wishPairs(f.cards, f.labels).slice(0, 4).map(p => `<li>${t(p.key).replace('{a}', `<b>${esc(nm(p.a))}</b>`).replace('{b}', `<b>${esc(nm(p.b))}</b>`)}</li>`).join('')}</ul>
+      ${foot('wishplay', t('playThis'), `<button class="btn small" data-act="wishboxes">‹ ${t('st2')}</button><button class="btn small" data-act="wishfind">${t('wishAgain')}</button>`)}`;
+  }
+  openSheet(`<div class="inner wish"><h3>${t(WQ.step === 3 ? 'wishFound' : 'wishT')}</h3>${h}</div>`);
+  const q = document.getElementById('wishq'); if(q){ q.addEventListener('input', () => { WQ.text = q.value; }); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+function wishNext(){
+  const w = readWish(WQ.text); WQ.miss = !(Object.keys(w.want).length || w.cards.length || w.not.length || w.boxes.length);
+  if(!WQ.miss) Object.assign(WQ, {step:2, w, n:w.n, pref:w.boxes});
+  wishSheet();
+}
+function wishFind(){
+  const f = findWish(WQ.w, WQ.n, WQ.pref);
+  if(!f){ toast(t('notEnough')); return; }
+  Object.assign(WQ, {step:3, res:f}); uiSound('card'); wishSheet();
+}
+function wishPlay(){
+  const f = WQ.res; WQ = {step:1, text:WQ.text}; closeSheet(); TAB = 'kingdom';
+  if(dealCards(f.boxes, {s:f.cards, land:[]}, {manual:true, mode:'normal'})){ ST.flow = {stage:'kingdom', n:f.boxes.length, boxes:f.boxes}; goStage('kingdom', true); fanfare(); }
+}
 function dailySheet(){
   const o = dailyKingdom(); if(!o) return; const i = OFFICIAL.indexOf(o), bx = [...new Set(o.s.concat(o.l).map(x=>CARDBOX[x]).filter(Boolean))];
   openSheet(`<div class="inner"><h3>${t('dailyT')}</h3><p class="hint" style="text-align:left">${t('dailyHint')}</p><div class="saveditem"><div class="t">${bx.map(id=>emblem(id,'')).join('')} ${esc(o.n)}</div>
@@ -2692,6 +2904,7 @@ function renderBoxes(){
         return `<button class="boxtile${on?' on':''}${chosen.length && !on?' dim':''}" data-bx="${id}" aria-pressed="${on}" style="--tint:${(EMB[id]||['#7A5236'])[0]}">${emblem(id,'')}<b>${esc(boxName(id))}</b>${on?'<i class="tick" aria-hidden="true">✓</i>':''}</button>`; }).join('')}</div>` : '';
     const extras = owned.filter(extraBox);
     v.innerHTML = `<div class="gridtop">${dk ? `<button class="dailysign" data-act="daily"><small>${t('dailyT')}</small><b>${esc(dk.n)}</b></button>` : ''}<span class="spacer"></span>${modeChip()}</div>
+      <button class="search wishbar" data-act="wish"><span aria-hidden="true">🔍</span> ${t('wishBar')}</button>
       ${tiles(owned.filter(id => !extraBox(id)))}${extras.length ? `<h4 class="extras">${t('extraBoxes')}</h4>${tiles(extras)}` : ''}
       <p style="text-align:center;margin-top:10px"><button class="btn small" data-tab="settings">${t('myBoxes')} ▸</button></p>`;
     return; }
@@ -3313,7 +3526,7 @@ function moreTab(){
     else if(st === 'wheel' || st === 'boxes') rows = row('manual', t('manual'));
     else rows = row('share', t('share'), !!ST.current) + row('manual', t('st2')) + row('morewheel', t('toWheel'));
   }
-  rows += row('history', t('history')) + row('scan', t('scan'));
+  rows = row('wish', t('wishT')) + rows + row('history', t('history')) + row('scan', t('scan'));
   openSheet(`<div class="inner"><h3>${t('more')}</h3><div class="langlist morelist2">${rows}</div></div>`);
 }
 
@@ -3332,6 +3545,7 @@ document.addEventListener('keydown', e => { if(e.key !== 'Tab' || !SHEETOPEN) re
   const f = [...sh.querySelectorAll('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
   if(!f.length) return; if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey && document.activeElement === f[f.length-1]){ e.preventDefault(); f[0].focus(); } });
 let OFFERAFTER = false; // the picture offer waits for "Which device is this?" (#14)
+function keepSheet(fn){ const sh = document.getElementById('sheet'), y = sh.scrollTop; fn(); sh.scrollTop = y; }
 function closeSheet(){ if(OFFERAFTER){ OFFERAFTER = false; setTimeout(assetOffer, 400); } if(SHEETOPEN){ SHEETOPEN = false; const sh0 = document.getElementById('sheet'); sh0.inert = true; sh0.setAttribute('aria-hidden','true'); if(SHEETHIST){ SHEETHIST = false; try{ history.back(); }catch(e){} } if(SHEETFOCUS && SHEETFOCUS.isConnected) try{ SHEETFOCUS.focus({preventScroll:true}); }catch(e){} }
   stopScan(); stopLive(); if(MODESHEET){ MODESHEET = false; if(TAB==='kingdom') render(); } document.getElementById('sheet').classList.remove('tall'); document.getElementById('sheet').classList.remove('open'); document.getElementById('scrim').classList.remove('open'); }
 let SHEET = {tag:null, i:0}, SHEETLIST = null;
@@ -4612,6 +4826,11 @@ document.addEventListener('click', e => {
   if(d.rw && !RES.manual){ readPts(); RES.manual = true; RES.w = RES.w.includes(d.rw) ? RES.w.filter(x => x !== d.rw) : [d.rw]; uiSound('tin'); resultSheet(RES.id); return; }
   if(d.rw){ readPts(); const i = RES.w.indexOf(d.rw); if(i>=0) RES.w.splice(i,1); else RES.w.push(d.rw); uiSound('tin'); resultSheet(RES.id); return; }
   if(d.editcustom){ DRAFTS = [{cc:ST.custom.find(x => x.id === d.editcustom)}]; DRAFTN = 0; customSheet(); return; }
+  if(d.wadd){ WQ.text = WQ.text.trim().replace(/,$/, ''); WQ.text += (WQ.text ? ', ' : '') + d.wadd; wishSheet(); return; }
+  if(d.wdrop){ delete WQ.w.want[d.wdrop]; keepSheet(wishSheet); return; }
+  if(d.wdropc){ ['cards','not'].forEach(k => { WQ.w[k] = WQ.w[k].filter(x => x !== d.wdropc); }); keepSheet(wishSheet); return; }
+  if(d.wn !== undefined){ WQ.n = +d.wn || null; keepSheet(wishSheet); return; }
+  if(d.wbox){ WQ.pref = WQ.pref.includes(d.wbox) ? WQ.pref.filter(x => x !== d.wbox) : [...WQ.pref, d.wbox]; keepSheet(wishSheet); return; }
   if(d.cbox !== undefined){ document.querySelectorAll('[data-cbox]').forEach(b => { b.setAttribute('aria-pressed', b === el); b.classList.toggle('on', b === el); });
     const f = document.getElementById('cc-b'); f.hidden = d.cbox !== '+'; if(!f.hidden) f.focus(); return; }
   if(d.ctype){ const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', on); el.classList.toggle('on', on); return; }
@@ -4631,6 +4850,12 @@ document.addEventListener('click', e => {
     case 'more': moreSheet(); break;
     case 'go': goPress(); break;
     case 'daily': dailySheet(); break;
+    case 'wish': WQ.miss = false; wishSheet(); break;
+    case 'wishback': WQ.step = 1; wishSheet(); break;
+    case 'wishnext': wishNext(); break;
+    case 'wishboxes': WQ.step = 2; wishSheet(); break;
+    case 'wishfind': wishFind(); break;
+    case 'wishplay': wishPlay(); break;
     case 'bmredraw': uiSound('card'); bmSheet(true); break;
     case 'bmpick': BMQ = ''; bmPicker(); break;
     case 'bmback': bmSheet(); break;

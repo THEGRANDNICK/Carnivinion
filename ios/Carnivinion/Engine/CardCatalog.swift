@@ -78,7 +78,7 @@ extension CardData {
             return Box(id: box.id, n: box.n, e: ["1": (box.e["1"] ?? []).filter { !$0.hasPrefix("custom:") } + (keys["fan"] ?? [])])
         }
         return CardData(cards: cards, boxes: printed + own.map { Box(id: $0, n: names[$0] ?? [], e: ["1": keys[$0] ?? []]) }, types: types, official: official,
-                        groups: groups, expAlias: expAlias)
+                        groups: groups, expAlias: expAlias, wish: wish)
     }
 }
 

@@ -19,6 +19,7 @@ struct KingdomView: View {
     @State private var resultFor: PodiumSheet?
     @State private var fame = false
     @State private var sharing = false
+    @State private var wishing = false
     /// The action bar's "More ▾" choice sheet is open.
     @State private var moreOpen = false
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -110,6 +111,7 @@ struct KingdomView: View {
         .sheet(isPresented: $sharing) {
             if let kingdom = model.currentGame?.kingdom { ShareSheet(kingdom: kingdom).environment(model) }
         }
+        .sheet(isPresented: $wishing) { WishSheet { flow.play($0) }.environment(model).environment(assets) }
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) {
@@ -134,7 +136,7 @@ struct KingdomView: View {
     @ViewBuilder private func stage(width: CGFloat, height: CGFloat) -> some View {
         switch flow.stage {
         case .wheel: WheelStage(flow: flow, height: height, width: width)
-        case .boxes: BoxStage(flow: flow)
+        case .boxes: BoxStage(flow: flow) { wishing = true }
         case .kingdom:
             if flow.picking {
                 PickStage(flow: flow, width: width) { shownCard = CardKey(id: $0) }
@@ -228,7 +230,8 @@ struct KingdomView: View {
                 ]
             }
         }
-        return choices + [FairChoice(id: "toHistory", title: t("history")) { model.showHistory() },
+        return [FairChoice(id: "wish", title: t("wishT"), enabled: !flow.busy) { wishing = true }] + choices
+            + [FairChoice(id: "toHistory", title: t("history")) { model.showHistory() },
                           FairChoice(id: "scanItem", title: t("scan")) { model.scanning = true }]
     }
 

@@ -159,6 +159,8 @@ for (const [id, [light, dark]] of Object.entries(ART)) {
 
 // box names in asset files ("seaside_2nd_edition", "cornucopia_and_guilds") → box ids, for the picture and rulebook import
 data.expAlias = block('const EXP_ALIAS = {');
+// the words and card labels behind "Describe a game"
+data.wish = block('const WISH = {');
 const cardsJson = JSON.stringify(data) + '\n';
 
 // --- write or check

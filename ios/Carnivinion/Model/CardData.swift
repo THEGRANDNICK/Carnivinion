@@ -61,19 +61,21 @@ struct CardData: Decodable {
     let official: [RecommendedKingdom]
     let groups: [String: [String]]   // group → member cards
     let expAlias: [String: [String]]   // box name in asset files → box ids (web `EXP_ALIAS`)
+    let wish: WishData
     /// Card key → the first box it appears in, built once: every pile on the table asks on every redraw (#79).
     private let boxOf: [String: String]
 
-    private enum CodingKeys: String, CodingKey { case cards, boxes, types, official, groups, expAlias }
+    private enum CodingKeys: String, CodingKey { case cards, boxes, types, official, groups, expAlias, wish }
 
     init(cards: [String: Card], boxes: [Box], types: [String: String], official: [RecommendedKingdom],
-         groups: [String: [String]], expAlias: [String: [String]]) {
+         groups: [String: [String]], expAlias: [String: [String]], wish: WishData) {
         self.cards = cards
         self.boxes = boxes
         self.types = types
         self.official = official
         self.groups = groups
         self.expAlias = expAlias
+        self.wish = wish
         var boxOf: [String: String] = [:]
         for box in boxes { for key in box.e.values.joined() where boxOf[key] == nil { boxOf[key] = box.id } }
         self.boxOf = boxOf
@@ -85,7 +87,8 @@ struct CardData: Decodable {
                   types: try c.decode([String: String].self, forKey: .types),
                   official: try c.decode([RecommendedKingdom].self, forKey: .official),
                   groups: try c.decode([String: [String]].self, forKey: .groups),
-                  expAlias: try c.decode([String: [String]].self, forKey: .expAlias))
+                  expAlias: try c.decode([String: [String]].self, forKey: .expAlias),
+                  wish: try c.decode(WishData.self, forKey: .wish))
     }
 
     static func load(from bundle: Bundle = .main) -> CardData {

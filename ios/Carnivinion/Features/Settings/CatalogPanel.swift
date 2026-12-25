@@ -225,11 +225,17 @@ private struct SearchField: View {
 struct CatalogRow: View {
     @Environment(AppModel.self) private var model
     let key: String
+    var detail = ""
 
     var body: some View {
         HStack(spacing: 12) {
             if let card = model.data.cards[key] { CostBadge(card: card) }
-            Text(model.cardName(key)).font(.text(16).weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.cardName(key)).font(.text(16).weight(.semibold))
+                if !detail.isEmpty { Text(detail).font(.text(14, relativeTo: .subheadline)).foregroundStyle(Theme.muted) }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let box = model.boxOf(key) { Emblem(box: box, size: 28) }
         }
         .foregroundStyle(Theme.text)

@@ -45,7 +45,10 @@ struct PinchPeek: UIViewRepresentable {
         func follow(_ pinch: UIPinchGestureRecognizer) {
             switch pinch.state {
             case .began: lift(at: pinch.location(in: window))
-            case .changed where pinch.numberOfTouches < 2: pinch.isEnabled = false; pinch.isEnabled = true   // cancels it
+            case .changed where pinch.numberOfTouches < 2:
+                settle()
+                pinch.isEnabled = false   // over: putting the finger back starts a new pinch
+                pinch.isEnabled = true
             case .changed:
                 let now = pinch.location(in: window), scale = min(max(pinch.scale, 1), 4)
                 floating?.transform = CGAffineTransform(translationX: now.x - origin.x, y: now.y - origin.y).scaledBy(x: scale, y: scale)
@@ -78,18 +81,27 @@ struct PinchPeek: UIViewRepresentable {
             peek.lifted = true
         }
 
+        /// Back to where the sheet's own picture is now: a scroll the pinch cut short may have moved it.
         private func settle() {
             guard let picture = floating else { return }
-            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) { picture.transform = .identity } completion: { _ in
-                if self.floating === picture { self.drop() }
+            floating = nil
+            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+                picture.transform = .identity
+                if let window = self.window { picture.frame = self.convert(self.bounds, to: window) }
+            } completion: { _ in
+                self.remove(picture)
             }
         }
 
-        /// The sheet's own picture is back before the lifted one goes, so nothing flickers.
         private func drop() {
             guard let picture = floating else { return }
             floating = nil
-            peek?.lifted = false
+            remove(picture)
+        }
+
+        /// The sheet's own picture is back before the lifted one goes, so nothing flickers.
+        private func remove(_ picture: UIView) {
+            if floating == nil { peek?.lifted = false }   // else a new pinch already holds it
             DispatchQueue.main.async { picture.removeFromSuperview() }
         }
     }

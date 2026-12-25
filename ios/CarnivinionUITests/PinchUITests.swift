@@ -30,7 +30,7 @@ final class PinchUITests: XCTestCase {
         XCTAssertTrue(picture.waitForExistence(timeout: 15))
         sleep(1)
         keep(XCUIScreen.main.screenshot(), "pinch-0-before")
-        let rest = picture.frame, title = app.navigationBars.firstMatch.identifier
+        let rest = picture.frame, shown = picture.label, title = app.navigationBars.firstMatch.identifier
         let edge = CGPoint(x: 5, y: rest.midY)   // beside the picture: covered only while it is enlarged
         let paper = color(at: edge, in: XCUIScreen.main.screenshot())
         // `pinch` returns when the fingers are up, so the pictures of the pinch are taken beside it
@@ -52,6 +52,7 @@ final class PinchUITests: XCTestCase {
         keep(after, "pinch-2-after")
         XCTAssertLessThan(distance(color(at: edge, in: after), paper), 20, "the picture did not spring back")
         XCTAssertEqual(picture.frame, rest)
+        XCTAssertEqual(picture.label, shown, "the pinch flipped the pile")
         XCTAssertEqual(app.navigationBars.firstMatch.identifier, title, "the pinch left the card")
     }
 

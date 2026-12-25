@@ -8,7 +8,8 @@ final class PinchPeekTests: XCTestCase {
         var phase = UIGestureRecognizer.State.possible
         var point = CGPoint.zero
         override var state: UIGestureRecognizer.State { get { phase } set { phase = newValue } }
-        override var numberOfTouches: Int { 2 }
+        var touches = 2
+        override var numberOfTouches: Int { touches }
         override func location(in view: UIView?) -> CGPoint { point }
     }
 
@@ -48,7 +49,12 @@ final class PinchPeekTests: XCTestCase {
         send(.changed, at: CGPoint(x: 206, y: 320), scale: 0.3)
         XCTAssertEqual(picture.frame.width, 250, accuracy: 0.5)
 
-        send(.ended, at: CGPoint(x: 206, y: 320), scale: 2)
+        // one finger lifts, and the sheet has scrolled meanwhile: back to where its own picture is now
+        area.frame.origin.y = 60
+        fingers.touches = 1
+        send(.changed, at: CGPoint(x: 150, y: 320), scale: 2)
+        XCTAssertEqual(picture.frame.minY, 60, accuracy: 0.5)
+        send(.cancelled, at: CGPoint(x: 150, y: 320), scale: 2)
         for _ in 0..<40 where picture.superview != nil { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertNil(picture.superview)
         XCTAssertNil(area.floating)

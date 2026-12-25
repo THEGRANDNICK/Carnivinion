@@ -5007,20 +5007,24 @@ document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.id===
   sh.addEventListener('touchstart', e => { sx = e.touches.length > 1 ? NaN : e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});   // two fingers never turn to the next card
   sh.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if(Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)*1.5) navSheet(dx < 0 ? 1 : -1); }, {passive:true});
   // two fingers lift a card's picture off the sheet, larger and following them; it springs back when one lets go (as in the iOS app)
-  let pic = null, big = null, p0 = null;
+  let pic = null, big = null, p0 = null, r = null;
   const pinch = e => { const [a, b] = e.touches; return {x:(a.clientX + b.clientX)/2, y:(a.clientY + b.clientY)/2, d:Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1}; };
   const drop = () => { if(big){ big.remove(); pic.style.visibility = ''; big = null; } };
+  // back to where the sheet's own picture is now: a scroll may have moved it
+  const back = e => { if(!big || e.touches.length > 1) return; const b = big, n = pic.isConnected ? pic.getBoundingClientRect() : r;
+    b.style.transition = 'transform .25s ease-out'; b.style.transform = `translate(${n.left - r.left}px,${n.top - r.top}px)`; setTimeout(() => { if(big === b) drop(); }, 260); };
   sh.addEventListener('touchstart', e => {
     const img = e.touches.length === 2 && [...e.touches].every(x => x.target.closest('.pimg')) && sh.querySelector('.sheetphoto'); if(!img) return;
     e.preventDefault(); drop(); pic = img; p0 = pinch(e);
-    const r = pic.getBoundingClientRect(); big = pic.cloneNode();
+    r = pic.getBoundingClientRect(); big = pic.cloneNode();
     big.style.cssText = `position:fixed;z-index:99;margin:0;max-width:none;max-height:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;transform-origin:${p0.x - r.left}px ${p0.y - r.top}px;pointer-events:none`;
     document.body.append(big); pic.style.visibility = 'hidden';
+    // on the picture itself: the sheet may be drawn anew under the fingers and would miss the end
+    const el = pic.closest('.pimg'); el.ontouchend = el.ontouchcancel = back;
   }, {passive:false});
   sh.addEventListener('touchmove', e => { if(!big || e.touches.length < 2) return; const p = pinch(e);
     big.style.transform = `translate(${p.x - p0.x}px,${p.y - p0.y}px) scale(${Math.min(4, Math.max(1, p.d / p0.d))})`; }, {passive:true});
-  ['touchend','touchcancel'].forEach(ev => sh.addEventListener(ev, e => { if(!big || e.touches.length > 1) return; const b = big;
-    b.style.transition = 'transform .25s ease-out'; b.style.transform = 'none'; setTimeout(() => { if(big === b) drop(); }, 260); }, {passive:true})); }
+}
 
 
 /* ---------- medieval fair backdrop (static, drawn once) ---------- */

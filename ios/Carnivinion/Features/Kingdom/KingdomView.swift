@@ -20,6 +20,7 @@ struct KingdomView: View {
     @State private var fame = false
     @State private var sharing = false
     @State private var wishing = false
+    @State private var wishText = ""
     /// The action bar's "More ▾" choice sheet is open.
     @State private var moreOpen = false
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -111,7 +112,7 @@ struct KingdomView: View {
         .sheet(isPresented: $sharing) {
             if let kingdom = model.currentGame?.kingdom { ShareSheet(kingdom: kingdom).environment(model) }
         }
-        .sheet(isPresented: $wishing) { WishSheet { flow.play($0) }.environment(model).environment(assets) }
+        .sheet(isPresented: $wishing) { WishSheet(text: $wishText) { flow.play($0) }.environment(model).environment(assets) }
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) {

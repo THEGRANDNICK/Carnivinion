@@ -15,6 +15,16 @@ final class WishUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         app.descendants(matching: .any)["wishText"].firstMatch.typeText("lots of interaction like mascarade, attacks but nice reactions")
         keep("wish-text")
+        // closed by accident: the words are still there
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(next.waitForNonExistence(timeout: 5))
+        app.buttons["tab-more"].tap()
+        XCTAssertTrue(wish.waitForExistence(timeout: 5))
+        wish.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        let kept = app.descendants(matching: .any)["wishText"].firstMatch.value as? String
+        XCTAssertTrue(kept?.contains("mascarade") == true, "the wish is lost when the sheet closes")
         next.tap()
         let find = app.buttons["wishFind"]
         XCTAssertTrue(find.waitForExistence(timeout: 5))

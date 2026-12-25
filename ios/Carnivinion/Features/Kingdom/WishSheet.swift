@@ -8,9 +8,10 @@ struct WishSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
     @Environment(\.dismiss) private var dismiss
+    /// Kept by the page behind, so a sheet closed by accident does not lose the wish.
+    @Binding var text: String
     let play: (WishResult) -> Void
     @State private var step = Step.text
-    @State private var text = ""
     @State private var missed = false
     @State private var wish = Wish()
     @State private var count: Int?
@@ -52,7 +53,7 @@ struct WishSheet: View {
     private func read() {
         wish = model.engine().readWish(text)
         missed = wish.isEmpty
-        guard !missed else { return }
+        guard !missed else { return AccessibilityNotification.Announcement(t("wishNone")).post() }
         (count, boxes) = (wish.count, wish.boxes)
         typing = false
         step = .boxes
@@ -66,16 +67,16 @@ struct WishSheet: View {
             WrapLayout(spacing: 8, leading: true) {
                 ForEach(wish.order, id: \.self) { label in
                     let much = wish.want[label] ?? .some
-                    chip(t("wl_" + label) + (much == .some ? "" : ": " + t("wm_" + much.rawValue)) + " ✕", on: true) { wish.drop(label) }
+                    gone(t("wl_" + label) + (much == .some ? "" : ": " + t("wm_" + much.rawValue))) { wish.drop(label) }
                 }
                 ForEach(wish.cards, id: \.self) { card in
-                    chip(model.cardName(card) + " ✕", on: true) { wish.cards.removeAll { $0 == card } }
+                    gone(model.cardName(card)) { wish.cards.removeAll { $0 == card } }
                 }
                 ForEach(wish.not, id: \.self) { card in
-                    chip("\(model.cardName(card)): \(t("wm_none")) ✕", on: true) { wish.not.removeAll { $0 == card } }
+                    gone("\(model.cardName(card)): \(t("wm_none"))") { wish.not.removeAll { $0 == card } }
                 }
                 ForEach(wish.out, id: \.self) { box in
-                    chip("\(model.boxName(box)): \(t("wm_none")) ✕", on: true) { wish.out.removeAll { $0 == box } }
+                    gone("\(model.boxName(box)): \(t("wm_none"))") { wish.out.removeAll { $0 == box } }
                 }
             }
         }
@@ -151,12 +152,20 @@ struct WishSheet: View {
 
     private func heading(_ key: String) -> some View {
         Text(t(key)).font(.text(17, relativeTo: .headline).weight(.bold)).accessibilityAddTraits(.isHeader)
+            .padding(.top, Theme.Space.m)
     }
 
     private func chip(_ title: String, on: Bool = false, _ action: @escaping () -> Void) -> some View {
-        Button { FairAudio.shared.play(.tap); action() } label: { Text(title).woodChip(on: on) }
+        Button { FairAudio.shared.play(.tap); action() } label: {
+            Text(title).woodChip(on: on).frame(minWidth: 40, minHeight: 40).contentShape(Rectangle())   // room for the finger
+        }
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// A part of the wish: a tap takes it out.
+    private func gone(_ title: String, _ action: @escaping () -> Void) -> some View {
+        chip(title + " ✕", on: true, action).accessibilityLabel(t("del") + ": " + title)
     }
 
     private func buttons(@ViewBuilder _ content: () -> some View) -> some View {

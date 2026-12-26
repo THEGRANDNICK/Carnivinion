@@ -59,7 +59,6 @@ struct CardSheet: View {
                 }
                 .font(.text(16))
                 .padding(Theme.Space.l)
-                .background(CloseGuard())
             }
             // swapping a card is the main job at the table: Replace · More · Photo stay at the bottom, in thumb reach,
             // with room under them for the page dots

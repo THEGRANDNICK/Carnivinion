@@ -50,6 +50,8 @@ final class PinchUITests: XCTestCase {
         picture.pinch(withScale: 0.4, velocity: -2)
         sleep(1)
         XCTAssertTrue(picture.exists, "pinching together closed the card")
+        drag(app, from: rest.midY / app.frame.height, to: 0.95)
+        XCTAssertTrue(picture.waitForNonExistence(timeout: 5), "pulled down by its picture the card closes")
     }
 
     /// A card scrolled down stays open when the finger goes back up and down (#157); pulled down from its top it closes.
@@ -66,7 +68,9 @@ final class PinchUITests: XCTestCase {
             sleep(1)
             XCTAssertTrue(close.exists, "scrolling back up closed the card")
         }
+        app.pinch(withScale: 0.4, velocity: -2)   // on the text
         sleep(1)
+        XCTAssertTrue(close.exists, "two fingers on the text closed the card")
         keep(XCUIScreen.main.screenshot(), "scroll-top")
         drag(app, from: 0.3, to: 0.9)
         XCTAssertTrue(close.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")

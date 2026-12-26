@@ -2,6 +2,28 @@ import XCTest
 
 /// Two fingers enlarge a card's picture; it springs back and nothing else happens (#155).
 final class PinchUITests: XCTestCase {
+    func testDiagnose() throws {
+        let app = openCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let x = app.frame.midX, height = app.frame.height
+        func at(_ time: Double, _ y: Double) -> Fingers.Step { Fingers.Step(time: time, x: x, y: y * height) }
+        let log = URL(fileURLWithPath: "/tmp/gestures.log")
+        sleep(1)
+        for (name, fingers) in [("stroke", [[at(0, 0.4), at(0.1, 0.33), at(0.3, 0.85)]]), ("spread", spread(x, height))] {
+            try? FileManager.default.removeItem(at: log)
+            try Fingers.move(fingers)
+            let text = (try? String(contentsOf: log, encoding: .utf8)) ?? "no log"
+            for (i, line) in text.split(separator: "\n").enumerated() { NSLog("GEST %@ %d %@", name, i, String(line)) }
+            let attachment = XCTAttachment(string: text)
+            attachment.name = "gestures-" + name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            if app.buttons.matching(identifier: "tablePile").firstMatch.isHittable {
+                app.buttons.matching(identifier: "tablePile").firstMatch.tap()
+                sleep(2)
+            }
+        }
+    }
+
     func testPinchEnlargesThePictureAndItSpringsBack() throws {
         continueAfterFailure = false
         let app = openCard()

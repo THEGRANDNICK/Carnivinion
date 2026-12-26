@@ -2,41 +2,6 @@ import XCTest
 
 /// Two fingers enlarge a card's picture; it springs back and nothing else happens (#155).
 final class PinchUITests: XCTestCase {
-    func testDiagnose() throws {
-        let app = openCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Schließen", "Close"])).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
-        let x = app.frame.midX, h = app.frame.height
-        func s(_ t: Double, _ y: Double, _ dx: Double = 0) -> Fingers.Step { Fingers.Step(time: t, x: x + dx, y: y * h) }
-        var report: [String] = []
-        let tries: [(String, [[Fingers.Step]])] = [
-            ("flick up, flick down", [[s(0, 0.6), s(0.1, 0.45)], [s(0.3, 0.35), s(0.42, 0.75)]]),
-            ("flick up, long flick down", [[s(0, 0.6), s(0.1, 0.5)], [s(0.4, 0.3), s(0.5, 0.85)]]),
-            ("scroll, stop, slow long pull", [[s(0, 0.6), s(0.5, 0.45), s(0.8, 0.45)], [s(1.2, 0.3), s(1.8, 0.85)]]),
-            ("flick far up, flick down twice", [[s(0, 0.7), s(0.1, 0.3)], [s(0.4, 0.3), s(0.5, 0.7)], [s(0.7, 0.3), s(0.8, 0.8)]]),
-            ("spread, together, lift", [[s(0, 0.4, -20), s(0.4, 0.3, -120), s(0.55, 0.4, -20)], [s(0, 0.42, 20), s(0.4, 0.55, 120), s(0.6, 0.44, 20)]]),
-            ("spread, one lifts, other goes down", [[s(0, 0.4, -20), s(0.4, 0.3, -120)], [s(0, 0.42, 20), s(0.4, 0.5, 120), s(0.55, 0.8, 100)]]),
-            ("together at once", [[s(0, 0.25, -120), s(0.2, 0.4, -20)], [s(0, 0.55, 120), s(0.2, 0.42, 20)]]),
-            ("both down", [[s(0, 0.3, -50), s(0.15, 0.7, -50)], [s(0, 0.32, 50), s(0.15, 0.72, 50)]]),
-            ("one pulls down from the top", [[s(0, 0.3), s(0.3, 0.9)]])
-        ]
-        for (name, fingers) in tries {
-            let before = close.exists
-            try Fingers.move(fingers)
-            keep(XCUIScreen.main.screenshot(), name)
-            report.append("\(name): \(before ? close.exists ? "open" : "CLOSED" : "was not open")")
-            app.terminate()
-            app.launch()
-            let pile = app.buttons.matching(identifier: "tablePile").firstMatch
-            _ = pile.waitForExistence(timeout: 10)
-            sleep(2)
-            pile.tap()
-            _ = close.waitForExistence(timeout: 5)
-            sleep(1)
-        }
-        XCTFail(report.joined(separator: " | "))
-    }
-
     func testPinchEnlargesThePictureAndItSpringsBack() throws {
         continueAfterFailure = false
         let app = openCard()
@@ -85,30 +50,52 @@ final class PinchUITests: XCTestCase {
         picture.pinch(withScale: 0.4, velocity: -2)
         sleep(1)
         XCTAssertTrue(picture.exists, "pinching together closed the card")
+        try Fingers.move(spread(app.frame.midX, app.frame.height))
+        XCTAssertTrue(picture.exists, "enlarging and letting go while the fingers come together closed the card")
         drag(app, from: rest.midY / app.frame.height, to: 0.95)
         XCTAssertTrue(picture.waitForNonExistence(timeout: 5), "pulled down by its picture the card closes")
     }
 
-    /// A card scrolled down stays open when the finger goes back up and down (#157); pulled down from its top it closes.
-    func testScrollingACardDoesNotCloseIt() {
-        continueAfterFailure = false
+    /// Whatever the fingers do on a card, only one that pulls it down from its top closes it (#157).
+    func testOnlyAPullFromTheTopClosesACard() throws {
         // the largest text, so that every card is long enough to scroll
         let app = openCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Schließen", "Close"])).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
-        for _ in 0..<3 {
-            drag(app, from: 0.6, to: 0.35)
-            keep(XCUIScreen.main.screenshot(), "scroll-down")
-            drag(app, from: 0.35, to: 0.7)
+        let x = app.frame.midX, height = app.frame.height
+        func at(_ time: Double, _ y: Double, _ dx: Double = 0) -> Fingers.Step { Fingers.Step(time: time, x: x + dx, y: y * height) }
+        let tries: [(String, [[Fingers.Step]])] = [
+            ("up and down in one stroke", [[at(0, 0.5), at(0.15, 0.3), at(0.25, 0.3), at(0.35, 0.75)]]),
+            ("a little up, far down", [[at(0, 0.4), at(0.1, 0.33), at(0.3, 0.85)]]),
+            ("up, down and up slowly", [[at(0, 0.5), at(0.4, 0.3), at(0.8, 0.7), at(1.2, 0.4), at(1.5, 0.75)]]),
+            ("scrolled, then a flick down", [[at(0, 0.6), at(0.1, 0.45)], [at(0.3, 0.35), at(0.42, 0.75)]]),
+            ("two fingers spread and come together", spread(x, height)),
+            ("two fingers, one lifts, one goes down",
+             [[at(0, 0.4, -20), at(0.4, 0.3, -120)], [at(0, 0.42, 20), at(0.4, 0.5, 120), at(0.55, 0.8, 100)]]),
+            ("two fingers together", [[at(0, 0.25, -120), at(0.2, 0.4, -20)], [at(0, 0.55, 120), at(0.2, 0.42, 20)]]),
+            ("two fingers down", [[at(0, 0.3, -50), at(0.15, 0.7, -50)], [at(0, 0.32, 50), at(0.15, 0.72, 50)]])
+        ]
+        for (name, fingers) in tries {
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
             sleep(1)
-            XCTAssertTrue(close.exists, "scrolling back up closed the card")
+            try Fingers.move(fingers)
+            keep(XCUIScreen.main.screenshot(), name)
+            XCTAssertTrue(close.exists, "closed by: " + name)
+            if close.exists { close.tap() }
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+            sleep(1)
+            app.buttons.matching(identifier: "tablePile").firstMatch.tap()
         }
-        app.pinch(withScale: 0.4, velocity: -2)   // on the text
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
         sleep(1)
-        XCTAssertTrue(close.exists, "two fingers on the text closed the card")
-        keep(XCUIScreen.main.screenshot(), "scroll-top")
-        drag(app, from: 0.3, to: 0.9)
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")
+        try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
+        XCTAssertFalse(close.exists, "pulled down from its top the card closes")
+    }
+
+    private func spread(_ x: Double, _ height: Double) -> [[Fingers.Step]] {
+        [[Fingers.Step(time: 0, x: x - 20, y: 0.32 * height), Fingers.Step(time: 0.4, x: x - 120, y: 0.25 * height),
+          Fingers.Step(time: 0.55, x: x - 20, y: 0.36 * height)],
+         [Fingers.Step(time: 0, x: x + 20, y: 0.34 * height), Fingers.Step(time: 0.4, x: x + 120, y: 0.42 * height),
+          Fingers.Step(time: 0.6, x: x + 20, y: 0.4 * height)]]
     }
 
     private func drag(_ app: XCUIApplication, from start: Double, to end: Double) {

@@ -77,7 +77,11 @@ final class PinchUITests: XCTestCase {
             ("two fingers, one lifts, one goes down",
              [[at(0, 0.4, -20), at(0.4, 0.3, -120)], [at(0, 0.42, 20), at(0.4, 0.5, 120), at(0.55, 0.8, 100)]]),
             ("two fingers together", [[at(0, 0.25, -120), at(0.2, 0.4, -20)], [at(0, 0.55, 120), at(0.2, 0.42, 20)]]),
-            ("two fingers down", [[at(0, 0.3, -50), at(0.15, 0.7, -50)], [at(0, 0.32, 50), at(0.15, 0.72, 50)]])
+            ("two fingers down", [[at(0, 0.3, -50), at(0.15, 0.7, -50)], [at(0, 0.32, 50), at(0.15, 0.72, 50)]]),
+            ("slipped down a little, then up and down", [[at(0, 0.4), at(0.05, 0.407), at(0.2, 0.3), at(0.3, 0.3), at(0.45, 0.8)]]),
+            ("slipped down a little, then two fingers together",
+             [[at(0, 0.3, -100), at(0.05, 0.307, -100), at(0.15, 0.307, -100), at(0.35, 0.4, -20)], [at(0.15, 0.55, 100), at(0.35, 0.42, 20)]]),
+            ("scrolled, then a flick down on the buttons", [[at(0, 0.6), at(0.1, 0.45)], [at(0.6, 0.87), at(0.75, 0.99)]])
         ]
         for (name, fingers) in tries {
             XCTAssertTrue(close.waitForExistence(timeout: 5))
@@ -94,6 +98,44 @@ final class PinchUITests: XCTestCase {
         sleep(1)
         try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
         XCTAssertFalse(close.exists, "pulled down from its top the card closes")
+    }
+
+    /// The same on a card that slides up as a plain sheet; its texts still open and it swipes to the next card.
+    func testACardInAPlainSheetStaysOpenToo() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        func button(_ names: String...) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "ANY %@ == identifier OR ANY %@ == label", names, names)).firstMatch
+        }
+        func tap(_ button: XCUIElement, _ name: String) {
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "no " + name)
+            for _ in 0..<8 where !button.isHittable { app.swipeUp() }
+            button.tap()
+        }
+        tap(button("tab-more"), "More tab")
+        tap(button("wish"), "wish")
+        XCTAssertTrue(button("wishNext").waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["wishText"].firstMatch.typeText("moat")
+        tap(button("wishNext"), "next")
+        tap(button("wishFind"), "find")
+        tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Moat' OR label CONTAINS 'Burggraben'")).firstMatch, "Moat")
+        let photo = button("Foto ▾", "Photo ▾")   // only a card has it
+        XCTAssertTrue(photo.waitForExistence(timeout: 10), "no card")
+        sleep(1)
+        tap(button("Regeldetails", "Rule details"), "details")
+        let rules = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'An attack card is' OR label BEGINSWITH 'Spielt ein anderer'")).firstMatch
+        XCTAssertTrue(rules.waitForExistence(timeout: 5), "a tap in the card does nothing")
+        let x = app.frame.midX, height = app.frame.height
+        func at(_ time: Double, _ y: Double, _ dx: Double = 0) -> Fingers.Step { Fingers.Step(time: time, x: x + dx, y: y * height) }
+        // on to the next card, and right away a little up and far down on that one
+        try Fingers.move([[at(0, 0.4, 150), at(0.15, 0.4, -150)], [at(0.4, 0.4), at(0.5, 0.33), at(0.7, 0.85)]])
+        keep(XCUIScreen.main.screenshot(), "plain sheet, next card")
+        XCTAssertTrue(photo.exists, "closed by a scroll right after the swipe")
+        XCTAssertFalse(rules.exists && rules.isHittable, "the swipe did not reach the next card")
+        sleep(1)
+        try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")
     }
 
     private func spread(_ x: Double, _ height: Double) -> [[Fingers.Step]] {

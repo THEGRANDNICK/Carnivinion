@@ -62,6 +62,17 @@ struct CloseGuard: UIViewRepresentable {
             state = .began
         }
 
+        /// Two fingers press nothing: a link or button under one of them lets go (off and on again ends its touch).
+        private func release(_ event: UIEvent) {
+            guard let view else { return }
+            let gestures = Set((event.allTouches ?? []).flatMap { $0.gestureRecognizers ?? [] })
+            for other in gestures where other !== self && other.isEnabled && other.view?.isDescendant(of: view) == true
+                && !(other is UIPanGestureRecognizer) && !(other is UIPinchGestureRecognizer) {
+                other.isEnabled = false
+                other.isEnabled = true
+            }
+        }
+
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             if start == nil, let scroll {
                 start = touches.first?.location(in: nil)
@@ -69,7 +80,10 @@ struct CloseGuard: UIViewRepresentable {
                 holds = abs(scroll.contentOffset.y + scroll.adjustedContentInset.top) > 1
             }
             let fingers = event.allTouches?.filter { $0.phase != .ended && $0.phase != .cancelled }.count ?? 1
-            if fingers > 1, state == .possible { recognize() }
+            if fingers > 1, state == .possible {
+                release(event)
+                recognize()
+            }
         }
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {

@@ -88,6 +88,7 @@ final class PinchUITests: XCTestCase {
             sleep(1)
             try Fingers.move(fingers)
             keep(XCUIScreen.main.screenshot(), name)
+            XCTAssertEqual(app.state, .runningForeground, "the wiki link opened by: " + name)
             XCTAssertTrue(close.exists, "closed by: " + name)
             if close.exists { close.tap() }
             XCTAssertTrue(close.waitForNonExistence(timeout: 15), "the X did not close it after: " + name)
@@ -132,13 +133,42 @@ final class PinchUITests: XCTestCase {
         try Fingers.move([swipe])
         keep(XCUIScreen.main.screenshot(), "plain sheet, next card")
         XCTAssertFalse(rules.exists && rules.isHittable, "the swipe did not reach the next card")
-        // on to the one after it, and right away a little up and far down
+        // swiped again, and right away a little up and far down
         try Fingers.move([swipe, [at(0.4, 0.4), at(0.5, 0.33), at(0.7, 0.85)]])
         keep(XCUIScreen.main.screenshot(), "plain sheet, swiped and scrolled")
         XCTAssertTrue(photo.exists, "closed by a scroll right after the swipe")
         sleep(1)
         try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
         XCTAssertTrue(photo.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")
+    }
+
+    /// Two fingers of which one lands on the wiki link do not open it; a tap does (#157).
+    func testTwoFingersOnTheLinkDoNotOpenIt() throws {
+        let app = openCard()
+        let link = app.links.firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10), "no link")
+        for _ in 0..<5 where !link.isHittable { app.swipeUp() }
+        sleep(1)
+        let x = app.frame.midX, y = link.frame.midY
+        func at(_ time: Double, _ dx: Double, _ dy: Double) -> Fingers.Step { Fingers.Step(time: time, x: x + dx, y: y + dy) }
+        let tries: [(String, [[Fingers.Step]])] = [
+            ("two fingers together", [[at(0, -60, 0), at(0.2, -20, -90)], [at(0, 60, -200), at(0.2, 20, -110)]]),
+            ("a slip, then two fingers together",
+             [[at(0, 60, -200), at(0.05, 60, -194), at(0.15, 60, -194), at(0.35, 20, -110)], [at(0.15, -60, 0), at(0.35, -20, -90)]]),
+            ("two fingers spread", [[at(0, -20, 0), at(0.25, -120, 60)], [at(0, 20, -20), at(0.25, 120, -90)]])
+        ]
+        for (name, fingers) in tries {
+            try Fingers.move(fingers)
+            keep(XCUIScreen.main.screenshot(), name)
+            XCTAssertEqual(app.state, .runningForeground, "the link opened by: " + name)
+            if app.state != .runningForeground {
+                app.activate()
+                sleep(3)
+            }
+            XCTAssertTrue(link.exists, "closed by: " + name)
+        }
+        link.tap()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "a tap no longer opens the link")
     }
 
     private func spread(_ x: Double, _ height: Double) -> [[Fingers.Step]] {

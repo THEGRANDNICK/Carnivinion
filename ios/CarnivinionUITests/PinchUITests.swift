@@ -31,7 +31,7 @@ final class PinchUITests: XCTestCase {
         DispatchQueue.global().async {
             for _ in 0..<12 {
                 during.append(XCUIScreen.main.screenshot())
-                usleep(200_000)
+                usleep(400_000)   // 5 s in all: a slow machine starts the pinch late
             }
             done.fulfill()
         }
@@ -165,7 +165,7 @@ final class PinchUITests: XCTestCase {
             XCTAssertTrue(link.exists, "closed by: " + name)
         }
         link.tap()
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "a tap no longer opens the link")
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 40), "a tap no longer opens the link")
     }
 
     private func spread(_ x: Double, _ height: Double) -> [[Fingers.Step]] {

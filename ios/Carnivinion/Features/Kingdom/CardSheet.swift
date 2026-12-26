@@ -20,6 +20,8 @@ struct CardSheet: View {
     /// The fair's choice sheets of "Photo ▾" and "…".
     @State private var photoOpen = false
     @State private var moreOpen = false
+    /// Two fingers hold the picture enlarged over the sheet.
+    @State private var lifted = false
 
     var body: some View {
         NavigationStack {
@@ -153,6 +155,7 @@ struct CardSheet: View {
                 picture(target).frame(minHeight: wideDeck ? nil : Self.pictureHeight).id(target).transition(.opacity)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("cardPicture")
             .accessibilityLabel(name(target))
             .accessibilityHint(t("tapToFlip"))
             HStack(spacing: 6) {
@@ -191,8 +194,11 @@ struct CardSheet: View {
         if let photo = picture(of: item) {
             Image(uiImage: photo).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .opacity(lifted ? 0 : 1)
+                .background(PinchPeek(image: photo, lifted: $lifted))
                 .frame(maxWidth: .infinity, maxHeight: Self.pictureHeight)
                 .accessibilityLabel(name(item))
+                .accessibilityIdentifier("cardPicture")
         } else {
             VStack(spacing: 8) {
                 Image(systemName: "camera").font(.largeTitle).accessibilityHidden(true)

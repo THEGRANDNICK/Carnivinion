@@ -94,7 +94,7 @@ final class PinchUITests: XCTestCase {
             try Fingers.move(tries[0].1)   // back to the top for the next one
         }
         try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
-        XCTAssertFalse(close.exists, "pulled down from its top the card closes")
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")
     }
 
     /// The same on a card that slides up as a plain sheet; its texts still open and it swipes to the next card.
@@ -141,7 +141,8 @@ final class PinchUITests: XCTestCase {
     /// Two fingers of which one lands on the wiki link do not open it; a tap does (#157).
     func testTwoFingersOnTheLinkDoNotOpenIt() throws {
         let app = openCard()
-        let link = app.links.firstMatch
+        // iOS 27 calls it a link, iOS 26 does not
+        let link = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH 'Dominion Strategy Wiki'")).firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 10), "no link")
         for _ in 0..<5 where !link.isHittable { app.swipeUp() }
         sleep(1)

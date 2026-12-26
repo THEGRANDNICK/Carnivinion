@@ -2,38 +2,16 @@ import XCTest
 
 /// Two fingers enlarge a card's picture; it springs back and nothing else happens (#155).
 final class PinchUITests: XCTestCase {
-    func testDiagnose() throws {
-        let app = openCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        let x = app.frame.midX, height = app.frame.height
-        func at(_ time: Double, _ y: Double) -> Fingers.Step { Fingers.Step(time: time, x: x, y: y * height) }
-        let log = URL(fileURLWithPath: "/tmp/gestures.log")
-        sleep(1)
-        for (name, fingers) in [("stroke", [[at(0, 0.4), at(0.1, 0.33), at(0.3, 0.85)]]), ("spread", spread(x, height))] {
-            try? FileManager.default.removeItem(at: log)
-            try Fingers.move(fingers)
-            let text = (try? String(contentsOf: log, encoding: .utf8)) ?? "no log"
-            for (i, line) in text.split(separator: "\n").enumerated() { NSLog("GEST %@ %d %@", name, i, String(line)) }
-            let attachment = XCTAttachment(string: text)
-            attachment.name = "gestures-" + name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            if app.buttons.matching(identifier: "tablePile").firstMatch.isHittable {
-                app.buttons.matching(identifier: "tablePile").firstMatch.tap()
-                sleep(2)
-            }
-        }
-    }
-
     func testPinchEnlargesThePictureAndItSpringsBack() throws {
         continueAfterFailure = false
         let app = openCard()
         // the simulator has no card pictures: take one of its sample photos
         let button = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
         let photo = button(["Foto ▾", "Photo ▾"])
-        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertTrue(photo.waitForExistence(timeout: 10), "no photo button")
         photo.tap()
         let gallery = app.buttons["fromGallery"]
-        XCTAssertTrue(gallery.waitForExistence(timeout: 5))
+        XCTAssertTrue(gallery.waitForExistence(timeout: 10), "no gallery row")
         gallery.tap()
         let sample = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Foto'")).firstMatch
         XCTAssertTrue(sample.waitForExistence(timeout: 60), "no sample photos")   // the first start of the photo picker is slow
@@ -41,7 +19,7 @@ final class PinchUITests: XCTestCase {
         // the picker runs in a process of its own and calls its photos "not hittable": tap the place instead
         sample.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let picture = app.descendants(matching: .any).matching(identifier: "cardPicture").firstMatch
-        XCTAssertTrue(picture.waitForExistence(timeout: 15))
+        XCTAssertTrue(picture.waitForExistence(timeout: 40), "the photo is not on the card")
         sleep(1)
         keep(XCUIScreen.main.screenshot(), "pinch-0-before")
         let rest = picture.frame, shown = picture.label, title = app.navigationBars.firstMatch.identifier

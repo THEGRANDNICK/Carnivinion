@@ -127,7 +127,6 @@ jobs:
           xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/screens || true
           xcrun xcresulttool export attachments --path build/Unit.xcresult --output-path build/screens/unit || true
           ls build/screens | head -50
-          for f in build/screens/*.txt; do echo "== $f"; head -c 60000 "$f"; done
 
       - name: Upload screenshots
         if: always() && steps.has.outputs.ios == 'yes'

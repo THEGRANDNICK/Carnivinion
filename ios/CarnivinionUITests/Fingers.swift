@@ -32,7 +32,7 @@ struct Fingers {
         }
         typealias Send = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer?) -> Bool
         let send = NSSelectorFromString("synthesizeWithError:")
-        XCTAssertTrue(record.responds(to: send) && unsafeBitCast(record.method(for: send), to: Send.self)(record, send, nil))
+        XCTAssertTrue(record.responds(to: send) && unsafeBitCast(record.method(for: send), to: Send.self)(record, send, nil), "the fingers did not move")
         Thread.sleep(forTimeInterval: 1.2)
     }
 

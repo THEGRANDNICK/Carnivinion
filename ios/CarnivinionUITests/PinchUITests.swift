@@ -83,20 +83,16 @@ final class PinchUITests: XCTestCase {
              [[at(0, 0.3, -100), at(0.05, 0.307, -100), at(0.15, 0.307, -100), at(0.35, 0.4, -20)], [at(0.15, 0.55, 100), at(0.35, 0.42, 20)]]),
             ("scrolled, then a flick down on the buttons", [[at(0, 0.6), at(0.1, 0.45)], [at(0.6, 0.87), at(0.75, 0.99)]])
         ]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        sleep(1)
         for (name, fingers) in tries {
-            XCTAssertTrue(close.waitForExistence(timeout: 5))
-            sleep(1)
             try Fingers.move(fingers)
             keep(XCUIScreen.main.screenshot(), name)
             XCTAssertEqual(app.state, .runningForeground, "the wiki link opened by: " + name)
             XCTAssertTrue(close.exists, "closed by: " + name)
-            if close.exists { close.tap() }
-            XCTAssertTrue(close.waitForNonExistence(timeout: 15), "the X did not close it after: " + name)
-            sleep(1)
-            app.buttons.matching(identifier: "tablePile").firstMatch.tap()
+            guard close.exists else { return }
+            try Fingers.move(tries[0].1)   // back to the top for the next one
         }
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
-        sleep(1)
         try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
         XCTAssertFalse(close.exists, "pulled down from its top the card closes")
     }

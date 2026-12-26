@@ -52,6 +52,11 @@ final class PinchUITests: XCTestCase {
         XCTAssertTrue(picture.exists, "pinching together closed the card")
         try Fingers.move(spread(app.frame.midX, app.frame.height))
         XCTAssertTrue(picture.exists, "enlarging and letting go while the fingers come together closed the card")
+        var fingers = spread(app.frame.midX, app.frame.height)
+        fingers[0].removeLast()   // this one lifts while the picture is large, the other moves down
+        fingers[1][2] = Fingers.Step(time: 0.55, x: app.frame.midX + 100, y: 0.8 * app.frame.height)
+        try Fingers.move(fingers)
+        XCTAssertTrue(picture.exists, "the finger left on the screen closed the card")
         drag(app, from: rest.midY / app.frame.height, to: 0.95)
         XCTAssertTrue(picture.waitForNonExistence(timeout: 5), "pulled down by its picture the card closes")
     }

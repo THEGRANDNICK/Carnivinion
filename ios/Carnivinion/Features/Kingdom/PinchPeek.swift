@@ -20,6 +20,8 @@ struct PinchPeek: UIViewRepresentable {
         var peek: PinchPeek?
         private(set) var floating: UIImageView?
         private var origin = CGPoint.zero
+        /// The gestures around the picture, off until the fingers are done.
+        private var silenced: [UIGestureRecognizer] = []
         private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
 
         override func didMoveToWindow() {
@@ -63,9 +65,9 @@ struct PinchPeek: UIViewRepresentable {
             // scrolling, turning to the next card, pulling the sheet down and the tap that flips a pile all stop here
             var parent = superview
             while let view = parent, view !== window {
-                for other in view.gestureRecognizers ?? [] where other !== pinch && other.isEnabled {
+                for other in view.gestureRecognizers ?? [] where other !== pinch && other.isEnabled && !(other is CloseGuard.Hold) {
                     other.isEnabled = false
-                    other.isEnabled = true
+                    silenced.append(other)
                 }
                 parent = view.superview
             }
@@ -83,6 +85,7 @@ struct PinchPeek: UIViewRepresentable {
 
         /// Back to where the sheet's own picture is now: a scroll the pinch cut short may have moved it.
         private func settle() {
+            wake()
             guard let picture = floating else { return }
             floating = nil
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
@@ -93,7 +96,13 @@ struct PinchPeek: UIViewRepresentable {
             }
         }
 
+        private func wake() {
+            for other in silenced { other.isEnabled = true }
+            silenced = []
+        }
+
         private func drop() {
+            wake()
             guard let picture = floating else { return }
             floating = nil
             remove(picture)

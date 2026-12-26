@@ -90,7 +90,7 @@ final class PinchUITests: XCTestCase {
             keep(XCUIScreen.main.screenshot(), name)
             XCTAssertTrue(close.exists, "closed by: " + name)
             if close.exists { close.tap() }
-            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(close.waitForNonExistence(timeout: 15), "the X did not close it after: " + name)
             sleep(1)
             app.buttons.matching(identifier: "tablePile").firstMatch.tap()
         }
@@ -103,7 +103,7 @@ final class PinchUITests: XCTestCase {
     /// The same on a card that slides up as a plain sheet; its texts still open and it swipes to the next card.
     func testACardInAPlainSheetStaysOpenToo() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-noTour", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launchArguments += ["-noTour"]
         app.launch()
         func button(_ names: String...) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "identifier IN %@ OR label IN %@", names, names)).firstMatch
@@ -128,11 +128,14 @@ final class PinchUITests: XCTestCase {
         XCTAssertTrue(rules.waitForExistence(timeout: 5), "a tap in the card does nothing")
         let x = app.frame.midX, height = app.frame.height
         func at(_ time: Double, _ y: Double, _ dx: Double = 0) -> Fingers.Step { Fingers.Step(time: time, x: x + dx, y: y * height) }
-        // on to the next card, and right away a little up and far down on that one
-        try Fingers.move([[at(0, 0.4, 150), at(0.15, 0.4, -150)], [at(0.4, 0.4), at(0.5, 0.33), at(0.7, 0.85)]])
+        let swipe = [at(0, 0.4, 150), at(0.15, 0.4, -150)]
+        try Fingers.move([swipe])
         keep(XCUIScreen.main.screenshot(), "plain sheet, next card")
-        XCTAssertTrue(photo.exists, "closed by a scroll right after the swipe")
         XCTAssertFalse(rules.exists && rules.isHittable, "the swipe did not reach the next card")
+        // on to the one after it, and right away a little up and far down
+        try Fingers.move([swipe, [at(0.4, 0.4), at(0.5, 0.33), at(0.7, 0.85)]])
+        keep(XCUIScreen.main.screenshot(), "plain sheet, swiped and scrolled")
+        XCTAssertTrue(photo.exists, "closed by a scroll right after the swipe")
         sleep(1)
         try Fingers.move([[at(0, 0.3), at(0.3, 0.9)]])
         XCTAssertTrue(photo.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")

@@ -106,7 +106,7 @@ final class PinchUITests: XCTestCase {
         app.launchArguments += ["-noTour", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         func button(_ names: String...) -> XCUIElement {
-            app.buttons.matching(NSPredicate(format: "ANY %@ == identifier OR ANY %@ == label", names, names)).firstMatch
+            app.buttons.matching(NSPredicate(format: "identifier IN %@ OR label IN %@", names, names)).firstMatch
         }
         func tap(_ button: XCUIElement, _ name: String) {
             XCTAssertTrue(button.waitForExistence(timeout: 10), "no " + name)

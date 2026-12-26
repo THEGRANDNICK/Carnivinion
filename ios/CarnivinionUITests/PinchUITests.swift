@@ -4,18 +4,7 @@ import XCTest
 final class PinchUITests: XCTestCase {
     func testPinchEnlargesThePictureAndItSpringsBack() throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments += ["-noTour"]   // the first-run tour would cover the tabs
-        app.launch()
-        let piles = app.buttons.matching(identifier: "tablePile")
-        for _ in 0..<5 where !piles.firstMatch.waitForExistence(timeout: 6) {
-            app.buttons["tab-go"].tap()
-            let noResult = app.buttons["askResNo"]
-            if noResult.waitForExistence(timeout: 2) { noResult.tap() }
-        }
-        XCTAssertTrue(piles.firstMatch.waitForExistence(timeout: 10))
-        sleep(2)   // the cards settle on the table
-        (piles.allElementsBoundByIndex.first { $0.isHittable } ?? piles.firstMatch).tap()
+        let app = openCard()
         // the simulator has no card pictures: take one of its sample photos
         let button = { (names: [String]) in app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
         let photo = button(["Foto ▾", "Photo ▾"])
@@ -57,6 +46,53 @@ final class PinchUITests: XCTestCase {
         XCTAssertEqual(picture.frame, rest)
         XCTAssertEqual(picture.label, shown, "the pinch flipped the pile")
         XCTAssertEqual(app.navigationBars.firstMatch.identifier, title, "the pinch left the card")
+        // fingers that end closer together than they began close no card either: iOS takes that for "back to the table"
+        picture.pinch(withScale: 0.4, velocity: -2)
+        sleep(1)
+        XCTAssertTrue(picture.exists, "pinching together closed the card")
+    }
+
+    /// A card scrolled down stays open when the finger goes back up and down (#157); pulled down from its top it closes.
+    func testScrollingACardDoesNotCloseIt() {
+        continueAfterFailure = false
+        // the largest text, so that every card is long enough to scroll
+        let app = openCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Schließen", "Close"])).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        for _ in 0..<3 {
+            drag(app, from: 0.6, to: 0.35)
+            keep(XCUIScreen.main.screenshot(), "scroll-down")
+            drag(app, from: 0.35, to: 0.7)
+            sleep(1)
+            XCTAssertTrue(close.exists, "scrolling back up closed the card")
+        }
+        sleep(1)
+        keep(XCUIScreen.main.screenshot(), "scroll-top")
+        drag(app, from: 0.3, to: 0.9)
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "pulled down from its top the card closes")
+    }
+
+    private func drag(_ app: XCUIApplication, from start: Double, to end: Double) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+    }
+
+    /// The app with the first card of the table opened.
+    private func openCard(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noTour"] + arguments   // the first-run tour would cover the tabs
+        app.launch()
+        let piles = app.buttons.matching(identifier: "tablePile")
+        for _ in 0..<5 where !piles.firstMatch.waitForExistence(timeout: 6) {
+            app.buttons["tab-go"].tap()
+            let noResult = app.buttons["askResNo"]
+            if noResult.waitForExistence(timeout: 2) { noResult.tap() }
+        }
+        XCTAssertTrue(piles.firstMatch.waitForExistence(timeout: 10))
+        sleep(2)   // the cards settle on the table
+        (piles.allElementsBoundByIndex.first { $0.isHittable } ?? piles.firstMatch).tap()
+        return app
     }
 
     private func color(at point: CGPoint, in shot: XCUIScreenshot) -> [Int] {

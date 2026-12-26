@@ -35,6 +35,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
+- The card view no longer closes by itself while its picture is enlarged with two fingers or its text is scrolled (#157): it closes by the ✕ or when pulled down from its top. Device check: scroll a long card up and down quickly, enlarge a picture and let go while the fingers come together.
 - The trashing rule and the "Cursed" mode no longer count Frontier, Fortress, Cage, Fool's Gold, Market Square and Old Witch as cards that trash from the hand.
 - A kingdom shared from a phone with own cards shows friends the right cards: own cards moved the numbers of the newest ones (Arcana) in links and QR codes (#146).
 - Every card's picture is equally large when opened: cards of a pile or group (Potter, Knights, Castles …) were drawn smaller than single cards (#142).

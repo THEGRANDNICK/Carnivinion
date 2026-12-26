@@ -40,6 +40,11 @@ struct PinchPeek: UIViewRepresentable {
         /// A scroll that began with the first finger must not keep the pinch from starting; `lift` ends it.
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
+        /// Fingers that come together again must not close the card view.
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            CloseGuard.waits(other, for: gesture)
+        }
+
         @objc private func pinched() { follow(pinch) }
 
         func follow(_ pinch: UIPinchGestureRecognizer) {

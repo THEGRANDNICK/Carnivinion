@@ -2,6 +2,41 @@ import XCTest
 
 /// Two fingers enlarge a card's picture; it springs back and nothing else happens (#155).
 final class PinchUITests: XCTestCase {
+    func testDiagnose() throws {
+        let app = openCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Schließen", "Close"])).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        let x = app.frame.midX, h = app.frame.height
+        func s(_ t: Double, _ y: Double, _ dx: Double = 0) -> Fingers.Step { Fingers.Step(time: t, x: x + dx, y: y * h) }
+        var report: [String] = []
+        let tries: [(String, [[Fingers.Step]])] = [
+            ("flick up, flick down", [[s(0, 0.6), s(0.1, 0.45)], [s(0.3, 0.35), s(0.42, 0.75)]]),
+            ("flick up, long flick down", [[s(0, 0.6), s(0.1, 0.5)], [s(0.4, 0.3), s(0.5, 0.85)]]),
+            ("scroll, stop, slow long pull", [[s(0, 0.6), s(0.5, 0.45), s(0.8, 0.45)], [s(1.2, 0.3), s(1.8, 0.85)]]),
+            ("flick far up, flick down twice", [[s(0, 0.7), s(0.1, 0.3)], [s(0.4, 0.3), s(0.5, 0.7)], [s(0.7, 0.3), s(0.8, 0.8)]]),
+            ("spread, together, lift", [[s(0, 0.4, -20), s(0.4, 0.3, -120), s(0.55, 0.4, -20)], [s(0, 0.42, 20), s(0.4, 0.55, 120), s(0.6, 0.44, 20)]]),
+            ("spread, one lifts, other goes down", [[s(0, 0.4, -20), s(0.4, 0.3, -120)], [s(0, 0.42, 20), s(0.4, 0.5, 120), s(0.55, 0.8, 100)]]),
+            ("together at once", [[s(0, 0.25, -120), s(0.2, 0.4, -20)], [s(0, 0.55, 120), s(0.2, 0.42, 20)]]),
+            ("both down", [[s(0, 0.3, -50), s(0.15, 0.7, -50)], [s(0, 0.32, 50), s(0.15, 0.72, 50)]]),
+            ("one pulls down from the top", [[s(0, 0.3), s(0.3, 0.9)]])
+        ]
+        for (name, fingers) in tries {
+            let before = close.exists
+            try Fingers.move(fingers)
+            keep(XCUIScreen.main.screenshot(), name)
+            report.append("\(name): \(before ? close.exists ? "open" : "CLOSED" : "was not open")")
+            app.terminate()
+            app.launch()
+            let pile = app.buttons.matching(identifier: "tablePile").firstMatch
+            _ = pile.waitForExistence(timeout: 10)
+            sleep(2)
+            pile.tap()
+            _ = close.waitForExistence(timeout: 5)
+            sleep(1)
+        }
+        XCTFail(report.joined(separator: " | "))
+    }
+
     func testPinchEnlargesThePictureAndItSpringsBack() throws {
         continueAfterFailure = false
         let app = openCard()

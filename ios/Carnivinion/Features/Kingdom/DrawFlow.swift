@@ -34,6 +34,8 @@ final class DrawFlow {
     var celebration = 0
     /// When the kingdom on the table was dealt here: its piles land one after another (#159).
     private(set) var dealtAt = Date.distantPast
+    /// Kept here, not in the table: a table opened again a moment after a deal does not land once more.
+    @ObservationIgnored let landing = DealtIn.Landing()
 
     /// A moment ended and the next step follows by itself in a moment; the action bar offers "Next" meanwhile.
     var pending = false

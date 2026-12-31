@@ -37,6 +37,7 @@ struct WishSheet: View {
                     case .result: if let found { result(found) }
                     }
                 }
+                .geometryGroup()   // the page slides as one: a button just let go does not trail behind
                 .id(step)
                 .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             }

@@ -37,6 +37,7 @@ The iOS app's releases, newest first. Each entry says what changed and what only
 - **New logo:** the splash screen, the header and the tour show the app icon's gold crown on its own, without the old circle (#81). Device check: the launch screen may show the old crown once until iOS refreshes its cache.
 
 ### Fixed
+- The wheel of fortune keeps its size and place while it spins and after it stops (#161); it shrank when the number appeared.
 - The card view no longer closes by itself while its picture is enlarged with two fingers or its text is scrolled (#157): it closes by the ✕ or when pulled down from its top. Two fingers of which one lands on the wiki link no longer open it. Device check: scroll a long card up and down quickly, enlarge a picture and let go while the fingers come together.
 - The trashing rule and the "Cursed" mode no longer count Frontier, Fortress, Cage, Fool's Gold, Market Square and Old Witch as cards that trash from the hand.
 - A kingdom shared from a phone with own cards shows friends the right cards: own cards moved the numbers of the newest ones (Arcana) in links and QR codes (#146).

@@ -47,10 +47,15 @@ final class DrawUITests: XCTestCase {
         let primary = app.buttons["tab-go"]   // Go spins the wheel; there is no second spin button
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
         keep("1-wheel")
+        // the wheel keeps its size before, during and after the spin (#161); its hub grows and shrinks with it
+        let hub = app.buttons["wheelHub"]
+        var sizes: Set<CGFloat> = [hub.frame.width.rounded()]
         primary.tap()
         sleep(2)
         keep("2-wheel-spinning")
-        sleep(5)
+        let toss = Date().addingTimeInterval(5)
+        while Date() < toss { if let now = try? hub.snapshot() { sizes.insert(now.frame.width.rounded()) } }
+        XCTAssertEqual(sizes.count, 1, "the wheel changes its size: \(sizes)")
         keep("3-box-toss")
         sleep(8)
         keep("4-table")

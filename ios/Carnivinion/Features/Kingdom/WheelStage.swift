@@ -19,17 +19,17 @@ struct WheelStage: View {
         if wide {
             // from the top: the wheel's stand reaches below the action bar, and the question with its switch stays above it
             HStack(alignment: .top, spacing: 28) {
-                VStack(spacing: 8) { question; count }.frame(maxWidth: 420)
+                VStack(spacing: 8) { question; line }.frame(maxWidth: 420)
                 wheelOrDrum(room: sizeClass == .compact ? height - 16 : height - 220).padding(.top, Theme.Space.m)
             }
             .frame(maxWidth: .infinity)
         } else {
             VStack(spacing: 8) {
                 question
-                count
+                line
                 // the face must be seen whole; its stand and the counter may stand behind the buttons
-                // the spun count takes a line of its own: the wheel shrinks by it, so the next button stays off its rim
-                wheelOrDrum(room: height - (short ? 300 : 310) - (flow.count != nil && !flow.pickCount ? 54 : 0))
+                // the same room before, during and after a spin, so the wheel keeps its size and place (#161)
+                wheelOrDrum(room: height - (short ? 316 : 326))
             }
             .frame(maxWidth: .infinity)   // centred on an iPad, where the booth stops at its own width
         }
@@ -39,20 +39,26 @@ struct WheelStage: View {
         // on a phone, upright or sideways, the "Spin!" button says what the lead says, and the wheel and the switch get the line
         StageTitle(title: t("q1"), lead: wide && sizeClass != .compact ? t("q1l") : "")
         ModeMenu()
-        // the number picked by hand instead of the wheel, next to it as on the web (`.picktog`)
-        if !flow.busy { Toggle(t("pickToggle"), isOn: $flow.pickCount).toggleStyle(WoodToggleStyle()) }
     }
 
-    @ViewBuilder private var count: some View {
-        if !(flow.pickCount && !flow.busy), flow.count != nil {
-            Text(flow.count.map { "\($0) " + t($0 == 1 ? "oneBox" : "nBoxes") } ?? "")
+    /// One line over the wheel that never changes its height: the switch, empty while the wheel spins, then the spun count.
+    private var line: some View {
+        let spun = flow.count != nil && !flow.pickCount
+        return ZStack {
+            // the number picked by hand instead of the wheel, next to it as on the web (`.picktog`)
+            Toggle(t("pickToggle"), isOn: $flow.pickCount).toggleStyle(WoodToggleStyle())
+                .opacity(flow.busy || spun ? 0 : 1)
+                .disabled(flow.busy || spun)
+                .accessibilityHidden(flow.busy || spun)
+            Text("\(flow.count ?? 1) " + t(flow.count ?? 1 == 1 ? "oneBox" : "nBoxes"))
                 .font(.fair(32))
                 .foregroundStyle(Theme.redText)
                 .padding(.horizontal, 22)
                 .padding(.vertical, 2)
-                .background(Capsule().fill(Theme.surface).opacity(flow.count == nil ? 0 : 1))
+                .background(Capsule().fill(Theme.surface))
                 .shadow(color: Theme.woodDark.opacity(0.12), radius: 6, y: 4)
-                .contentTransition(.numericText())
+                .opacity(spun ? 1 : 0)
+                .accessibilityHidden(!spun)
                 .accessibilityAddTraits(.updatesFrequently)
         }
     }
@@ -142,6 +148,7 @@ struct WheelView: View {
                 .buttonStyle(.plain)
                 .disabled(busy)
                 .accessibilityLabel(t("spin"))
+                .accessibilityIdentifier("wheelHub")
                 .position(x: 165 * k, y: 165 * k)
             }
         }

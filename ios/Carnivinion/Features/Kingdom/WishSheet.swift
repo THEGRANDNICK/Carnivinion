@@ -195,6 +195,8 @@ struct WishSheet: View {
     }
 
     private func buttons(@ViewBuilder _ content: () -> some View) -> some View {
-        WrapLayout(spacing: Theme.Space.s) { content() }.frame(maxWidth: .infinity).padding(.top, Theme.Space.s)
+        WrapLayout(spacing: Theme.Space.s) { content() }.frame(maxWidth: .infinity)
+            .geometryGroup()   // a button just let go moves with the page, not in its own time
+            .padding(.top, Theme.Space.s)
     }
 }

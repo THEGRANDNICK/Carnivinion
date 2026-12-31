@@ -140,6 +140,7 @@ struct PickStage: View {
         .shadow(color: on ? Theme.gold : .clear, radius: 8)
         .scaleEffect(on ? 1.04 : 1)
         .animation(.spring(duration: 0.25), value: on)
+        .geometryGroup()   // only the pick itself: the card moves down with the others when the row above grows
         // simultaneous, so a slow drag still scrolls, as on the table; the tap skips the release after it
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
             guard !PileMenu.held else { return }

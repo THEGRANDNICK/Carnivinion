@@ -116,6 +116,8 @@ final class PinchUITests: XCTestCase {
         app.descendants(matching: .any)["wishText"].firstMatch.typeText("moat")
         tap(button("wishNext"), "next")
         tap(button("wishFind"), "find")
+        XCTAssertTrue(button("wishPlay").waitForExistence(timeout: 10), "no cards found")
+        sleep(1)   // the page before, with the wish's own "Moat", has slid away
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Moat' OR label CONTAINS 'Burggraben'")).firstMatch, "Moat")
         let photo = button("Foto ▾", "Photo ▾")   // only a card has it
         XCTAssertTrue(photo.waitForExistence(timeout: 10), "no card")

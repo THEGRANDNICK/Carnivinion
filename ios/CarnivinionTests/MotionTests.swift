@@ -23,6 +23,17 @@ struct MotionTests {
         #expect(DealtIn.wait(8, dealt: dealt, now: dealt + 0.9) == 0)
     }
 
+    /// A table that takes half a second to build does not eat up the delays: they count from its first pile.
+    @Test func aSlowTableStillLandsPileByPile() {
+        let landing = DealtIn.Landing(), dealt = Date(timeIntervalSince1970: 1_000_000), first = dealt + 0.6
+        #expect(landing.isOpen(dealt, now: dealt + 1.5))
+        #expect(landing.begin(dealt, now: first) == first && landing.begin(dealt, now: first + 0.1) == first)
+        #expect(abs(DealtIn.wait(4, dealt: landing.start, now: first) - 0.2) < 0.001)
+        #expect(landing.isOpen(dealt, now: first + 0.9) && !landing.isOpen(dealt, now: first + 1.1))
+        #expect(landing.begin(dealt + 5, now: dealt + 5.1) == dealt + 5.1)   // the next deal starts anew
+        #expect(!DealtIn.Landing().isOpen(dealt, now: dealt + 60))
+    }
+
     /// A flight starts and ends in its place, is furthest out half way, and a spring's overshoot does not bend it again.
     @Test func aFlightBendsInItsMiddle() {
         func x(_ progress: Double) -> CGFloat { ArcPath(progress: progress, bend: 70).effectValue(size: .zero).m31 }

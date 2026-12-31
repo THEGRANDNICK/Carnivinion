@@ -12,6 +12,8 @@ struct WishSheet: View {
     @Binding var text: String
     let play: (WishResult) -> Void
     @State private var step = Step.text
+    /// The page asked for; `step` follows once the page that leaves knows the direction too.
+    @State private var target = Step.text
     /// On to the next step, or back: the pages slide that way.
     @State private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,6 +40,8 @@ struct WishSheet: View {
                 .id(step)
                 .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             }
+            .animation(.smooth(duration: 0.3), value: step)   // only the pages: the title changes at once
+            .onChange(of: target) { step = target }
         }
         .sheet(item: $shown) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
         .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
@@ -45,8 +49,7 @@ struct WishSheet: View {
 
     private func go(_ next: Step) {
         forward = next.rawValue > step.rawValue
-        // a moment later, so the page that leaves knows the direction too
-        Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { step = next } }
+        target = next
     }
 
     // MARK: the wish
@@ -70,7 +73,8 @@ struct WishSheet: View {
 
     private func read() {
         wish = model.engine().readWish(text)
-        missed = wish.isEmpty
+        // the chips and the button make room together
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { missed = wish.isEmpty }
         guard !missed else {
             misses += 1
             return AccessibilityNotification.Announcement(t("wishNone")).post()

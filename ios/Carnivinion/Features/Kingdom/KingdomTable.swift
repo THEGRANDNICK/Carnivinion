@@ -19,6 +19,7 @@ struct KingdomTable: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.lowScreen) private var low
     @State private var blackMarket = false
+    @State private var landing = DealtIn.Landing()
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private let gap = 14.0
@@ -42,7 +43,7 @@ struct KingdomTable: View {
                         PileCard(pile: pile, marks: pileMarks(pile.card, in: kingdom, name: model.cardName), lock: lockState(pile.card),
                                  width: kingdomWidth) { open(pile.card, pile.card) }
                             .modifier(ZoomSource(key: pile.card))
-                            .modifier(DealtIn(index: index, dealt: flow.dealtAt))
+                            .modifier(DealtIn(index: index, dealt: flow.dealtAt, landing: landing))
                     }
                 }
                 .id(flow.dealtAt)   // a new deal lands whole, also the cards that were on the table before

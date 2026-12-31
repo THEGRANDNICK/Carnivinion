@@ -8,24 +8,47 @@ struct DealtIn: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let index: Int
     let dealt: Date
+    let landing: Landing
     @State private var landed = false
 
-    /// How long after a deal a new pile still counts as dealt.
+    /// When the first pile of a deal was on screen. A table built for the first time can take half a second, so the
+    /// delays count from here, not from the deal.
+    @MainActor final class Landing {
+        private var dealt: Date?
+        private(set) var start = Date.distantPast
+
+        /// The first pile of a deal starts it; the others get its time.
+        func begin(_ dealt: Date, now: Date = .now) -> Date {
+            if self.dealt != dealt { (self.dealt, start) = (dealt, now) }
+            return start
+        }
+
+        /// Whether a pile of this deal that is just built still lands; the first one may come late.
+        func isOpen(_ dealt: Date, now: Date = .now) -> Bool {
+            self.dealt == dealt ? DealtIn.isNew(dealt: start, now: now) : (0..<3).contains(now.timeIntervalSince(dealt))
+        }
+    }
+
+    /// How long after the first pile a new one still counts as dealt.
     static let window = 1.0
     static func delay(_ index: Int) -> Double { Double(min(index, 12)) * 0.05 }
     static func isNew(dealt: Date, now: Date = .now) -> Bool { (0..<window).contains(now.timeIntervalSince(dealt)) }
-    /// What is left of the pile's delay: counted from the deal, so a pile scrolled to late does not wait again.
+    /// What is left of the pile's delay: counted from the first pile, so a pile scrolled to late does not wait again.
     static func wait(_ index: Int, dealt: Date, now: Date = .now) -> Double { max(0, delay(index) - now.timeIntervalSince(dealt)) }
 
     func body(content: Content) -> some View {
-        let waiting = !landed && !reduceMotion && Self.isNew(dealt: dealt)
+        let waiting = !landed && !reduceMotion && landing.isOpen(dealt)
         content
             .opacity(waiting ? 0 : 1)
             .scaleEffect(waiting ? 0.85 : 1)
             .offset(y: waiting ? 36 : 0)
-            .animation(.spring(duration: 0.45, bounce: 0.3)
-                .delay(Self.wait(index, dealt: dealt)), value: landed)
-            .onAppear { landed = true }
+            .onAppear {
+                // a moment later, so the time it took to build the table is not taken off the delays
+                Task { @MainActor in
+                    let wait = Self.wait(index, dealt: landing.begin(dealt))
+                    withAnimation(.spring(duration: 0.45, bounce: 0.3).delay(wait)) { landed = true }
+                }
+            }
     }
 }
 

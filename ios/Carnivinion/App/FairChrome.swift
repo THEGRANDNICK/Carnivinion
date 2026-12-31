@@ -188,10 +188,12 @@ struct FairHeader: View {
             .accessibilityIdentifier("headerLanguage")
             // the fair music on or off in one tap; its volume is in Optionen
             Button { model.settings.music.toggle() } label: {
-                stall(Image("lute").resizable().frame(width: 24, height: 24)
-                    // off: grey and a little lighter, still as dark as the muted ink (≥ 4.5 : 1), not a pale ghost
-                    .grayscale(model.settings.music ? 0 : 1)
-                    .opacity(model.settings.music ? 1 : 0.7))
+                stall(IconSwap(value: model.settings.music) { on in
+                    Image("lute").resizable().frame(width: 24, height: 24).accessibilityHidden(true)
+                        // off: grey and a little lighter, still as dark as the muted ink (≥ 4.5 : 1), not a pale ghost
+                        .grayscale(on ? 0 : 1)
+                        .opacity(on ? 1 : 0.7)
+                })
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(t("music"))
@@ -413,7 +415,7 @@ struct FairTabBar: View {
                 .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 3))
                 .shadow(color: Theme.shade.opacity(0.45), radius: 4, y: 4)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PressStyle(bouncy: true))
         // nothing ticked on the grid: nothing to deal (it would not guess the boxes)
         .disabled(model.tab == .kingdom && !flow.canDeal)
         .grayscale(model.tab == .kingdom && !flow.canDeal ? 1 : 0)
@@ -484,7 +486,7 @@ struct TentButton: View {
 
     var body: some View {
         Button(action: action) { TentFace(title: title, primary: primary) }
-            .buttonStyle(PressStyle())
+            .buttonStyle(PressStyle(bouncy: true))
             .accessibilityIdentifier(primary ? "primaryAction" : id)
     }
 }
@@ -581,12 +583,17 @@ struct Scallops: View {
     }
 }
 
-/// Buttons sink a little when pressed, like the web's `:active`.
+/// Buttons sink a little when pressed, like the web's `:active`; the big ones are squashed too and spring back (#159).
 struct PressStyle: ButtonStyle {
+    var bouncy = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed, bounces = bouncy && !reduceMotion
         configuration.label
-            .offset(y: configuration.isPressed ? 3 : 0)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+            .scaleEffect(x: bounces && pressed ? 1.08 : 1, y: bounces && pressed ? 0.88 : 1, anchor: .bottom)
+            .offset(y: pressed ? 3 : 0)
+            .animation(bounces && !pressed ? .spring(duration: 0.5, bounce: 0.65) : .easeOut(duration: 0.1), value: pressed)
     }
 }
 

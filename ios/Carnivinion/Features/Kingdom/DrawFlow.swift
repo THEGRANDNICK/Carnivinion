@@ -32,6 +32,8 @@ final class DrawFlow {
     }
     /// Changes when a moment ends with a win: confetti and haptics follow it.
     var celebration = 0
+    /// When the kingdom on the table was dealt here: its piles land one after another (#159).
+    private(set) var dealtAt = Date.distantPast
 
     /// A moment ended and the next step follows by itself in a moment; the action bar offers "Next" meanwhile.
     var pending = false
@@ -235,9 +237,14 @@ final class DrawFlow {
             unlockedBoxes = []   // after the wheel's own draw too
             picking = false
             stage = .kingdom
-            celebration += 1
-            FairAudio.shared.fanfare()
+            dealt()
         }
+    }
+
+    private func dealt() {
+        dealtAt = .now
+        celebration += 1
+        FairAudio.shared.fanfare()
     }
 
     // MARK: choose myself
@@ -402,16 +409,14 @@ final class DrawFlow {
         unlockedBoxes = []
         picking = false
         stage = .kingdom
-        celebration += 1
-        FairAudio.shared.fanfare()
+        dealt()
     }
 
     /// The kingdom found for a described game goes on the table (web `wishPlay`).
     func play(_ found: WishResult) {
         guard !busy, model.deal(boxes: found.boxes, picked: (found.cards, []), avoid: found.avoid) else { return }
         showCurrent()
-        celebration += 1
-        FairAudio.shared.fanfare()
+        dealt()
     }
 
     // MARK: timing

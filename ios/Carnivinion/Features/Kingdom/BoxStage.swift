@@ -123,7 +123,7 @@ struct BoxStage: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? EmblemTint.of(id) : Theme.wood.opacity(0.4),
                                                                               lineWidth: chosen ? 3 : 1))
                     .overlay(alignment: .topTrailing) {
-                        if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Theme.green).padding(6) }
+                        TickRing(on: chosen, size: 18).padding(6)
                     }
                     .opacity(chosen || flow.hit.isEmpty ? 1 : 0.8)
                 }
@@ -175,6 +175,7 @@ struct BoxStage: View {
     private func pickedBox(_ id: String) -> some View {
         HStack(spacing: 8) {
             Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
+                .modifier(ArcIn(on: flies && flow.busy))   // in a curve, only during the toss
             WholeWords(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
         }
         .padding(.leading, 5)

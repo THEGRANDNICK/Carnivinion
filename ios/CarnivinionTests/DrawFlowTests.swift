@@ -22,6 +22,21 @@ struct DrawFlowTests {
         #expect(flow.stage == .boxes && flow.manual)
     }
 
+    /// Only a deal lets the piles land one after another; opening the table again does not (#159).
+    @Test func onlyADealMakesThePilesLand() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        #expect(flow.dealtAt == .distantPast)
+        flow.dealSure()
+        let first = flow.dealtAt
+        #expect(first.timeIntervalSinceNow > -5)
+        flow.showCurrent()
+        #expect(flow.dealtAt == first)
+        flow.dealSure()
+        #expect(flow.dealtAt > first)
+    }
+
     /// The first launch owns only Dominion: it starts ticked, so Go deals at once.
     @Test func theOnlyBoxStartsTicked() {
         let (model, dir) = model(startPick: true)

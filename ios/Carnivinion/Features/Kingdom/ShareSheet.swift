@@ -39,7 +39,7 @@ struct ShareSheet: View {
                         model.saveFavorite(kingdom, name: favName)
                         saved = true
                     } label: {
-                        Label(t("favorite"), systemImage: saved ? "star.fill" : "star")
+                        Label { Text(t("favorite")) } icon: { StarIcon(on: saved) }
                     }
                     .buttonStyle(StallButtonStyle())
                     .disabled(saved)

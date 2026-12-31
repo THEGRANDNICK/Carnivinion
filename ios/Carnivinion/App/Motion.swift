@@ -1,0 +1,129 @@
+import SwiftUI
+
+// The app's small animations (#159, docs/DESIGN.md section 13). Each one stands still, or only fades, with Reduce Motion.
+
+/// Stagger: a freshly dealt pile lands on the table a moment after the one before it. A pile that comes later
+/// (scrolled to, replaced, the table opened again) is simply there.
+struct DealtIn: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let index: Int
+    let dealt: Date
+    @State private var landed = false
+
+    /// How long after a deal a new pile still counts as dealt.
+    static let window = 1.0
+    static func delay(_ index: Int) -> Double { Double(min(index, 12)) * 0.05 }
+
+    func body(content: Content) -> some View {
+        let waiting = !landed && !reduceMotion && Date.now.timeIntervalSince(dealt) < Self.window
+        content
+            .opacity(waiting ? 0 : 1)
+            .scaleEffect(waiting ? 0.85 : 1)
+            .offset(y: waiting ? 36 : 0)
+            .animation(.spring(duration: 0.45, bounce: 0.3).delay(Self.delay(index)), value: landed)
+            .onAppear { landed = true }
+    }
+}
+
+/// Arc path: bends a flight sideways, most in its middle, so it runs in a curve instead of a straight line.
+struct ArcPath: GeometryEffect {
+    /// 0 at the start of the flight, 1 at its end.
+    var progress: Double
+    var bend: CGFloat = 70
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: bend * sin(.pi * min(1, max(0, progress))), y: 0))
+    }
+
+    /// For a view that flies in with `matchedGeometryEffect`.
+    static let flight = AnyTransition.asymmetric(insertion: .modifier(active: ArcPath(progress: 0), identity: ArcPath(progress: 1)),
+                                                 removal: .identity)
+}
+
+/// The same curve for a part of a new view, where a transition would bend the whole of it.
+struct ArcIn: ViewModifier {
+    let on: Bool
+    @State private var arrived = false
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(ArcPath(progress: arrived || !on ? 1 : 0))
+            .animation(.easeInOut(duration: 0.45), value: arrived)
+            .onAppear { arrived = true }
+    }
+}
+
+/// Odometer: a number rolls up or down to its new value.
+struct Rolling: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let value: Double
+
+    func body(content: Content) -> some View {
+        content
+            .contentTransition(reduceMotion ? .identity : .numericText(value: value))
+            .animation(reduceMotion ? nil : .spring(duration: 0.5), value: value)
+    }
+}
+
+extension View {
+    func rolls(_ value: Double) -> some View { modifier(Rolling(value: value)) }
+}
+
+/// Icon swap: the old icon blurs into the new one.
+struct IconSwap<Value: Hashable, Icon: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let value: Value
+    @ViewBuilder let icon: (Value) -> Icon
+
+    var body: some View {
+        ZStack {
+            icon(value).id(value).transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
+        }
+        .animation(.easeOut(duration: 0.25), value: value)
+    }
+}
+
+/// The favourite's star, empty or filled.
+struct StarIcon: View {
+    let on: Bool
+
+    var body: some View {
+        IconSwap(value: on) { Image(systemName: $0 ? "star.fill" : "star").accessibilityHidden(true) }
+    }
+}
+
+/// Ring to checkbox: the ring fills, then draws its tick.
+struct TickRing: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let on: Bool
+    var size: CGFloat = 20
+    var colour = Theme.green
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(on ? colour : Theme.muted.opacity(0.7), lineWidth: 1.5)
+            Circle().fill(colour).scaleEffect(on ? 1 : 0.01).opacity(on ? 1 : 0)
+                .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.35), value: on)
+            Tick().trim(from: 0, to: on ? 1 : 0)
+                .stroke(.white, style: StrokeStyle(lineWidth: size * 0.12, lineCap: .round, lineJoin: .round))
+                .padding(size * 0.27)
+                .animation(reduceMotion ? nil : on ? .easeOut(duration: 0.2).delay(0.15) : .easeOut(duration: 0.1), value: on)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private struct Tick: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path {
+                $0.addLines([CGPoint(x: rect.minX, y: rect.midY), CGPoint(x: rect.minX + rect.width * 0.36, y: rect.maxY * 0.92),
+                             CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.12)])
+            }
+        }
+    }
+}

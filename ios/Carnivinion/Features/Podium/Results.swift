@@ -121,7 +121,7 @@ struct ResultSheet: View {
         return layout {
             HStack(spacing: Theme.Space.s) {
                 Button { crown(name) } label: {
-                    Image(systemName: crowned ? "crown.fill" : "crown")
+                    IconSwap(value: crowned) { Image(systemName: $0 ? "crown.fill" : "crown").accessibilityHidden(true) }
                         .font(.system(size: 20))
                         .foregroundStyle(crowned ? Theme.gold : Theme.muted)
                         .frame(width: 44, height: 44)
@@ -226,6 +226,8 @@ struct PodiumStandings: View {
     let show: (PodiumSheet) -> Void
     @State private var celebration = 0
     @State private var rule = false
+    /// The scores on the stands roll up from zero when the podium opens (#159).
+    @State private var counted = false
     private var large: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
@@ -306,6 +308,7 @@ struct PodiumStandings: View {
                 pastSeasons(season)
             }
             .onAppear {
+                counted = true
                 celebration += 1
                 FairAudio.shared.fanfare()
             }
@@ -374,7 +377,8 @@ struct PodiumStandings: View {
                 }
                 Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.6)
                 HStack(spacing: 2) { ForEach(shown(s.name, titles), id: \.self) { Medal(id: $0, size: 20) } }
-                Text("\(percent(s.score)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
+                Text("\(percent(counted ? s.score : 0)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
+                    .rolls(counted ? s.score : 0)
                     .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.7)
             }
             Text("\(place)")

@@ -11,6 +11,8 @@ struct PileCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let pile: Pile
     var marks: [String] = []
+    /// Picked by hand: said with the name; the picker draws the tick.
+    var picked = false
     var lock = Lock.none
     let width: CGFloat
     var wide = false
@@ -26,7 +28,7 @@ struct PileCard: View {
             open()
         } label: { face(card, types: types, height: height) }
             .buttonStyle(PressStyle())
-            .accessibilityLabel(([name] + marks + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
+            .accessibilityLabel(([name] + marks + (picked ? ["✓"] : []) + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
             .accessibilityIdentifier(lock == .none ? "" : "tablePile")
             .modifier(PileMenu(card: pile.card, on: lock != .none))
             .overlay(alignment: .topLeading) {
@@ -53,8 +55,10 @@ struct PileCard: View {
                 if lock != .none {
                     Button { FairAudio.shared.play(.wood(on: lock != .locked)); model.toggleLock(pile.card) } label: {
                         // small on three-a-row piles (#33), so it sits on the corner and not on the name; the tap area stays 44 pt
-                        Image(lock == .locked ? "lock" : "unlock").resizable().frame(width: lockSize * 0.7, height: lockSize * 0.7)
-                            .accessibilityHidden(true)
+                        IconSwap(value: lock == .locked) {
+                            Image($0 ? "lock" : "unlock").resizable().frame(width: lockSize * 0.7, height: lockSize * 0.7)
+                                .accessibilityHidden(true)
+                        }
                             .frame(width: lockSize, height: lockSize)
                             .background(Circle().fill(lock == .locked ? Theme.red : Theme.paper))
                             .overlay(Circle().strokeBorder(lock == .locked ? .clear : Theme.line, lineWidth: 1))

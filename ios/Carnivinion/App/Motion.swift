@@ -13,14 +13,18 @@ struct DealtIn: ViewModifier {
     /// How long after a deal a new pile still counts as dealt.
     static let window = 1.0
     static func delay(_ index: Int) -> Double { Double(min(index, 12)) * 0.05 }
+    static func isNew(dealt: Date, now: Date = .now) -> Bool { (0..<window).contains(now.timeIntervalSince(dealt)) }
+    /// What is left of the pile's delay: counted from the deal, so a pile scrolled to late does not wait again.
+    static func wait(_ index: Int, dealt: Date, now: Date = .now) -> Double { max(0, delay(index) - now.timeIntervalSince(dealt)) }
 
     func body(content: Content) -> some View {
-        let waiting = !landed && !reduceMotion && Date.now.timeIntervalSince(dealt) < Self.window
+        let waiting = !landed && !reduceMotion && Self.isNew(dealt: dealt)
         content
             .opacity(waiting ? 0 : 1)
             .scaleEffect(waiting ? 0.85 : 1)
             .offset(y: waiting ? 36 : 0)
-            .animation(.spring(duration: 0.45, bounce: 0.3).delay(Self.delay(index)), value: landed)
+            .animation(.spring(duration: 0.45, bounce: 0.3)
+                .delay(Self.wait(index, dealt: dealt)), value: landed)
             .onAppear { landed = true }
     }
 }

@@ -28,7 +28,8 @@ struct PileCard: View {
             open()
         } label: { face(card, types: types, height: height) }
             .buttonStyle(PressStyle())
-            .accessibilityLabel(([name] + marks + (picked ? ["✓"] : []) + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
+            .accessibilityLabel(([name] + marks + (picked ? ["✓"] : [])
+                + (pile.count > 1 ? ["\(pile.count)×"] : [])).joined(separator: ", "))
             .accessibilityIdentifier(lock == .none ? "" : "tablePile")
             .modifier(PileMenu(card: pile.card, on: lock != .none))
             .overlay(alignment: .topLeading) {

@@ -21,6 +21,8 @@ struct KingdomView: View {
     @State private var sharing = false
     @State private var wishing = false
     @State private var wishText = ""
+    /// The kingdom found for the wish, dealt once its sheet is gone, so its piles are seen landing.
+    @State private var wished: WishResult?
     /// The action bar's "More ▾" choice sheet is open.
     @State private var moreOpen = false
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -112,7 +114,10 @@ struct KingdomView: View {
         .sheet(isPresented: $sharing) {
             if let kingdom = model.currentGame?.kingdom { ShareSheet(kingdom: kingdom).environment(model) }
         }
-        .sheet(isPresented: $wishing) { WishSheet(text: $wishText) { flow.play($0) }.environment(model).environment(assets) }
+        .sheet(isPresented: $wishing, onDismiss: {
+            if let wished { flow.play(wished) }
+            wished = nil
+        }, content: { WishSheet(text: $wishText) { wished = $0 }.environment(model).environment(assets) })
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) {

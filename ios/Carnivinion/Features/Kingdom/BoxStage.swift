@@ -11,6 +11,8 @@ struct BoxStage: View {
     let wish: () -> Void
     /// A hit can's emblem flies into the row of drawn boxes (#20).
     @Namespace private var flight
+    /// The boxes already hit when this page came up: they do not fly again.
+    @State private var there: [String]?
 
     /// Still under Reduce Motion and in Low Power Mode.
     private var flies: Bool { !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled }
@@ -69,11 +71,12 @@ struct BoxStage: View {
             } else {
                 VStack(spacing: 8) {
                     title
-                    picked
+                    picked.zIndex(1)   // over the booth's wall while an emblem flies
                     Booth(sign: t("canSign")) { cans }
                 }
             }
         }
+        .onAppear { there = flow.hit }
         // each box hit; by hand each tap, on and off
         .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in flow.manual || new > old }
     }
@@ -175,7 +178,7 @@ struct BoxStage: View {
     private func pickedBox(_ id: String) -> some View {
         HStack(spacing: 8) {
             Emblem(box: id, size: 34).matchedGeometryEffect(id: id, in: flight)
-                .modifier(ArcIn(on: flies && flow.busy))   // in a curve, only during the toss
+                .modifier(ArcIn(on: flies && there.map { !$0.contains(id) } ?? false))   // in a curve
             WholeWords(model.boxName(id)).font(.text(16).weight(.heavy)).foregroundStyle(Theme.text)
         }
         .padding(.leading, 5)

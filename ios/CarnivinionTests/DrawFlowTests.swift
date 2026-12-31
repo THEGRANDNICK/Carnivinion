@@ -34,7 +34,15 @@ struct DrawFlowTests {
         flow.showCurrent()
         #expect(flow.dealtAt == first)
         flow.dealSure()
-        #expect(flow.dealtAt > first)
+        let second = flow.dealtAt
+        #expect(second > first)
+        flow.toPick()
+        flow.finishPick(fill: true)
+        let third = flow.dealtAt
+        #expect(third > second)
+        let cards = Array(flow.pickPool.kingdom.prefix(10))
+        flow.play(WishResult(boxes: ["dominion"], cards: cards, score: 0, labels: [:], avoid: []))
+        #expect(flow.dealtAt > third)
     }
 
     /// The first launch owns only Dominion: it starts ticked, so Go deals at once.

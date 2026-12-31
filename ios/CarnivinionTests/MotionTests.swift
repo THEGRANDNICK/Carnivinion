@@ -13,6 +13,16 @@ struct MotionTests {
         #expect(DealtIn.delay(500) < DealtIn.window)
     }
 
+    /// Only right after a deal; a pile scrolled to late waits only for what is left, and a clock set back hides nothing.
+    @Test func onlyFreshPilesLand() {
+        let dealt = Date(timeIntervalSince1970: 1_000_000)
+        #expect(DealtIn.isNew(dealt: dealt, now: dealt) && DealtIn.isNew(dealt: dealt, now: dealt + 0.9))
+        #expect(!DealtIn.isNew(dealt: dealt, now: dealt + 1.1) && !DealtIn.isNew(dealt: dealt, now: dealt - 60))
+        #expect(!DealtIn.isNew(dealt: .distantPast))
+        #expect(abs(DealtIn.wait(8, dealt: dealt, now: dealt + 0.1) - 0.3) < 0.001)
+        #expect(DealtIn.wait(8, dealt: dealt, now: dealt + 0.9) == 0)
+    }
+
     /// A flight starts and ends in its place, is furthest out half way, and a spring's overshoot does not bend it again.
     @Test func aFlightBendsInItsMiddle() {
         func x(_ progress: Double) -> CGFloat { ArcPath(progress: progress, bend: 70).effectValue(size: .zero).m31 }

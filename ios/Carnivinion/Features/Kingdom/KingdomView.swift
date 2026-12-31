@@ -328,8 +328,15 @@ struct ActionBarHeight: PreferenceKey {
 struct ToastView: View {
     @Environment(AppModel.self) private var model
     var announce = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ZStack { sign }
+            .animation(.easeOut(duration: 0.2), value: model.toast)
+            .shakes(model.warnings)
+    }
+
+    @ViewBuilder private var sign: some View {
         if let text = model.toast {
             Text(text)
                 .font(.text(16, relativeTo: .subheadline).weight(.bold))
@@ -342,7 +349,7 @@ struct ToastView: View {
                 .shadow(color: .black.opacity(0.3), radius: 4, y: 3)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 12)
-                .transition(.opacity)
+                .transition(reduceMotion ? .opacity : .popUp)
                 .task(id: text) {
                     if announce { AccessibilityNotification.Announcement(text).post() }
                     try? await Task.sleep(for: .seconds(4))

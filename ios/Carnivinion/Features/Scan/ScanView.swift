@@ -152,7 +152,7 @@ struct ScanView: View {
             return
         }
         guard let kingdom = ShareCode(data: model.data).kingdom(from: text) else {
-            model.toast = t("scanFail")
+            model.warn(t("scanFail"))
             return
         }
         running = false
@@ -165,7 +165,7 @@ struct ScanView: View {
     /// Results from a code: merged at once; with more parts to come the camera keeps looking.
     private func mergeScores(_ code: String) {
         guard let shared = model.mergeScores(code) else {
-            model.toast = t("scanFail")
+            model.warn(t("scanFail"))
             return
         }
         if shared.total > 1 {
@@ -189,7 +189,7 @@ struct ScanView: View {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url), let code = ScoreShare.code(inFile: data), model.mergeScores(code) != nil else {
-            model.toast = t("fileBad")
+            model.warn(t("fileBad"))
             return
         }
         model.tab = .podium
@@ -201,14 +201,14 @@ struct ScanView: View {
         if let pick {
             let cards = found.filter { model.data.cards[$0]?.k == "K" }
             // only landscapes seen: the deck already there stays
-            guard !cards.isEmpty else { model.toast = t("tsNeedK"); return }
+            guard !cards.isEmpty else { model.warn(t("tsNeedK")); return }
             running = false
             pick(cards)
             dismiss()
             return
         }
         guard let kingdom = scan?.kingdom(found) else {
-            model.toast = t("tsNeedK")
+            model.warn(t("tsNeedK"))
             return
         }
         running = false

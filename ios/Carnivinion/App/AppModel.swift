@@ -40,6 +40,13 @@ final class AppModel {
     var historyBack = AppTab.podium
     /// One short line for the toast; cleared by the view after a few seconds.
     var toast: String?
+    /// Goes up with every `warn`: the toast shakes (#161).
+    private(set) var warnings = 0
+    /// A toast for something that did not work.
+    func warn(_ text: String) {
+        toast = text
+        warnings += 1
+    }
 
     private let directory: URL
 
@@ -100,7 +107,7 @@ final class AppModel {
             toast = note.map { text($0) }
             return true
         } catch let error as DealError {
-            toast = text(error)
+            warn(text(error))
         } catch {
             toast = nil
         }
@@ -123,7 +130,7 @@ final class AppModel {
         guard let game = currentGame else { return }
         var engine = self.engine()
         guard let kingdom = engine.replace(card, with: chosen, in: game.kingdom) else {
-            toast = t("notEnough")
+            warn(t("notEnough"))
             return
         }
         seen = engine.seen

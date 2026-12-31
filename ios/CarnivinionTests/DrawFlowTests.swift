@@ -45,6 +45,18 @@ struct DrawFlowTests {
         #expect(flow.dealtAt > third)
     }
 
+    /// A toast shakes for what did not work, not for news (#161).
+    @Test func onlyAWarningShakesTheToast() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        let flow = DrawFlow(model: model)
+        model.toast = "saved"
+        #expect(model.warnings == 0)
+        flow.toPick()   // no box is ticked
+        #expect(model.toast == t("pickBoxFirst") && model.warnings == 1)
+    }
+
     /// The first launch owns only Dominion: it starts ticked, so Go deals at once.
     @Test func theOnlyBoxStartsTicked() {
         let (model, dir) = model(startPick: true)

@@ -179,12 +179,12 @@ struct RootView: View {
         if ShareCode.value(of: "y", in: text) != nil {
             if await friends.join(text, model: model) { model.tab = .settings }
         } else if let code = ShareCode.value(of: "s", in: text) {
-            if model.mergeScores(code) != nil { model.tab = .podium } else { model.toast = t("scanFail") }
+            if model.mergeScores(code) != nil { model.tab = .podium } else { model.warn(t("scanFail")) }
         } else if let kingdom = ShareCode(data: model.data).kingdom(from: text) {
             if tour { model.tourAgain = true }   // the first game would end the first-run tour
             model.play(kingdom)
         } else {
-            model.toast = t("scanFail")
+            model.warn(t("scanFail"))
         }
     }
 

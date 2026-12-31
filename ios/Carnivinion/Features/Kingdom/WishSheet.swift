@@ -3,7 +3,7 @@ import SwiftUI
 /// "Describe a game" (web `wishSheet`): the wish in the players' own words, then how many and which boxes,
 /// then the ten cards found, with what each one does and which go well together.
 struct WishSheet: View {
-    enum Step { case text, boxes, result }
+    enum Step: Int { case text, boxes, result }
 
     @Environment(AppModel.self) private var model
     @Environment(Assets.self) private var assets
@@ -12,7 +12,12 @@ struct WishSheet: View {
     @Binding var text: String
     let play: (WishResult) -> Void
     @State private var step = Step.text
+    /// On to the next step, or back: the pages slide that way.
+    @State private var forward = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var missed = false
+    /// Counts the wishes nothing was understood of: the field shakes.
+    @State private var misses = 0
     @State private var wish = Wish()
     @State private var count: Int?
     @State private var boxes: [String] = []
@@ -22,14 +27,26 @@ struct WishSheet: View {
 
     var body: some View {
         ParchmentSheet(title: t(step == .result ? "wishFound" : "wishT")) {
-            switch step {
-            case .text: question
-            case .boxes: choice
-            case .result: if let found { result(found) }
+            ZStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                    switch step {
+                    case .text: question
+                    case .boxes: choice
+                    case .result: if let found { result(found) }
+                    }
+                }
+                .id(step)
+                .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             }
         }
         .sheet(item: $shown) { CardPager(start: $0.id, keys: $0.all).environment(model).environment(assets) }
         .overlay(alignment: .bottom) { ToastView().allowsHitTesting(false) }
+    }
+
+    private func go(_ next: Step) {
+        forward = next.rawValue > step.rawValue
+        // a moment later, so the page that leaves knows the direction too
+        Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { step = next } }
     }
 
     // MARK: the wish
@@ -41,6 +58,7 @@ struct WishSheet: View {
             .focused($typing)
             .onAppear { typing = true }
             .accessibilityIdentifier("wishText")
+            .shakes(misses)
         if missed { Text(t("wishNone")).font(.text(15)).foregroundStyle(Theme.redText) }
         WrapLayout(spacing: 8, leading: true) {
             ForEach(t("wishEx").components(separatedBy: "|"), id: \.self) { word in
@@ -53,10 +71,13 @@ struct WishSheet: View {
     private func read() {
         wish = model.engine().readWish(text)
         missed = wish.isEmpty
-        guard !missed else { return AccessibilityNotification.Announcement(t("wishNone")).post() }
+        guard !missed else {
+            misses += 1
+            return AccessibilityNotification.Announcement(t("wishNone")).post()
+        }
         (count, boxes) = (wish.count, wish.boxes)
         typing = false
-        step = .boxes
+        go(.boxes)
     }
 
     // MARK: the boxes
@@ -99,7 +120,7 @@ struct WishSheet: View {
             }
         }
         buttons {
-            Button("‹ " + t("wishT")) { step = .text }.buttonStyle(StallButtonStyle())
+            Button("‹ " + t("wishT")) { go(.text) }.buttonStyle(StallButtonStyle())
             Button(t("wishFind")) { find() }.buttonStyle(StallButtonStyle(current: true)).accessibilityIdentifier("wishFind")
         }
     }
@@ -107,11 +128,11 @@ struct WishSheet: View {
     private func find() {
         var engine = model.engine()
         guard let result = engine.find(wish, count: count, prefer: boxes) else {
-            model.toast = t("notEnough")
+            model.warn(t("notEnough"))
             return
         }
         found = result
-        step = .result
+        go(.result)
         FairAudio.shared.play(.card)
     }
 
@@ -131,7 +152,7 @@ struct WishSheet: View {
             Text("• " + t(pair.key, ["a": model.cardName(pair.a), "b": model.cardName(pair.b)])).font(.text(16))
         }
         buttons {
-            Button("‹ " + t("st2")) { step = .boxes }.buttonStyle(StallButtonStyle())
+            Button("‹ " + t("st2")) { go(.boxes) }.buttonStyle(StallButtonStyle())
             Button(t("wishAgain")) { find() }.buttonStyle(StallButtonStyle())
             Button(t("playThis")) {
                 dismiss()

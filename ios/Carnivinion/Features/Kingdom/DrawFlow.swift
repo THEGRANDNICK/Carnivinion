@@ -312,7 +312,7 @@ final class DrawFlow {
         // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
         if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {
-            model.toast = t("pickBoxFirst")
+            model.warn(t("pickBoxFirst"))
             return
         }
         dealCards()
@@ -344,7 +344,7 @@ final class DrawFlow {
 
     func toPick() {
         guard let boxes, !boxes.isEmpty else {
-            model.toast = t("pickBoxFirst")
+            model.warn(t("pickBoxFirst"))
             return
         }
         let pool = pickPool
@@ -360,7 +360,7 @@ final class DrawFlow {
         } else if let index = picks.firstIndex(of: key) {
             picks.remove(at: index)
         } else if picks.count >= 10 {
-            model.toast = t("max10")
+            model.warn(t("max10"))
             return
         } else {
             picks.append(key)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The app's small animations (#159, docs/DESIGN.md section 13). Each one stands still, or only fades, with Reduce Motion.
+// The app's small animations (#159, #161, docs/DESIGN.md section 13). Each one stands still, or only fades, with Reduce Motion.
 
 /// Stagger: a freshly dealt pile lands on the table a moment after the one before it. A pile that comes later
 /// (scrolled to, replaced, the table opened again) is simply there.
@@ -62,6 +62,29 @@ struct ArcIn: ViewModifier {
     }
 }
 
+/// Shake on error: short and sideways, each time `count` goes up.
+struct Shakes: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let count: Int
+
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : count) { view, x in
+            view.offset(x: x)
+        } keyframes: { _ in
+            CubicKeyframe(-9, duration: 0.06)
+            CubicKeyframe(8, duration: 0.08)
+            CubicKeyframe(-5, duration: 0.08)
+            CubicKeyframe(3, duration: 0.07)
+            CubicKeyframe(0, duration: 0.06)
+        }
+    }
+}
+
+extension AnyTransition {
+    /// Scale from 0.97: grows in slightly while it fades in.
+    static let popUp = AnyTransition.opacity.combined(with: .scale(scale: 0.97))
+}
+
 /// Odometer: a number rolls up or down to its new value.
 struct Rolling: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -76,6 +99,7 @@ struct Rolling: ViewModifier {
 
 extension View {
     func rolls(_ value: Double) -> some View { modifier(Rolling(value: value)) }
+    func shakes(_ count: Int) -> some View { modifier(Shakes(count: count)) }
 }
 
 /// Icon swap: the old icon blurs into the new one.

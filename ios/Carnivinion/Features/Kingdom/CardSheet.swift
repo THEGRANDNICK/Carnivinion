@@ -238,7 +238,7 @@ struct CardSheet: View {
 
     private func save(_ data: Data, for item: String) {
         Task {
-            if !(await assets.putPicture(data, for: item)) { model.toast = t("rCorrupt") }
+            if !(await assets.putPicture(data, for: item)) { model.warn(t("rCorrupt")) }
         }
     }
 

@@ -89,12 +89,14 @@ struct FoldRow<Trailing: View, Content: View>: View {
     @ViewBuilder let content: Content
     @State private var open = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {   // one view, so a sheet set on the row is not set on each line of it
             header
             if open { content }
         }
+        .clipped()   // the content unrolls with the row's height instead of lying over the rows below
     }
 
     private var header: some View {
@@ -115,7 +117,7 @@ struct FoldRow<Trailing: View, Content: View>: View {
     private var foldButton: some View {
         HStack(spacing: Theme.Space.m) {
             if let emblem { Emblem(box: emblem, size: 36) }
-            Button { withAnimation { open.toggle() } } label: {
+            Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { open.toggle() } } label: {
                 HStack(spacing: Theme.Space.s) {
                     WholeWords(title).font(.text(16.5).weight(.semibold)).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)

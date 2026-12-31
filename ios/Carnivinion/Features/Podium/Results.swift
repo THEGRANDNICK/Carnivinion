@@ -42,8 +42,13 @@ struct ResultSheet: View {
     @State private var result = GameResult()
     @State private var points: [String: String] = [:]
     @State private var newName = ""
+    /// Counts the taps on "Add" without a name: the field shakes.
+    @State private var nameless = 0
     @State private var deleteArmed = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The rows come and go with a gliding height.
+    private var glide: Animation? { reduceMotion ? nil : .smooth(duration: 0.3) }
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
@@ -51,7 +56,7 @@ struct ResultSheet: View {
             WrapLayout(spacing: Theme.Space.s, leading: true) {
                 ForEach(names, id: \.self) { name in
                     let on = result.p.contains(name)
-                    Button(name) { toggle(name) }
+                    Button(name) { withAnimation(glide) { toggle(name) } }
                         .buttonStyle(.plain)
                         .woodChip(on: on)
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -63,14 +68,19 @@ struct ResultSheet: View {
                 TextField(t("newName"), text: $newName)
                     .fairField()
                     .submitLabel(.done)
-                    .onSubmit(addName)
-                Button("＋ " + t("addPlayer"), action: addName).buttonStyle(StallButtonStyle())
+                    .onSubmit { withAnimation(glide) { addName() } }
+                    .shakes(nameless)
+                Button("＋ " + t("addPlayer")) {
+                    if newName.trimmingCharacters(in: .whitespaces).isEmpty { nameless += 1 }
+                    withAnimation(glide) { addName() }
+                }
+                .buttonStyle(StallButtonStyle())
             }
             if !result.p.isEmpty {
                 Panel {
                     ForEach(result.p, id: \.self) { name in row(name) }
                 }
-                if !result.manual && result.w.count > 1 { tieBox }
+                if !result.manual && result.w.count > 1 { tieBox.transition(reduceMotion ? .opacity : .popUp) }
             }
             // deleting the whole game lives on its card in the history, not next to "save"
             if model.history.first(where: { $0.id == gameID })?.result != nil {
@@ -609,7 +619,7 @@ struct TitleSheet: View {
         if shown.contains(id) {
             model.setShown(player, shown.filter { $0 != id })
         } else if shown.count >= 3 {
-            model.toast = t("achMax3")
+            model.warn(t("achMax3"))
             return
         } else {
             model.setShown(player, shown + [id])

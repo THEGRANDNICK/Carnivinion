@@ -20,6 +20,13 @@ struct PinchPeek: UIViewRepresentable {
         var peek: PinchPeek?
         private(set) var floating: UIImageView?
         private var origin = CGPoint.zero
+        /// Where the fingers are and how fast: points sideways and down, and the enlargement in points of the picture's size.
+        private var track = Track()
+        private struct Track {
+            var at = SIMD3<Double>.zero
+            var speed = SIMD3<Double>.zero
+            var time = CACurrentMediaTime()
+        }
         /// The gestures around the picture, off until the fingers are done.
         private var silenced: [UIGestureRecognizer] = []
         private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
@@ -52,11 +59,30 @@ struct PinchPeek: UIViewRepresentable {
                 pinch.isEnabled = false   // over: putting the finger back starts a new pinch
                 pinch.isEnabled = true
             case .changed:
-                let now = pinch.location(in: window), scale = min(max(pinch.scale, 1), 4)
+                let now = pinch.location(in: window), scale = Self.resist(pinch.scale)
+                follow(SIMD3(Double(now.x - origin.x), Double(now.y - origin.y), Double((scale - 1) * bounds.width)))
                 floating?.transform = CGAffineTransform(translationX: now.x - origin.x, y: now.y - origin.y).scaledBy(x: scale, y: scale)
             case .ended, .cancelled, .failed: settle()
             default: break
             }
+        }
+
+        private func follow(_ now: SIMD3<Double>) {
+            let time = CACurrentMediaTime(), passed = time - track.time
+            guard passed > 0.001 else { return }
+            track = Track(at: now, speed: (now - track.at) / passed * 0.6 + track.speed * 0.4, time: time)
+        }
+
+        /// Rubber banding: past four times, or below its own size, the picture gives way less and less.
+        nonisolated static func resist(_ scale: CGFloat) -> CGFloat {
+            func give(_ over: CGFloat, room: CGFloat) -> CGFloat { room * (1 - 1 / (over * 0.55 / room + 1)) }
+            return scale > 4 ? 4 + give(scale - 4, room: 1) : scale < 1 ? 1 - give(1 - scale, room: 0.15) : scale
+        }
+
+        /// The spring's first speed: the fingers' speed towards the picture's place, as a share of the way back per second.
+        nonisolated static func pace(at: SIMD3<Double>, speed: SIMD3<Double>) -> Double {
+            let way = (at * at).sum()
+            return way < 100 ? 0 : min(12, max(-3, -(speed * at).sum() / way))
         }
 
         private func lift(at point: CGPoint) {
@@ -80,6 +106,7 @@ struct PinchPeek: UIViewRepresentable {
             picture.frame = frame
             window.addSubview(picture)
             (floating, origin) = (picture, point)
+            track = Track()
             peek.lifted = true
         }
 
@@ -88,11 +115,17 @@ struct PinchPeek: UIViewRepresentable {
             wake()
             guard let picture = floating else { return }
             floating = nil
-            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+            let home = {
                 picture.transform = .identity
                 if let window = self.window { picture.frame = self.convert(self.bounds, to: window) }
-            } completion: { _ in
-                self.remove(picture)
+            }
+            if UIAccessibility.isReduceMotionEnabled {
+                UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut, animations: home) { _ in self.remove(picture) }
+            } else {
+                // fingers that rested before letting go give it no speed
+                let pace = CACurrentMediaTime() - track.time > 0.1 ? 0 : Self.pace(at: track.at, speed: track.speed)
+                UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: pace,
+                               animations: home) { _ in self.remove(picture) }
             }
         }
 

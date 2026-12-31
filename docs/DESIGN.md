@@ -184,7 +184,7 @@ Every screen is designed in all of them:
 
 150 ms fades, 200 ms finger-following settle, 300 ms sheet arrival, ease out. Motion explains where things come from. Playful motion only in the moments: wheel, can throw, the deal, confetti, podium and the first-run tour. Reduced motion respected: things stand still or only fade.
 
-Six small animations are shared (iOS `App/Motion.swift`, owner 2026-12-31); use these before inventing another:
+Small animations are shared (iOS `App/Motion.swift`, owner 2026-12-31); use these before inventing another:
 
 | Animation | Where |
 |---|---|
@@ -194,6 +194,11 @@ Six small animations are shared (iOS `App/Motion.swift`, owner 2026-12-31); use 
 | Odometer (`.rolls`) | numbers that change: steppers, score pad, the podium's scores |
 | Ring to checkbox (`TickRing`) | everything picked from many: expansions, cards, the Black Market deck |
 | Icon swap (`IconSwap`) | a button whose icon changes: music, sort order, lock, star, crown |
+| Shake on error (`.shakes`, `model.warn`) | the field to correct, and the toast when something did not work; never for news |
+| Directional slides (`.push`) | pages one after another: on comes in from the right, back from the left |
+| Smooth height (`FoldRow`, `.smooth`) | rows that open, come or go in place |
+| Scale from 0.97 (`.popUp`) | small things that appear over or between others: toast, tie question |
+| Velocity spring and rubber banding (`PinchPeek`) | the app's own drags; iOS lists, sheets and pages have both already |
 
 ## 14. Words
 

@@ -68,11 +68,10 @@ struct ResultSheet: View {
                 TextField(t("newName"), text: $newName)
                     .fairField()
                     .submitLabel(.done)
-                    .onSubmit { withAnimation(glide) { addName() } }
+                    .onSubmit { _ = withAnimation(glide, addName) }
                     .shakes(nameless)
                 Button("＋ " + t("addPlayer")) {
-                    if newName.trimmingCharacters(in: .whitespaces).isEmpty { nameless += 1 }
-                    withAnimation(glide) { addName() }
+                    if !withAnimation(glide, addName) { nameless += 1 }
                 }
                 .buttonStyle(StallButtonStyle())
             }
@@ -162,8 +161,10 @@ struct ResultSheet: View {
             Text(t("tieQ")).font(.text(16).weight(.bold))
             FlowRow(items: result.w + [""]) { name in
                 Button(name.isEmpty ? t("tieSame") : "👑 \(name)") {
-                    result.manual = true
-                    if !name.isEmpty { result.w = [name] }
+                    withAnimation(glide) {
+                        result.manual = true
+                        if !name.isEmpty { result.w = [name] }
+                    }
                     FairAudio.shared.play(.tin)
                 }
                 .buttonStyle(StallButtonStyle())
@@ -190,12 +191,14 @@ struct ResultSheet: View {
         FairAudio.shared.play(.tin)
     }
 
-    private func addName() {
+    /// False when nothing usable was typed.
+    private func addName() -> Bool {
         let name = String(newName.filter { !"~|!".contains($0) }.trimmingCharacters(in: .whitespaces).prefix(24))
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty else { return false }
         if !model.settings.people.contains(name) { model.settings.people.append(name) }
         if !result.p.contains(name) { result.p.append(name) }
         newName = ""
+        return true
     }
 
     /// The crown by hand: from then on the points no longer move it (web `data-rw`).
@@ -213,7 +216,7 @@ struct ResultSheet: View {
                 .replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
             if let number = Double(value), number.isFinite { result.pts[name] = number }
         }
-        result.autoCrown()
+        withAnimation(glide) { result.autoCrown() }   // the tie question may come or go
     }
 
     private func save() {

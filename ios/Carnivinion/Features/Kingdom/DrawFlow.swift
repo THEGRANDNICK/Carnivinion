@@ -390,7 +390,7 @@ final class DrawFlow {
         }
         var kingdom = result(sliding.picks, landscape: false)
         if kingdom.count > 10 {
-            model.toast = t("max10")
+            if model.toast != t("max10") { model.warn(t("max10")) }   // once, not at every card the finger passes
             kingdom = Array(kingdom.prefix(10))
         }
         let landscapes = result(sliding.landscapes, landscape: true)

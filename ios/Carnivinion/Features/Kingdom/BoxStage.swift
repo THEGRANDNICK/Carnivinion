@@ -77,6 +77,7 @@ struct BoxStage: View {
             }
         }
         .onAppear { there = flow.hit }
+        .onChange(of: flow.hit.isEmpty) { _, empty in if empty { there = [] } }   // drawn again: all of them fly
         // each box hit; by hand each tap, on and off
         .sensoryFeedback(.impact(weight: .light), trigger: flow.hit.count) { old, new in flow.manual || new > old }
     }

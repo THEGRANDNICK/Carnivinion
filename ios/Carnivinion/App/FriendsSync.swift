@@ -356,7 +356,7 @@ final class FriendsSync {
             FairAudio.shared.fanfare()
             model.toast = t("assetsDone", ["n": "\(total.new)", "u": "\(total.updated)"])
         } else {
-            model.toast = t("packsMissing", ["n": "\(missing)"])
+            model.warn(t("packsMissing", ["n": "\(missing)"]))
             todo = nil   // the button looks again and loads the rest
         }
     }

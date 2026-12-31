@@ -20,11 +20,13 @@ struct FriendsPanel: View {
     private enum Field { case repo, token, name }
     /// Counts the sync links and tokens that did not work: their fields shake.
     @State private var refused = 0
+    /// The fields stay on screen until the join worked, so a refused token can be corrected in place.
+    @State private var joining = false
 
     var body: some View {
         GroupTitle(title: t("syncT"), small: true, first: true)
         Panel {
-            if model.settings.syncRepo.isEmpty { connect } else { connected }
+            if model.settings.syncRepo.isEmpty || joining { connect } else { connected }
             PictureRows()
         }
     }
@@ -176,7 +178,7 @@ struct FriendsPanel: View {
     private func syncNow() async {
         working = true
         defer { working = false }
-        model.toast = await sync.sync(model) ? t("syncDone") : t("syncFail")
+        if await sync.sync(model) { model.toast = t("syncDone") } else { model.warn(t("syncFail")) }
     }
 
     private var canJoin: Bool { !working && !repo.isEmpty && (!token.isEmpty || SyncCode.parse(repo) != nil) }
@@ -184,8 +186,8 @@ struct FriendsPanel: View {
     /// Repository and token typed in, or the website's sync link pasted into the repository field.
     private func join() async {
         field = nil
-        working = true
-        defer { working = false }
+        (working, joining) = (true, true)
+        defer { (working, joining) = (false, false) }
         if await sync.join(repo, token: token, model: model) {
             token = ""
             repo = ""

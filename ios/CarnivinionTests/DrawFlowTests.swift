@@ -45,6 +45,24 @@ struct DrawFlowTests {
         #expect(flow.dealtAt > third)
     }
 
+    /// The toss after a spin runs in a task that is not cancelled: there its waits would not sleep but keep the processor busy (#162).
+    @Test func aTossAfterASpinCanSleep() async {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        flow.toWheel()
+        flow.count = 1
+        let cancelled = await withCheckedContinuation { done in
+            flow.advance(after: 0) {
+                await flow.tossBoxes()
+                done.resume(returning: Task.isCancelled)
+            }
+        }
+        #expect(!cancelled)
+        #expect(flow.boxes == ["dominion"])
+        flow.toWheel()   // nothing is dealt after the test
+    }
+
     /// A toast shakes for what did not work, not for news (#161).
     @Test func onlyAWarningShakesTheToast() {
         let (model, dir) = model()

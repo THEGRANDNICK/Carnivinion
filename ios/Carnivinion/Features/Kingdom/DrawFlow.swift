@@ -424,7 +424,7 @@ final class DrawFlow {
     // MARK: timing
 
     /// Moves on by itself after a moment, unless the user acts first (web `autoNext`).
-    private func advance(after seconds: Double, _ step: @escaping @MainActor () async -> Void) {
+    func advance(after seconds: Double, _ step: @escaping @MainActor () async -> Void) {
         if showNext {
             showNext = false
             showCurrent()

@@ -63,6 +63,17 @@ struct DrawFlowTests {
         flow.toWheel()   // nothing is dealt after the test
     }
 
+    /// Until the next step starts it counts as pending, so a friend's deal in that very moment still calls it off (#162).
+    @Test func theNextStepIsPendingUntilItStarts() async {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        var ran = false
+        flow.advance(after: 0) { ran = true }
+        while flow.pending { await Task.yield() }
+        #expect(ran)
+    }
+
     /// A toast shakes for what did not work, not for news (#161).
     @Test func onlyAWarningShakesTheToast() {
         let (model, dir) = model()

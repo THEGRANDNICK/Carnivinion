@@ -434,8 +434,12 @@ final class DrawFlow {
         next = Task { @MainActor in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
-            self.pending = false
-            await step()
+            // in a task of its own: the step sets `next`, which cancels this one, and a cancelled task no longer sleeps (#162)
+            Task { @MainActor in
+                guard self.pending else { return }   // the user or a friend's deal came first
+                self.pending = false
+                await step()
+            }
         }
     }
 

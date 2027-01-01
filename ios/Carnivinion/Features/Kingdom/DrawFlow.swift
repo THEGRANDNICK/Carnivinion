@@ -32,6 +32,10 @@ final class DrawFlow {
     }
     /// Changes when a moment ends with a win: confetti and haptics follow it.
     var celebration = 0
+    /// When the kingdom on the table was dealt here: its piles land one after another (#159).
+    private(set) var dealtAt = Date.distantPast
+    /// Kept here, not in the table: a table opened again a moment after a deal does not land once more.
+    @ObservationIgnored let landing = DealtIn.Landing()
 
     /// A moment ended and the next step follows by itself in a moment; the action bar offers "Next" meanwhile.
     var pending = false
@@ -235,9 +239,14 @@ final class DrawFlow {
             unlockedBoxes = []   // after the wheel's own draw too
             picking = false
             stage = .kingdom
-            celebration += 1
-            FairAudio.shared.fanfare()
+            dealt()
         }
+    }
+
+    private func dealt() {
+        dealtAt = .now
+        celebration += 1
+        FairAudio.shared.fanfare()
     }
 
     // MARK: choose myself
@@ -305,7 +314,7 @@ final class DrawFlow {
         // on the box grid the tapped boxes count, also none: Go is greyed out then, it does not fall back to the last ones
         if !onGrid, stage != .boxes || (boxes ?? []).isEmpty { startManual() }
         guard !(boxes ?? []).isEmpty else {
-            model.toast = t("pickBoxFirst")
+            model.warn(t("pickBoxFirst"))
             return
         }
         dealCards()
@@ -337,7 +346,7 @@ final class DrawFlow {
 
     func toPick() {
         guard let boxes, !boxes.isEmpty else {
-            model.toast = t("pickBoxFirst")
+            model.warn(t("pickBoxFirst"))
             return
         }
         let pool = pickPool
@@ -353,7 +362,7 @@ final class DrawFlow {
         } else if let index = picks.firstIndex(of: key) {
             picks.remove(at: index)
         } else if picks.count >= 10 {
-            model.toast = t("max10")
+            model.warn(t("max10"))
             return
         } else {
             picks.append(key)
@@ -383,7 +392,7 @@ final class DrawFlow {
         }
         var kingdom = result(sliding.picks, landscape: false)
         if kingdom.count > 10 {
-            model.toast = t("max10")
+            if model.toast != t("max10") { model.warn(t("max10")) }   // once, not at every card the finger passes
             kingdom = Array(kingdom.prefix(10))
         }
         let landscapes = result(sliding.landscapes, landscape: true)
@@ -402,16 +411,14 @@ final class DrawFlow {
         unlockedBoxes = []
         picking = false
         stage = .kingdom
-        celebration += 1
-        FairAudio.shared.fanfare()
+        dealt()
     }
 
     /// The kingdom found for a described game goes on the table (web `wishPlay`).
     func play(_ found: WishResult) {
         guard !busy, model.deal(boxes: found.boxes, picked: (found.cards, []), avoid: found.avoid) else { return }
         showCurrent()
-        celebration += 1
-        FairAudio.shared.fanfare()
+        dealt()
     }
 
     // MARK: timing

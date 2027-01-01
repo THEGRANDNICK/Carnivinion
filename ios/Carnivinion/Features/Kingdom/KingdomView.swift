@@ -21,6 +21,8 @@ struct KingdomView: View {
     @State private var sharing = false
     @State private var wishing = false
     @State private var wishText = ""
+    /// The kingdom found for the wish, dealt once its sheet is gone, so its piles are seen landing.
+    @State private var wished: WishResult?
     /// The action bar's "More ▾" choice sheet is open.
     @State private var moreOpen = false
     @Environment(\.verticalSizeClass) private var sizeClass
@@ -112,7 +114,10 @@ struct KingdomView: View {
         .sheet(isPresented: $sharing) {
             if let kingdom = model.currentGame?.kingdom { ShareSheet(kingdom: kingdom).environment(model) }
         }
-        .sheet(isPresented: $wishing) { WishSheet(text: $wishText) { flow.play($0) }.environment(model).environment(assets) }
+        .sheet(isPresented: $wishing, onDismiss: {
+            if let wished { flow.play(wished) }
+            wished = nil
+        }, content: { WishSheet(text: $wishText) { wished = $0 }.environment(model).environment(assets) })
         .sheet(isPresented: $fame, onDismiss: { model.fameNews = nil }, content: {
             if let news = model.fameNews {
                 FameSheet(leader: news.leader, gained: news.gained) {
@@ -323,8 +328,15 @@ struct ActionBarHeight: PreferenceKey {
 struct ToastView: View {
     @Environment(AppModel.self) private var model
     var announce = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ZStack { sign }
+            .animation(.easeOut(duration: 0.2), value: model.toast)
+            .shakes(model.warnings)
+    }
+
+    @ViewBuilder private var sign: some View {
         if let text = model.toast {
             Text(text)
                 .font(.text(16, relativeTo: .subheadline).weight(.bold))
@@ -337,7 +349,7 @@ struct ToastView: View {
                 .shadow(color: .black.opacity(0.3), radius: 4, y: 3)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 12)
-                .transition(.opacity)
+                .transition(reduceMotion ? .opacity : .popUp)
                 .task(id: text) {
                     if announce { AccessibilityNotification.Announcement(text).post() }
                     try? await Task.sleep(for: .seconds(4))

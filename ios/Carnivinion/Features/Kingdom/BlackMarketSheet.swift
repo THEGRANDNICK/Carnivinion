@@ -84,8 +84,7 @@ struct BlackMarketPicker: View {
                     let inDeck = model.settings.bmDeck.contains(key)
                     Button { toggle(key) } label: {
                         HStack(spacing: Theme.Space.s) {
-                            Image(systemName: inDeck ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 22)).foregroundStyle(inDeck ? Theme.redText : Theme.muted)
+                            TickRing(on: inDeck, size: 24, colour: Theme.red)
                             CatalogRow(key: key)
                         }
                     }

@@ -38,12 +38,14 @@ struct KingdomTable: View {
             section(t("kingdomT")) {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(kingdomWidth), spacing: gap), count: columns),
                           spacing: Theme.Space.xl) {
-                    ForEach(table.kingdomPiles(order(kingdom.piles)), id: \.card) { pile in
+                    ForEach(Array(table.kingdomPiles(order(kingdom.piles)).enumerated()), id: \.element.card) { index, pile in
                         PileCard(pile: pile, marks: pileMarks(pile.card, in: kingdom, name: model.cardName), lock: lockState(pile.card),
                                  width: kingdomWidth) { open(pile.card, pile.card) }
                             .modifier(ZoomSource(key: pile.card))
+                            .modifier(DealtIn(index: index, dealt: flow.dealtAt, landing: flow.landing))
                     }
                 }
+                .id(flow.dealtAt)   // a new deal lands whole, also the cards that were on the table before
                 .padding(.trailing, 8)
                 .frame(maxWidth: .infinity)
             }
@@ -285,7 +287,7 @@ struct PlayerStepper: View {
             Text("\(model.settings.players)")
                 .font(.fair(21))
                 .frame(minWidth: 26)
-                .contentTransition(.numericText())
+                .rolls(Double(model.settings.players))
             stepButton("+", by: 1)
             Text(t("players")).font(.text(15).weight(.bold)).lineLimit(1).fixedSize()
         }
@@ -441,15 +443,16 @@ struct SortButton<Label: View>: View {
             // ↕ says "order", the second icon which one
             label(AnyView(HStack(spacing: 1) {
                 Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .heavy))
-                if orders[index].0 == .cost {
-                    // Dominion's money: a gold coin, as on every card's cost, not a dollar sign (owner 2026-12-19)
-                    Circle()
-                        .fill(CostCoin.gold(size: 15))
-                        .overlay(Circle().strokeBorder(CostCoin.rim, lineWidth: 1.5))
-                        .frame(width: 15, height: 15)
-                } else {
-                    Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy))
-                        .contentTransition(.symbolEffect(.replace))
+                IconSwap(value: index) { index in
+                    if orders[index].0 == .cost {
+                        // Dominion's money: a gold coin, as on every card's cost, not a dollar sign (owner 2026-12-19)
+                        Circle()
+                            .fill(CostCoin.gold(size: 15))
+                            .overlay(Circle().strokeBorder(CostCoin.rim, lineWidth: 1.5))
+                            .frame(width: 15, height: 15)
+                    } else {
+                        Image(systemName: orders[index].1).font(.system(size: 17, weight: .heavy)).accessibilityHidden(true)
+                    }
                 }
             }
             .foregroundStyle(Theme.redText)

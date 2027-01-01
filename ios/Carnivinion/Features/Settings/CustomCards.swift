@@ -214,7 +214,7 @@ struct CustomCardSheet: View {
                 let data = await Task.detached { picture() }.value
                 var stored = false
                 if let data { stored = await assets.putPicture(data, for: done.key) }
-                if !stored { model.toast = t("noPhotoStore") }
+                if !stored { model.warn(t("noPhotoStore")) }
             }
             saving = false
             guard index + 1 < drafts.count else {

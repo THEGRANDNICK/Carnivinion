@@ -18,11 +18,15 @@ struct FriendsPanel: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum Field { case repo, token, name }
+    /// Counts the sync links and tokens that did not work: their fields shake.
+    @State private var refused = 0
+    /// The fields stay on screen until the join worked, so a refused token can be corrected in place.
+    @State private var joining = false
 
     var body: some View {
         GroupTitle(title: t("syncT"), small: true, first: true)
         Panel {
-            if model.settings.syncRepo.isEmpty { connect } else { connected }
+            if model.settings.syncRepo.isEmpty || joining { connect } else { connected }
             PictureRows()
         }
     }
@@ -54,10 +58,12 @@ struct FriendsPanel: View {
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($field, equals: .repo).submitLabel(.next).onSubmit { field = .token }
                     .fairField()
+                    .shakes(refused)
                 Text(t("syncToken")).font(.text(15).weight(.semibold))
                 SecureField("github_pat_…", text: $token)
                     .focused($field, equals: .token).submitLabel(.join).onSubmit { if canJoin { Task { await join() } } }
                     .fairField()
+                    .shakes(refused)
                 Button(t("syncSave")) { Task { await join() } }
                     .buttonStyle(StallButtonStyle())
                     .disabled(!canJoin)
@@ -172,7 +178,7 @@ struct FriendsPanel: View {
     private func syncNow() async {
         working = true
         defer { working = false }
-        model.toast = await sync.sync(model) ? t("syncDone") : t("syncFail")
+        if await sync.sync(model) { model.toast = t("syncDone") } else { model.warn(t("syncFail")) }
     }
 
     private var canJoin: Bool { !working && !repo.isEmpty && (!token.isEmpty || SyncCode.parse(repo) != nil) }
@@ -180,11 +186,13 @@ struct FriendsPanel: View {
     /// Repository and token typed in, or the website's sync link pasted into the repository field.
     private func join() async {
         field = nil
-        working = true
-        defer { working = false }
+        (working, joining) = (true, true)
+        defer { (working, joining) = (false, false) }
         if await sync.join(repo, token: token, model: model) {
             token = ""
             repo = ""
+        } else {
+            refused += 1
         }
     }
 
@@ -196,7 +204,7 @@ struct FriendsPanel: View {
     private func check() async {
         working = true
         defer { working = false }
-        if !(await sync.check(model)) { model.toast = t("syncFail") }
+        if !(await sync.check(model)) { model.warn(t("syncFail")) }
     }
 }
 
@@ -362,7 +370,7 @@ struct SyncHistorySheet: View {
         restoring = sha
         defer { restoring = nil }
         guard let restored = await sync.restore(sha, model: model) else {
-            model.toast = t("syncFail")
+            model.warn(t("syncFail"))
             return
         }
         FairAudio.shared.fanfare()

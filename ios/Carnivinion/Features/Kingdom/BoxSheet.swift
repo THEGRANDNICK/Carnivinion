@@ -98,7 +98,7 @@ struct BoxSheet: View {
 
     private func save(_ data: Data) {
         Task {
-            if !(await assets.putPicture(data, for: "box:\(box)")) { model.toast = t("rCorrupt") }
+            if !(await assets.putPicture(data, for: "box:\(box)")) { model.warn(t("rCorrupt")) }
         }
     }
 }

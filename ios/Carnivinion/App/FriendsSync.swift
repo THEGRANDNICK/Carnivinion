@@ -73,7 +73,7 @@ final class FriendsSync {
     func join(_ text: String, token: String = "", model: AppModel) async -> Bool {
         let link = SyncCode.parse(text)
         guard let name = SyncCode.repo(link?.repo ?? text) else {
-            model.toast = t("syncNeed")
+            model.warn(t("syncNeed"))
             return false
         }
         while syncing { try? await Task.sleep(for: .milliseconds(100)) }   // the sync at start must not swallow an invite
@@ -97,7 +97,7 @@ final class FriendsSync {
                 Self.token = before.token
                 (model.settings.syncRepo, model.settings.sync, model.settings.syncAssets) = (before.repo, before.state, before.assets)
             }
-            model.toast = t("syncFail")
+            model.warn(t("syncFail"))
             return false
         }
         model.toast = t("syncJoined")
@@ -326,7 +326,7 @@ final class FriendsSync {
         guard let items = try? files.map({
             PackDownloads.Item(sha: $0.sha, name: $0.name, size: $0.size, request: try request($0.path, repo: repo, raw: true))
         }) else {
-            model.toast = t("syncFail")
+            model.warn(t("syncFail"))
             return
         }
         loading = true
@@ -356,7 +356,7 @@ final class FriendsSync {
             FairAudio.shared.fanfare()
             model.toast = t("assetsDone", ["n": "\(total.new)", "u": "\(total.updated)"])
         } else {
-            model.toast = t("packsMissing", ["n": "\(missing)"])
+            model.warn(t("packsMissing", ["n": "\(missing)"]))
             todo = nil   // the button looks again and loads the rest
         }
     }

@@ -82,7 +82,7 @@ struct HistoryView: View {
     /// The games, or with the star only the favourites; the filter on top, the sweeps at the end.
     @ViewBuilder private var history: some View {
         HStack {
-            Button { favOnly.toggle() } label: { Label(t("favorites"), systemImage: favOnly ? "star.fill" : "star") }
+            Button { favOnly.toggle() } label: { Label { Text(t("favorites")) } icon: { StarIcon(on: favOnly) } }
                 .buttonStyle(StallButtonStyle(current: favOnly))
                 .accessibilityAddTraits(favOnly ? .isSelected : [])
                 .accessibilityIdentifier("favFilter")
@@ -162,7 +162,7 @@ struct HistoryView: View {
                 }
                 if !game.kingdom.supply.isEmpty {
                     Button { toggleFavorite(game) } label: {
-                        Label(t("favorite"), systemImage: game.favorite ? "star.fill" : "star")
+                        Label { Text(t("favorite")) } icon: { StarIcon(on: game.favorite) }
                     }
                     .accessibilityAddTraits(game.favorite ? .isSelected : [])
                 }

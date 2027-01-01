@@ -13,6 +13,29 @@ final class PinchPeekTests: XCTestCase {
         override func location(in view: UIView?) -> CGPoint { point }
     }
 
+    /// Free between one and four times, then ever harder to pull, without a jump at either end.
+    @MainActor
+    func testPastItsLimitsThePictureResists() {
+        let resist = PinchPeek.Area.resist
+        XCTAssertEqual([1, 2.5, 4].map(resist), [1, 2.5, 4])
+        XCTAssertEqual(resist(4.01), 4, accuracy: 0.01)
+        XCTAssertEqual(resist(0.99), 1, accuracy: 0.01)
+        XCTAssertGreaterThan(resist(6) - resist(5), resist(8) - resist(7))
+        XCTAssertLessThan(resist(100), 5)
+        XCTAssertGreaterThan(resist(0), 0.85)
+    }
+
+    /// Fingers moving home speed the spring up, fingers moving away hold it back, resting ones do neither.
+    @MainActor
+    func testTheSpringTakesOverTheFingersSpeed() {
+        let pace = PinchPeek.Area.pace
+        XCTAssertEqual(pace(SIMD3(100, 0, 0), SIMD3(-500, 0, 0)), 5, accuracy: 0.001)
+        XCTAssertLessThan(pace(SIMD3(100, 0, 0), SIMD3(200, 0, 0)), 0)
+        XCTAssertEqual(pace(SIMD3(100, 0, 0), .zero), 0)
+        XCTAssertEqual(pace(SIMD3(100, 0, 0), SIMD3(-90_000, 0, 0)), 12)
+        XCTAssertEqual(pace(SIMD3(1, 0, 0), SIMD3(-900, 0, 0)), 0)   // already home
+    }
+
     @MainActor
     func testThePictureFollowsTheFingersAndSpringsBack() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -45,9 +68,11 @@ final class PinchPeekTests: XCTestCase {
         XCTAssertEqual(picture.frame.minX, 206 - 250, accuracy: 0.5)   // the point between the fingers stays between them
         XCTAssertEqual(picture.frame.minY, 320 - 400, accuracy: 0.5)
         send(.changed, at: CGPoint(x: 206, y: 320), scale: 9)
-        XCTAssertEqual(picture.frame.width, 1000, accuracy: 0.5)
+        XCTAssertGreaterThan(picture.frame.width, 1000)   // past four times it gives way a little (#161)
+        XCTAssertLessThan(picture.frame.width, 1250)
         send(.changed, at: CGPoint(x: 206, y: 320), scale: 0.3)
-        XCTAssertEqual(picture.frame.width, 250, accuracy: 0.5)
+        XCTAssertLessThan(picture.frame.width, 250)
+        XCTAssertGreaterThan(picture.frame.width, 250 * 0.85)
 
         // one finger lifts, and the sheet has scrolled meanwhile: back to where its own picture is now
         area.frame.origin.y = 60

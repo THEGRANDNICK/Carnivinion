@@ -22,6 +22,41 @@ struct DrawFlowTests {
         #expect(flow.stage == .boxes && flow.manual)
     }
 
+    /// Only a deal lets the piles land one after another; opening the table again does not (#159).
+    @Test func onlyADealMakesThePilesLand() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flow = DrawFlow(model: model)
+        #expect(flow.dealtAt == .distantPast)
+        flow.dealSure()
+        let first = flow.dealtAt
+        #expect(first.timeIntervalSinceNow > -5)
+        flow.showCurrent()
+        #expect(flow.dealtAt == first)
+        flow.dealSure()
+        let second = flow.dealtAt
+        #expect(second > first)
+        flow.toPick()
+        flow.finishPick(fill: true)
+        let third = flow.dealtAt
+        #expect(third > second)
+        let cards = Array(flow.pickPool.kingdom.prefix(10))
+        flow.play(WishResult(boxes: ["dominion"], cards: cards, score: 0, labels: [:], avoid: []))
+        #expect(flow.dealtAt > third)
+    }
+
+    /// A toast shakes for what did not work, not for news (#161).
+    @Test func onlyAWarningShakesTheToast() {
+        let (model, dir) = model()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.settings.owned = ["dominion", "intrigue"]
+        let flow = DrawFlow(model: model)
+        model.toast = "saved"
+        #expect(model.warnings == 0)
+        flow.toPick()   // no box is ticked
+        #expect(model.toast == t("pickBoxFirst") && model.warnings == 1)
+    }
+
     /// The first launch owns only Dominion: it starts ticked, so Go deals at once.
     @Test func theOnlyBoxStartsTicked() {
         let (model, dir) = model(startPick: true)

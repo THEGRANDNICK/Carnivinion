@@ -9,17 +9,25 @@ struct PickStage: View {
     let open: (String) -> Void
     @State private var query = ""
     @State private var holds = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A picked card's name flies from the card into the row at the top.
+    @Namespace private var flight
+    /// The names in the row: still during a slide, a new row there would push the cards away under the finger.
+    private var named: [String] { flow.sliding?.picks ?? flow.picks }
+    private var flying: Animation? { reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.15) }
     private let gap = CGSize(width: 14, height: Theme.Space.l)
 
     var body: some View {
         let sections = self.sections
         VStack(spacing: Theme.Space.m) {
             StageTitle(title: t("q3m"), lead: "\(flow.picks.count) / 10 \(t("q3ml"))")
-            // still during a slide: a new row here would push the cards away under the finger
-            FlowRow(items: flow.sliding?.picks ?? flow.picks) { key in
-                Button("\(model.cardName(key)) ✕") { flow.togglePick(key, landscape: false) }
+            FlowRow(items: named) { key in
+                Button("\(model.cardName(key)) ✕") { toggle(key, landscape: false) }
                     .buttonStyle(StallButtonStyle())
+                    .matchedGeometryEffect(id: key, in: flight, properties: .position)
+                    .transition(reduceMotion ? .identity : ArcPath.flight)
             }
+            .zIndex(1)   // over the cards while it flies
             TextField(t("searchCards"), text: $query)
                 .fairField()
                 .autocorrectionDisabled()
@@ -79,7 +87,7 @@ struct PickStage: View {
             PileMenu.held = true   // the finger's release on a card is no tap
             flow.startSlide(over: cards, at: index)
         }, move: { flow.slide(to: $0) }, end: {
-            flow.endSlide()
+            withAnimation(flying) { flow.endSlide() }
             DispatchQueue.main.async { PileMenu.held = false }
         })
     }
@@ -107,16 +115,32 @@ struct PickStage: View {
         .padding(.top, 8)
     }
 
+    private func toggle(_ key: String, landscape: Bool) {
+        withAnimation(flying) { flow.togglePick(key, landscape: landscape) }
+    }
+
     private func tileView(_ key: String, landscape: Bool, width: CGFloat) -> some View {
         let on = (landscape ? flow.pickedLandscapes : flow.picks).contains(key)
-        return PileCard(pile: Pile(card: key), marks: on ? ["✓"] : [], width: width, wide: landscape) {
-            flow.togglePick(key, landscape: landscape)
+        return PileCard(pile: Pile(card: key), picked: on, width: width, wide: landscape) {
+            toggle(key, landscape: landscape)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            TickRing(on: on, size: 26)
+                .background(Circle().fill(Theme.paper))
+                .opacity(on ? 1 : 0)
+                .offset(x: 7, y: 7)
+                .allowsHitTesting(false)
+        }
+        .background {
+            // where the name takes off: gone once it is in the row
+            if !reduceMotion, !landscape, !named.contains(key) { Color.clear.matchedGeometryEffect(id: key, in: flight) }
         }
         .modifier(ZoomSource(key: key))
         .opacity(on ? 1 : 0.8)
         .shadow(color: on ? Theme.gold : .clear, radius: 8)
         .scaleEffect(on ? 1.04 : 1)
         .animation(.spring(duration: 0.25), value: on)
+        .geometryGroup()   // only the pick itself: the card moves down with the others when the row above grows
         // simultaneous, so a slow drag still scrolls, as on the table; the tap skips the release after it
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
             guard !PileMenu.held else { return }

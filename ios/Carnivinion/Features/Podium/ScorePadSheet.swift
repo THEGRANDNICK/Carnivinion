@@ -41,7 +41,7 @@ struct ScorePadSheet: View {
             }
             Text(t("scoreNotCounted")).font(.text(14)).foregroundStyle(Theme.muted)
             HStack {
-                Text("\(total) \(t("ptsShort"))").font(.fair(24)).contentTransition(.numericText())
+                Text("\(total) \(t("ptsShort"))").font(.fair(24)).rolls(Double(total))
                 Spacer()
                 Button(t("apply")) { apply(total); dismiss() }.buttonStyle(StallButtonStyle(current: true))
             }

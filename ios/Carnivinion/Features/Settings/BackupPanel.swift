@@ -46,7 +46,7 @@ struct BackupPanel: View {
         Task {
             saved = await assets.backup(model.backupFiles)
             busy = false
-            if saved == nil { model.toast = t("rStorage") }
+            if saved == nil { model.warn(t("rStorage")) }
         }
     }
 }

@@ -68,11 +68,11 @@ final class TableSession {
     func start() async {
         guard let activity else { return }
         if GroupStateObserver().isEligibleForGroupSession {
-            do { _ = try await activity.activate() } catch { model.toast = t("spFail") }
+            do { _ = try await activity.activate() } catch { model.warn(t("spFail")) }
         } else if let picker = try? GroupActivitySharingController(activity), let top = FairShare.top {
             top.present(picker, animated: true)
         } else {
-            model.toast = t("spFail")
+            model.warn(t("spFail"))
         }
     }
 
@@ -140,7 +140,7 @@ final class TableSession {
         leave()
         let messenger = GroupSessionMessenger(session: session)
         guard begin(session.activity.start, send: { message in Task { try? await messenger.send(message) } }) else {
-            model.toast = t("scanFail")   // from a newer app with cards this one does not know
+            model.warn(t("scanFail"))   // from a newer app with cards this one does not know
             session.leave()
             return
         }
@@ -193,7 +193,7 @@ final class TableSession {
     func receive(_ message: TableMessage) {
         let round = table?.latest.round
         guard let kingdom = table?.take(message, read: read) else {
-            if let table, message.isNewer(than: table.latest) { model.toast = t("scanFail") }   // cards only a newer app knows
+            if let table, message.isNewer(than: table.latest) { model.warn(t("scanFail")) }   // cards only a newer app knows
             if let latest = table?.answer(to: message) { send(latest) }
             return
         }

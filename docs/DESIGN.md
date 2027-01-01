@@ -182,7 +182,23 @@ Every screen is designed in all of them:
 
 ## 13. Motion
 
-150 ms fades, 200 ms finger-following settle, 300 ms sheet arrival, ease out. Motion explains where things come from. Playful motion only in the moments: wheel, can throw, confetti, podium and the first-run tour. Reduced motion respected.
+150 ms fades, 200 ms finger-following settle, 300 ms sheet arrival, ease out. Motion explains where things come from. Playful motion only in the moments: wheel, can throw, the deal, confetti, podium and the first-run tour. Reduced motion respected: things stand still or only fade.
+
+Small animations are shared (iOS `App/Motion.swift`, owner 2026-12-31); use these before inventing another:
+
+| Animation | Where |
+|---|---|
+| Stagger (`DealtIn`) | the kingdom's piles land one after another, only right after a deal |
+| Arc path (`ArcPath`, `ArcIn`) | a hit can's emblem and a picked card's name fly to their row in a curve |
+| Squash and stretch (`PressStyle(bouncy:)`, `WoodSwitch`) | Go, tent buttons and the wooden switch; not cards, rows or small buttons |
+| Odometer (`.rolls`) | numbers that change: steppers, score pad, the podium's scores |
+| Ring to checkbox (`TickRing`) | everything picked from many: expansions, cards, the Black Market deck |
+| Icon swap (`IconSwap`) | a button whose icon changes: music, sort order, lock, star, crown |
+| Shake on error (`.shakes`, `model.warn`) | the field to correct, and the toast when something did not work; never for news |
+| Directional slides (`.push`) | pages one after another: on comes in from the right, back from the left |
+| Smooth height (`FoldRow`, `.smooth`) | rows that open, come or go in place |
+| Scale from 0.97 (`.popUp`) | small things that appear over or between others: toast, tie question |
+| Velocity spring and rubber banding (`PinchPeek`) | the app's own drags; iOS lists, sheets and pages have both already |
 
 ## 14. Words
 

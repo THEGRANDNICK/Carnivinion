@@ -42,8 +42,13 @@ struct ResultSheet: View {
     @State private var result = GameResult()
     @State private var points: [String: String] = [:]
     @State private var newName = ""
+    /// Counts the taps on "Add" without a name: the field shakes.
+    @State private var nameless = 0
     @State private var deleteArmed = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The rows come and go with a gliding height.
+    private var glide: Animation? { reduceMotion ? nil : .smooth(duration: 0.3) }
 
     var body: some View {
         ParchmentSheet(title: t("resultT")) {
@@ -51,7 +56,7 @@ struct ResultSheet: View {
             WrapLayout(spacing: Theme.Space.s, leading: true) {
                 ForEach(names, id: \.self) { name in
                     let on = result.p.contains(name)
-                    Button(name) { toggle(name) }
+                    Button(name) { withAnimation(glide) { toggle(name) } }
                         .buttonStyle(.plain)
                         .woodChip(on: on)
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -63,14 +68,18 @@ struct ResultSheet: View {
                 TextField(t("newName"), text: $newName)
                     .fairField()
                     .submitLabel(.done)
-                    .onSubmit(addName)
-                Button("＋ " + t("addPlayer"), action: addName).buttonStyle(StallButtonStyle())
+                    .onSubmit { _ = withAnimation(glide, addName) }
+                    .shakes(nameless)
+                Button("＋ " + t("addPlayer")) {
+                    if !withAnimation(glide, addName) { nameless += 1 }
+                }
+                .buttonStyle(StallButtonStyle())
             }
             if !result.p.isEmpty {
                 Panel {
                     ForEach(result.p, id: \.self) { name in row(name) }
                 }
-                if !result.manual && result.w.count > 1 { tieBox }
+                if !result.manual && result.w.count > 1 { tieBox.transition(reduceMotion ? .opacity : .popUp) }
             }
             // deleting the whole game lives on its card in the history, not next to "save"
             if model.history.first(where: { $0.id == gameID })?.result != nil {
@@ -121,7 +130,7 @@ struct ResultSheet: View {
         return layout {
             HStack(spacing: Theme.Space.s) {
                 Button { crown(name) } label: {
-                    Image(systemName: crowned ? "crown.fill" : "crown")
+                    IconSwap(value: crowned) { Image(systemName: $0 ? "crown.fill" : "crown").accessibilityHidden(true) }
                         .font(.system(size: 20))
                         .foregroundStyle(crowned ? Theme.gold : Theme.muted)
                         .frame(width: 44, height: 44)
@@ -152,8 +161,10 @@ struct ResultSheet: View {
             Text(t("tieQ")).font(.text(16).weight(.bold))
             FlowRow(items: result.w + [""]) { name in
                 Button(name.isEmpty ? t("tieSame") : "👑 \(name)") {
-                    result.manual = true
-                    if !name.isEmpty { result.w = [name] }
+                    withAnimation(glide) {
+                        result.manual = true
+                        if !name.isEmpty { result.w = [name] }
+                    }
                     FairAudio.shared.play(.tin)
                 }
                 .buttonStyle(StallButtonStyle())
@@ -180,12 +191,14 @@ struct ResultSheet: View {
         FairAudio.shared.play(.tin)
     }
 
-    private func addName() {
+    /// False when nothing usable was typed.
+    private func addName() -> Bool {
         let name = String(newName.filter { !"~|!".contains($0) }.trimmingCharacters(in: .whitespaces).prefix(24))
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty else { return false }
         if !model.settings.people.contains(name) { model.settings.people.append(name) }
         if !result.p.contains(name) { result.p.append(name) }
         newName = ""
+        return true
     }
 
     /// The crown by hand: from then on the points no longer move it (web `data-rw`).
@@ -203,7 +216,7 @@ struct ResultSheet: View {
                 .replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
             if let number = Double(value), number.isFinite { result.pts[name] = number }
         }
-        result.autoCrown()
+        withAnimation(glide) { result.autoCrown() }   // the tie question may come or go
     }
 
     private func save() {
@@ -226,6 +239,8 @@ struct PodiumStandings: View {
     let show: (PodiumSheet) -> Void
     @State private var celebration = 0
     @State private var rule = false
+    /// The scores on the stands roll up from zero when the podium opens (#159).
+    @State private var counted = false
     private var large: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
@@ -306,6 +321,7 @@ struct PodiumStandings: View {
                 pastSeasons(season)
             }
             .onAppear {
+                counted = true
                 celebration += 1
                 FairAudio.shared.fanfare()
             }
@@ -374,7 +390,8 @@ struct PodiumStandings: View {
                 }
                 Text(s.name).font(.fair(18)).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.6)
                 HStack(spacing: 2) { ForEach(shown(s.name, titles), id: \.self) { Medal(id: $0, size: 20) } }
-                Text("\(percent(s.score)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
+                Text("\(percent(counted ? s.score : 0)) · \(s.wins) \(t(s.wins == 1 ? "win1" : "wins"))")
+                    .rolls(counted ? s.score : 0)
                     .font(.text(12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(large ? 0.3 : 0.7)
             }
             Text("\(place)")
@@ -605,7 +622,7 @@ struct TitleSheet: View {
         if shown.contains(id) {
             model.setShown(player, shown.filter { $0 != id })
         } else if shown.count >= 3 {
-            model.toast = t("achMax3")
+            model.warn(t("achMax3"))
             return
         } else {
             model.setShown(player, shown + [id])

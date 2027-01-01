@@ -89,12 +89,14 @@ struct FoldRow<Trailing: View, Content: View>: View {
     @ViewBuilder let content: Content
     @State private var open = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {   // one view, so a sheet set on the row is not set on each line of it
             header
             if open { content }
         }
+        .clipped()   // the content unrolls with the row's height instead of lying over the rows below
     }
 
     private var header: some View {
@@ -115,7 +117,7 @@ struct FoldRow<Trailing: View, Content: View>: View {
     private var foldButton: some View {
         HStack(spacing: Theme.Space.m) {
             if let emblem { Emblem(box: emblem, size: 36) }
-            Button { withAnimation { open.toggle() } } label: {
+            Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { open.toggle() } } label: {
                 HStack(spacing: Theme.Space.s) {
                     WholeWords(title).font(.text(16.5).weight(.semibold)).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -225,7 +227,7 @@ struct StepperRow: View {
         PanelRow(title: title) {
             HStack(spacing: 6) {
                 step("−", -1)
-                Text("\(value)").font(.fair(21)).frame(minWidth: 26).contentTransition(.numericText())
+                Text("\(value)").font(.fair(21)).frame(minWidth: 26).rolls(Double(value))
                 step("+", 1)
             }
             .accessibilityElement(children: .ignore)
@@ -258,6 +260,7 @@ struct WoodSwitch: View {
     var label = ""
     /// Counts the taps, so "all promos" is felt once and not once for each switch it moves.
     @State private var taps = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button { isOn.toggle(); taps += 1; FairAudio.shared.play(.wood(on: isOn)) } label: {
@@ -272,6 +275,14 @@ struct WoodSwitch: View {
                     .overlay(Circle().fill(Color(hex: 0xF3D27A)).frame(width: 5))
                     .frame(width: 26, height: 24)
                     .shadow(color: .black.opacity(0.5), radius: 1.5, y: 2)
+                    // stretched while it slides, squashed where it hits the end of the groove (#159)
+                    .keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? false : isOn) { knob, stretch in
+                        knob.scaleEffect(x: stretch, y: 2 - stretch)
+                    } keyframes: { _ in
+                        CubicKeyframe(1.25, duration: 0.08)
+                        CubicKeyframe(0.85, duration: 0.1)
+                        SpringKeyframe(1.0, duration: 0.3)
+                    }
                     .padding(3)
             }
             .frame(width: 58, height: 30)
